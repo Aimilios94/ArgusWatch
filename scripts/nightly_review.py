@@ -18,6 +18,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -205,6 +206,20 @@ def check_map(review: Review) -> None:
                     "Fix the path in MAP.md or add the missing folder.", "fixed check"))
 
 
+def uv_exe() -> str:
+    """uv's path: `uv run` passes its own in UV, so the test run never depends on PATH."""
+    return os.environ.get("UV") or shutil.which("uv") or str(Path.home() / ".local" / "bin" / "uv.exe")
+
+
+def tests_not_run(review: Review, branch: str, reason: str) -> None:
+    review.tests.append((branch, reason))
+    review.findings.append(Finding(
+        "medium", "Tests could not run", f"branch `{branch}`",
+        f"The night review could not check the tests ({reason}), so failing tests would go unnoticed.",
+        "Run `uv run pytest` on the branch by hand and check the night review's setup (uv, Python 3.12).",
+        "fixed check"))
+
+
 def run_tests(review: Review) -> None:
     for branch in review.branches:
         tmp = Path(tempfile.mkdtemp(prefix="argus-nightly-"))
@@ -215,7 +230,7 @@ def run_tests(review: Review) -> None:
             if not (tmp / "pyproject.toml").exists():
                 review.tests.append((branch, "no pyproject.toml yet: no tests to run"))
                 continue
-            proc = subprocess.run(["uv", "run", "--python", "3.12", "pytest", "-q"], cwd=tmp,
+            proc = subprocess.run([uv_exe(), "run", "--python", "3.12", "pytest", "-q"], cwd=tmp,
                                   capture_output=True, timeout=TEST_TIMEOUT_S, check=False)
             tail = proc.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
             result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
@@ -227,9 +242,9 @@ def run_tests(review: Review) -> None:
                     "Run `uv run pytest` on the branch and fix the code (never the locked tests).",
                     "fixed check"))
         except subprocess.TimeoutExpired:
-            review.tests.append((branch, f"timed out after {TEST_TIMEOUT_S // 60} min"))
+            tests_not_run(review, branch, f"timed out after {TEST_TIMEOUT_S // 60} min")
         except Exception as exc:  # noqa: BLE001 - report it, never crash the review
-            review.tests.append((branch, f"could not run: {exc!r}"))
+            tests_not_run(review, branch, f"could not run: {exc!r}")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
