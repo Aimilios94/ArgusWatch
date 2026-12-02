@@ -1,7 +1,7 @@
 # MAP
 
 One line per folder: what is there and where to look. Only paths that exist.
-Entries marked (local) are git-ignored. From MVP item 17, CI fails if a path here is missing.
+Entries marked (local) are git-ignored and skipped by the path check. From MVP item 17, CI fails if any other path here is missing.
 
 - `AGENTS.md`: stack, rules, test command, pointers. Read first.
 - `DECISIONS.md`: locked decisions and the log of changes.
