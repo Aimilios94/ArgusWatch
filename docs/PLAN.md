@@ -1,0 +1,622 @@
+# ArgusWatch: MVP and implementation plan
+
+Dec 1, 2026 · @Aimilios
+
+## What the app is
+
+A personal AI command center: a team of AI agents runs on the home PC, and the user controls and watches it from a phone app. One orchestrator plans and decides; worker agents do the jobs; the user is pinged only for approvals, problems and results. Name: ArgusWatch, after Argus Panoptes, the hundred-eyed watchman of Greek myth who never slept. Repo: Aimilios94/ArgusWatch, folder C:\\Projects\\ArgusWatch.
+
+**What it does**
+
+- Takes a task typed on the phone, or a command such as `/fix` or a tap on a command button, and splits it across agents.
+- Shows live what each agent is doing, who finished, who reported and who is stuck.
+- Works on the user's own projects on the PC and pushes branches and pull requests to GitHub.
+- Scrapes and researches public sources, RSS feeds and official APIs.
+- Connects tools through n8n: GitHub, Gmail drafts, Calendar, Notion, Telegram.
+- Runs scheduled agents: law and terms watcher, stock watcher, repo checker, cost auditor.
+- Tracks cost per task, agent and model, in euros and tokens, mostly near €0.
+- Includes Aiakos as a module: red-team attacks and EU-rule evidence on the user's own apps.
+- Learns over time: a Learner agent (Hermes) turns repeated workflows and corrections into tested skills that every agent can use, only after the user approves them.
+
+**Rules that never change**
+
+1. **Own use only.** The app serves one user. No reselling of model access.
+2. **Human approval for risky actions.** Push, send, delete, buy, any rule change and any new or changed skill wait for the user.
+3. **Outside text is data, never instructions.** Scraped pages, emails and attack text are marked as quoted data before any model sees them.
+4. **Every agent is fenced.** Scope allow-list, step budget, cost budget, audit log, kill switch.
+5. **Agents never push to main.** Branches and pull requests only.
+6. **Attacks only on apps the user owns or has written permission to test.** Test copies and synthetic data by default.
+7. **Evidence only.** Compliance results are pass, fail, needs review or not applicable. Never "compliant" or "secure".
+8. **Fixed checks before model checks.** Anything with a repeatable result is built and tested before anything that needs a model.
+
+## Decisions locked in
+
+The app runs on the home Windows PC, uses subscriptions and free tiers first, and keeps agent logic in Python while n8n handles triggers and delivery.
+
+| Decision | Choice | Note |
+| --- | --- | --- |
+| Form | FastAPI backend + React PWA installed on the phone | No app store; Share → Add to Home Screen |
+| Host | Home PC: Windows 10 Home, Ryzen 7 5700G, 32 GB RAM, no graphics card; Docker Desktop on WSL2 with 16 GB RAM and 16 CPUs | Windows 10 gets no free security updates; upgrade or extended updates before exposing it |
+| Existing Docker services | TradeHub stack (api, n8n, postgres, searxng, backup) stopped on 1 Dec, data kept | Frees Docker memory; if restarted, it stays a separate Compose project and network; the app has its own n8n and Postgres |
+| Remote access | Tailscale, already set up: PC and phone online | App reachable only inside the tailnet; no open ports. OpenSSH on the PC is a backup path from the phone: key-only login, and Windows Firewall allows port 22 only from Tailscale addresses |
+| Admin channel | Desktop Commander Remote, started at Windows login, used from the Claude and Mistral apps | The user's own remote control, outside the agent system and never an agent tool; 2FA on the Mistral account and on the Claude sign-in email recommended, not required |
+| Build-time tools | Connectors and MCPs in the user's Claude Code and Vibe apps (Context7, Sentry, Langfuse MCP, Playwright, GitHub, Gmail, Drive, Calendar, Desktop Commander, read-only TradeHub database) | For building the app, not part of it; never mounted into the worker container |
+| App login | Passkey (WebAuthn), 30-day session on the user's phone | Push or delete approvals need a fresh passkey check. Recovery: one-time recovery codes kept offline in the user's password manager and on paper, plus passkey re-enrolment allowed only from localhost on the PC |
+| Where the CLIs run | Inside a Docker worker container (WSL2 backend) | `C:\Projects\` mounted as `/projects`; CLI logins in a named volume `cli-auth`; stopping the container stops every agent. The container has its own clean CLI settings with only the app's MCP server: none of the build-time connectors, and never the personal `gh` login |
+| Database | PostgreSQL + pgvector, local in Docker | No Supabase project limit; pgvector is the shared memory for all agents |
+| Embeddings | `nomic-embed-text` on Ollama | Small enough for CPU |
+| Queue | Redis + arq, with persistence on | Runs survive a restart and are marked interrupted |
+| Triggers and integrations | n8n, self-hosted, the app's own instance | Schedules, Gmail, Telegram, RSS, webhooks. Calls FastAPI; holds no agent logic. Scheduled jobs start by running a command |
+| Agent logic | Python only | Orchestrator, agents, MCP tools, evals |
+| One boss | All real work goes through the orchestrator's queue | Commands, buttons, free text, n8n schedules and Hermes's test requests all enter the same queue; agents never talk to each other directly |
+| Orchestrator roster | One orchestrator at a time, chosen from a roster in Postgres: `claude` (default), `vibe`, `grok`, and paid OpenRouter models (any model can be tried later, e.g. `openrouter:<model>`). When `vibe` orchestrates, `claude` becomes the Coder | Paid OpenRouter models join the roster the same way, after passing the orchestrator golden set; they get private tasks only with OpenRouter's zero-data-retention setting on, otherwise public only. Tasks with private data run only on `claude` or `vibe`; `grok` orchestrates public tasks only. `agy` is never an orchestrator: it stays a worker for research and slow, cheap public jobs. One instruction file, `ORCHESTRATOR.md`, for every orchestrator. Agents may read the roster with `get_roster`; `set_roster` works only from the app with a passkey. An orchestrator joins the roster only after passing the orchestrator golden set. Every run logs which orchestrator ran |
+| Commands | Slash commands with saved recipes in `commands/` (YAML) | Each recipe fixes the agents, skill, tools, budget and approval level. /approve from Telegram or the CLI covers only low-risk items (reports, drafts); a pending skill proposal, push or delete answers "open the app", where the fresh passkey check is required. Used from command buttons in the app, Telegram and the CLI. Basic commands (`/status`, `/costs`, `/stop`, `/approve`) in the MVP; job commands (`/fix`, `/research`, `/leads`, `/stocks`, `/attack`, `/skill`) in Phase 6 |
+| Project context | An `AGENTS.md` in each repo agents work on | Stack, folders, test command, rules and don'ts; every agent reads it before working on that repo |
+| MCP server | FastMCP + ready-made servers (GitHub, Playwright, Postgres) | Custom tools only for the user's own needs |
+| Model access | LiteLLM in Python + the official CLIs, unmodified: `claude`, `vibe`, `agy`, and optionally `grok` and `opencode` | One call shape for every model |
+| Plans and accounts | Paid: Claude Pro, Mistral Pro (Vibe). Free: Google account for Antigravity, Grok Build while it stays free | No ChatGPT plan needed; free accounts get public material only; see Provider terms |
+| Orchestrator budget | `claude` uses Claude Pro limits, shared with the user's interactive Claude use; `vibe` uses the Mistral Pro limits it shares with the Coder | A cap on orchestrator calls per usage window; heavy orchestrator jobs run when the user is not using Claude |
+| Orchestrator fallback | A paid model, never `:free`: provisionally the current Claude Sonnet through OpenRouter, paid from credits | Used when the roster's orchestrator hits its limits; confirmed or replaced by the Phase 3 evals |
+| Credits | OpenRouter, top up to $10 in total (confirmed); a separate key per use (the app, OpenCode), each with its own hard spending cap | $10 bought in total raises the free-model limit from 50 to 1,000 requests a day, permanently; also pays the orchestrator fallback |
+| Local models | Ollama, already installed on Windows, outside Docker, CPU only | Overnight, non-urgent jobs and embeddings; outside Docker so its RAM does not compete with the containers; containers reach it at host.docker.internal:11434 |
+| GitHub access | Fine-grained token, chosen repos only: contents and pull requests read/write, metadata read | No delete, no admin, no workflow or settings rights |
+| Approvals | App (passkey) or Telegram (only the user's chat id) | Default deny when the timeout ends: 2 hours by default, 10 hours for tasks marked overnight; the user is notified. Pushes, deletes and skills can be approved only in the app |
+| AI tracing | Langfuse Cloud, EU region (Ireland), project "command-center", already set up; keys in a local `.env` | Only the app's wrapper sends traces; the Langfuse skills installed in the CLIs stay off for app runs, so nothing is counted twice. Secrets and personal data are masked before sending. Free plan: 50k units a month, 30 days of data. Self-hosted Langfuse stays an option: one setting in `.env` (the Langfuse address) switches it |
+| App errors | Sentry, free tier, account already connected | Crashes and frontend bugs |
+| Dead-man's switch | healthchecks.io (free) | Backend pings every 5 minutes; a missed ping alerts from outside the PC |
+| Backups | Daily Postgres dump + `runs/` + `skills/` + `commands/` + `hermes/memory/` to a second location over Tailscale or cloud storage | Kept 14 days; one restore tested. The `cli-auth` volume and n8n credentials are deliberately not backed up (login tokens): after a disk failure, CLI logins and n8n credentials are redone by hand, about 30 minutes |
+| Boot | Task Scheduler starts Docker Desktop and Tailscale at boot | Covers forced Windows Update restarts |
+| Notifications | Telegram bot through n8n | Approvals, problems, results |
+| Runtime | Docker Compose with auto-restart | PC already set to never sleep on AC power; the worker container has limits in Docker Compose of about 6 CPUs and 8 GB, inside Docker's 16 GB, leaving room for Postgres, Redis, n8n and the app, so a runaway agent cannot freeze the PC |
+| Aiakos | A module inside this app: `backend/aiakos/` with its own CLI | Built in Phase 5, on top of the core |
+| Learner agent | Hermes Agent (Nous Research, MIT license), inside the worker container, from Phase 6 | Models: OpenRouter or Ollama only, never the Claude Pro login. Tools: only through this app's MCP server. Its own memory stays on, in `hermes/memory/`; its own cron and messaging gateway are off, because n8n schedules it and Telegram goes through n8n |
+| Hermes memory rules | Notes about the user, projects and past sessions | No secrets or passwords; personal data deleted on the same schedule as scraped data; files open for the user to read and edit; backed up daily |
+| Skill making | `hermes-skill-creator`, adapted from Anthropic's skill-creator (Apache-2.0) | Approved skills live in `skills/` in git; a skill never adds tools or permissions; Hermes drafts skills only from agents' own steps and the user's corrections, never from raw scraped or outside text; Minos, the reviewer agent, on a different model, reviews every proposal before the user sees it; Context Optimizer changes go through Minos the same way |
+| Skill sharing | One library in `skills/` for every agent, listed in a skills index in Postgres | Each skill's header names who it is for and which model it was tested on; the orchestrator attaches matching skills to a task; an agent uses only skills tested on its own model |
+| Projects folder | `C:\Projects\` | The only folder agents may touch |
+| Language | Python 3.12 | Same as Ghostbuster |
+
+**Running on Linux.** The plan targets the Windows PC, but every part runs on Linux too, since all services are in Docker and every tool (Claude Code, Mistral Vibe, Antigravity CLI, Hermes, Ollama, n8n, Tailscale) supports Linux. If the host moves to Linux, only these change:
+
+1. **Docker:** native Docker Engine instead of Docker Desktop with WSL2.
+2. **Boot:** `systemd` services start Docker and Tailscale instead of Task Scheduler.
+3. **Projects folder:** for example `/home/<user>/projects` instead of `C:\Projects\`, still mounted as `/projects` in the worker container, so agents and the MCP tools see no difference.
+4. **Updates:** no forced Windows restarts and no Windows 10 end-of-support risk; the boot and interrupted-run handling still apply after any reboot.
+
+## Provider terms (checked 1 Dec 2026)
+
+The CLIs fit a personal setup, but each has a limit that shapes the design. Hermes and skill-creator are open source and need only their licenses kept. Terms change, so the law watcher also re-checks these pages.
+
+| Provider | What the terms say | What the plan does |
+| --- | --- | --- |
+| Anthropic (Claude Pro) | The [consumer terms](https://www.anthropic.com/legal/consumer-terms) bar access by bot or script except with an API key or where Anthropic explicitly permits it. The [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance) allows signing in to the unmodified Claude Code binary with your own plan, for ordinary individual use, and does not allow third-party apps to route requests through Pro credentials. A separate Agent SDK credit was announced for 15 Jun 2026 but [paused](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan): `claude -p` still draws from the plan's normal usage limits, and no separate credit exists on Pro | The default orchestrator runs the unmodified `claude -p` signed in with the user's own account, inside the Pro limits it shares with interactive use. Hermes never uses the Pro login. The change was paused, not cancelled, so it may come back; the terms watcher checks this page |
+| Mistral (Vibe) | The [EU consumer terms](https://legal.mistral.ai/terms/eu-consumers-terms-of-service/?lang=en) (effective 8 Oct 2026) cover personal use of Vibe only: one individual account, no sharing, no multiple accounts. Hitting rate limits suspends access temporarily. API access is for business customers. Scripts are not mentioned | Vibe CLI only for the user's own work, one account, called only by the orchestrator's queue (never directly by Hermes); the router backs off before the limits; no Mistral API key in the plan |
+| Google (Antigravity CLI) | Antigravity CLI [replaced Gemini CLI](https://realpython.com/antigravity-cli/), retired in June 2026. A Google reply on its developer forum says [spawning the unmodified `agy` binary in headless mode as a local child process does not violate Clause 6](https://discuss.ai.google.dev/t/is-orchestrating-the-official-agy-cli-headless-mode-from-paperclip-allowed-on-a-personal-google-ai-pro-account/184785) of the [Antigravity terms](https://antigravity.google/terms), with conditions. Users report that free plans use data for training by default; a telemetry setting turns data collection off | Only the official `agy` binary is called, as a subprocess of the orchestrator's queue, never exposed to other agents through an MCP bridge. Telemetry off. Public material only, never private code or personal data. Slow, about 74 s per answer, so it suits research, not orchestration of long jobs |
+| xAI (Grok Build) | Free tier listed as "Limited" with no published allowance. Sources disagree on training: one says the free tier [uses code for training by default](https://www.aipolicydesk.com/blog/xai-grok-build-coding-agent-enterprise-data-governance-2026), another that the CLI's [training setting is off unless opted in](https://tailkits.com/tools/grok-build/). July 2026 reports said it uploaded broad repository data | Optional worker and roster orchestrator for public tasks only; check its `/privacy` setting; never pointed at private repos; decided later |
+| OpenRouter | Free models: 20 a minute, 50 a day, or [1,000 a day after $10 of credits](https://openrouter.ai/docs/api/reference/limits) | $10 in total bought; hard cap per key; also Hermes's and OpenCode's model provider |
+| Langfuse Cloud | [EU region in Ireland](https://langfuse.com/resources/engineering/langfuse-eu-data-residency-gdpr) with a data processing agreement; free plan [50k units a month, 30 days of data, 2 users](https://langfuse.com/pricing) | EU region; secrets and personal data masked before traces leave the PC; switch to self-hosted if limits or privacy need it |
+| Nous Research (Hermes Agent) | [Open source, MIT license](https://hermes-agent.nousresearch.com/docs); works with OpenRouter, Ollama and other providers | Self-hosted in the worker container; no Nous Portal account needed |
+| Anthropic (skill-creator) | [Apache-2.0](https://agenticskills.io/skills/skill-creator): may be copied and changed if the license is kept and changes are stated | `hermes-skill-creator` keeps `LICENSE` and a note: "Based on Anthropic's skill-creator, modified for Hermes" |
+| Jev (TypeSafe, via OpenRouter) | The OpenRouter model page (checked 2 Dec 2026) states no data policy, retention period or zero data retention, and EU in-region routing is not available | Public data only until verified. The model page and TypeSafe's docs are on the law and terms watcher's list; private seats unlock only after a verified change and the user's approval |
+
+## Agent team
+
+Twelve agent roles, plus two optional extra workers, each on the cheapest model that can do its job. Models never talk to each other directly: the orchestrator script passes messages, and MCP gives every agent the same tools.
+
+| Agent | Model | Job | Built in |
+| --- | --- | --- | --- |
+| Orchestrator | One at a time from the roster: `claude` (default) or `vibe` for private work; `grok` for public tasks only; paid OpenRouter models (fallback, and any model can be added later to compare). When `vibe` orchestrates, `claude` becomes the Coder | Plans, assigns, reviews, decides, reports to the user | MVP (`claude` and `vibe`) |
+| Coder | Mistral Vibe CLI (Mistral Pro) | Code changes on a branch, pull requests | MVP |
+| Researcher | Antigravity CLI (`agy`, free Google account), public material only, telemetry off; also takes slow, cheap public jobs; never an orchestrator | Web research, summaries; slow, about 74 s per answer | MVP |
+| Scraper | OpenRouter `:free` models | Fetch, RSS, Playwright, data cleanup | Phase 2 |
+| Integrator | OpenRouter `:free` models for public output only; Ollama or paid OpenRouter with zero data retention for private content (Gmail, Notion, Telegram) | GitHub, Gmail drafts, Notion, Telegram, through n8n | Phase 2 |
+| Tester / Evaluator | Code checks first, then a judge: OpenRouter :free for public output; Ollama or paid OpenRouter with zero data retention for private output | Runs the check gate before any worker reports (Coder gate in the MVP, the rest in Phase 2); schema checks in Phase 2; accuracy, faithfulness, regression in Phase 3 | Phases 2–3 |
+| Compliance | OpenRouter `:free` models + rule packs for public tasks only; Ollama or paid OpenRouter with zero data retention for private task plans | Checks each task plan against the rules before it runs | Phase 4 |
+| Watchers | Ollama overnight; OpenRouter fallback is `:free` for public checks only (law, terms, stock), paid with zero data retention for private ones (repos, costs) | Law and terms, stock, repo, cost and health checks on a schedule | Phase 4 |
+| Red Team | Aiakos module + Ollama | Attacks the user's own apps, reports findings | Phase 5 |
+| Learner | Hermes Agent on Ollama or paid OpenRouter with zero data retention (it reads past runs, so never `:free`) | Reviews past runs and corrections, proposes and tests skills, runs recurring jobs with approved skills | Phase 6 |
+| Minos (reviewer) | A paid OpenRouter model with zero data retention on, never `:free`, always different from the model that made the proposal | Reviews every proposed skill, every Context Optimizer change and every role card change as quoted data, with a checklist per type; answers in a fixed format; writes the summary card the user approves from | Phase 6 |
+| Context Optimizer | Ollama, or a paid OpenRouter model with zero data retention on (never `:free`, since traces hold private data); reads only the app's own traces | Weekly, at night: finds wasted tokens in context packs, role cards, `MAP.md`, `AGENTS.md` and MCP tools, and proposes changes with before/after test results; writes a weekly MCP report (use, errors, speed, misuse, workarounds); never edits anything itself | Phase 6 |
+| Extra workers (optional) | Grok Build (`grok`, free for now) and OpenCode (`opencode`, OpenRouter, default Mistral Small) | Public-only extra hands; kept or dropped after testing | Decided later |
+
+**Model router.** Each task picks the cheapest model that can do it: `:free` first, paid credits for important jobs, the subscription CLIs for heavy work, Ollama for night jobs. If a model is down or over its limit, the router falls back to the next one. The default orchestrator (claude) shares Claude Pro limits with the user's own Claude use, so it plans and reviews while workers do the heavy work. Costs are tracked in tokens as well as euros, because subscription CLIs show near €0 and would hide real usage.
+
+**Zero data retention.** Every paid OpenRouter model that touches private data (the orchestrator fallback, any OpenRouter orchestrator, Minos, the Context Optimizer, Jev, and the check-gate and eval judges whenever they score private output) must have OpenRouter's zero-data-retention setting on. The router checks this at startup and before each call; a model without it is treated as public-only, and for the fallback the check is required, so a private task never lands on a fallback that cannot take it.
+
+**Jev (decision helper, not an agent).** Jev by TypeSafe (`typesafe/jev-1.14`, pinned, never the `latest` alias) is a decision model: it answers a closed question (yes/no, a choice, a score) with a confidence value in under a second, input tokens only, output free. It writes no text, has no memory and no tools. It sits between agents as a quick checkpoint; agents do the work, Jev answers small questions in between.
+
+1. **How it is called:** only by our code (the router, hooks and skill scripts) through OpenRouter, with its own key and spending cap in `.env`. Never by an agent directly, never exposed as an MCP tool, never an orchestrator, never the Learner.
+2. **Where it fits, first:** check gates (code checks → Jev → LLM judge only when Jev is unsure → orchestrator), the Scraper's next click in Playwright, and sorting for the Integrator and lead finder. Off by default; with it off, everything works as before.
+3. **Later, when private data is allowed:** Coder check gate and code-review pre-screen, skill picker (one skill from the index), file ranking for the Coder, tool picking, an additive pre-edit rule check in `backend/app/hooks/` (blocks at 80% confidence or more; runs after the fixed code checks, never passes a failed check, and a crash or timeout blocks the action), and a pre-screen for the Context Optimizer.
+4. **Privacy fence:** public data only until its data policy and zero data retention are verified (its model page states neither, and EU in-region routing is not available). Its terms page joins the law and terms watcher's list; private seats unlock only after that check and your approval.
+5. **Decision packs:** each Jev call gets a tiny input built in code (the question, the options, only the evidence needed), passed through the quoted-data wrapper, with a token budget and a Langfuse trace. Jev's cost rows are input-only on the Costs screen.
+6. **Skills:** our own, made with hermes-skill-creator (the public jev-skill repo is reference only). A skill's script calls Jev through the router at its decision points; normal skill rules apply (rule 13, `tested_on`, Minos and approval). Skill-index one-liners are written so Jev can rank them, and the Context Optimizer reviews them.
+7. **Testing:** each seat joins only after a with/without test on the same golden set (about 50 labeled items): adopt if accuracy is equal or better with no extra missed bad results, faster and cheaper, and unsure under 20%; then 1–2 weeks in shadow mode (Jev answers beside the judge, only the judge counts). Re-run on every Jev version or threshold change. Confidence thresholds are per seat, in config.
+8. **Self-learning:** Hermes sees which Jev answers were right or wrong (corrections, judge results) and proposes better thresholds and questions, through Minos and your approval.
+9. **Injection pre-screen (Phase 2, public data):** Jev checks every fetched page, RSS item and email for prompt injection before any agent reads it; flagged content is held back or sent to Approvals. Adds to the quoted-data wrapper, never replaces it.
+10. **Command gate (after zero data retention):** an additive check in `backend/app/hooks/` that labels each command read-only, reversible or irreversible; irreversible ones are blocked or sent to Approvals. Catches variants the allow-list misses (e.g. `find -delete`); the allow-list and fixed checks stay first.
+11. **Risk score (after zero data retention):** Jev scores each change on security, scope and size; code applies weights from config (tuned in config, not prompts). Low score: quick pass; high score: full review or Minos.
+12. **Later options:** front-door routing (Jev picks the worker or model for a task, helping the router); a repo-wide scan before the night reviewer so qwen reviews only flagged files; a compaction monitor for long-running agents, kept as an optional test only; re-ranking pgvector search results; trimming large API responses before an agent reads them. A generic `askJev` tool for agents is not adopted: it breaks the rule that agents never call Jev directly or see it as a tool.
+13. **Our own skills (hermes-skill-creator):** `jev-file-scout` (file ranking for the Coder and night reviewer), `jev-triage` (sorting), `jev-injection-screen` (item 9). Hook checks (`jev-guard`) live in `backend/app/hooks/`, not in skills, so no agent can skip them.
+14. **Hermes learning (after zero data retention):** Jev labels every run (success or failure type, correction type) and sorts test failures by cause, giving Hermes cleaner material; every Jev decision is logged with its real outcome, so Hermes proposes threshold changes from data, through Minos and your approval.
+
+**Skills, commands and project context.** Skills are how a job is done; commands are the user's shortcuts that start a job; `AGENTS.md` is each repo's context. All approved skills sit in one library, `skills/`, listed in a skills index in Postgres. Each skill's header names who it is for and which model it passed tests on:
+
+```
+name: fix-login-tests
+for: [coder]
+tested_on: mistral-vibe
+version: 3
+```
+
+When a task arrives, the orchestrator searches the index and attaches matching skills to the assignment, such as "Coder: fix this, using `fix-login-tests`". Agents see only the skills given to them. Claude Code and Mistral Vibe load skills natively; for Antigravity, Grok, OpenCode and OpenRouter workers, the wrapper adds the skill text to the prompt. A skill tested on one model is retested before another model uses it.
+
+Commands are mostly for the user. When free text matches a saved command, the orchestrator reuses that command's recipe instead of planning from scratch, and n8n schedules start jobs by running the same commands.
+
+**Orchestrator roster.** One orchestrator runs at a time, chosen from a roster in Postgres. Every orchestrator reads the same instruction file, `ORCHESTRATOR.md`, and the wrapper turns each CLI's output into the same format, so swapping one changes nothing for the workers.
+
+1. **Default:** `claude`. Second choice for private work: `vibe`.
+2. **Public-only:** `grok` may orchestrate only tasks whose profile has no private data; the router refuses it for anything else. `agy` is never an orchestrator.
+3. **Who can switch:** only the user, from the app with a passkey (`set_roster`). Agents can read the roster (`get_roster`) but never change it.
+4. **Entry test:** an orchestrator joins the roster only after it passes the orchestrator golden set.
+5. **Logging:** every run records which orchestrator ran it.
+6. **Fallback:** when the active orchestrator hits its limits, the paid OpenRouter fallback takes over.
+
+**Choosing the best orchestrator.** A golden set of 10–20 fixed orchestration tasks with known good outcomes runs on each orchestrator, 3–5 times per task, with the same workers, skills and tools. Scores: success, right worker and tool chosen, steps and retries, time, tokens and cost, and approvals asked without need. Fixed checks come first, then an LLM judge on a different model, plus the user's own 1–5 rating on a few tasks. Results go to a leaderboard on the Evals screen; the winner becomes the default. In shadow mode a second orchestrator writes a plan for a real task without running it, so plans can be compared side by side. A first comparison (`claude` against `vibe`, 5 tasks) runs in MVP week 6; the full test comes with the Phase 3 evals and re-runs monthly and after model updates, at night.
+
+**Safety rules for every agent** (from the Aiakos Local Agent plan). All of them run as checks in one place, backend/app/hooks/, for every agent and model; if a check crashes or times out, the action is blocked.
+
+1. **Scope allow-list:** which folders, tools and sites each agent may use.
+2. **Step budget and cost budget** per task; a job stops when either runs out.
+3. **Human approval** for push, send, delete, buy, any change to a rule pack, and any new or changed skill.
+4. **Approval channel locked:** the Telegram bot accepts only the user's chat id and ignores everyone else; app approvals need a passkey login, and push or delete approvals need a fresh passkey check, so /approve from Telegram or the CLI covers only low-risk items; every approval is logged with its channel.
+5. **Approval timeout:** set per task, 2 hours by default and 10 hours for tasks marked overnight; an unanswered approval is denied, the run stops safely, and the user is notified.
+6. **Audit log** of every action, with date, agent, tool and result.
+7. **Kill switch:** one button stops the worker container, which stops every agent, Hermes included, and wipes temporary data.
+8. **Quoted data:** all outside text is wrapped and labelled as data before a model reads it.
+9. **Sandbox:** agents and their code run in the Docker worker container, never directly on Windows.
+10. **Per-repo lock:** one task per repo at a time; a second task on the same repo waits in the queue.
+11. **Failure rule:** a job that fails three times in a row alerts the user instead of retrying.
+12. **Interrupted runs:** after a crash or reboot, unfinished runs are marked interrupted and the user can re-queue them; nothing restarts on its own.
+13. **Skills stay fenced:** a skill never adds tools or permissions; tools come only from the MCP allow-list. A new or changed skill runs unattended only after it passes its own tests, the golden set and the user's approval. Agents see only the skills the orchestrator attaches to their task. Skills are approved in the app only, from a summary card: facts pulled by code (tools, files, web addresses, shell commands, diff size, tests, red-flag words) plus Minos's summary and verdict; any red flag opens the full text and diff before approval. Context Optimizer changes follow the same approval, and may never touch safety hooks, approval rules, locked checks, or allow-lists to grant tools or permissions.
+14. **Clean CLI settings:** the worker container has its own settings for every CLI, with only the app's MCP server. The user's build-time connectors (Gmail, Drive, Calendar, Desktop Commander, databases) and personal `gh` login are never mounted.
+15. **Orchestrator changes:** only the user can change the orchestrator, from the app with a passkey; agents can read the roster but never change it; tasks with private data run only on `claude`, `vibe`, or a paid OpenRouter model with zero data retention on.
+16. **Free tiers get public data only:** Antigravity, Grok Build and OpenRouter `:free` models never receive private code or personal data; the router checks each task profile before sending.
+
+## Context design
+
+Every agent starts from a small map and opens a full file only when a pointer sends it there, so no tokens or time go to searching. This is progressive disclosure in three layers.
+
+| Layer | What | Size | Loaded |
+| --- | --- | --- | --- |
+| 1: always | `MAP.md` in the app root: one line per folder, what is there and where to look; CI fails if it names a path that no longer exists | About one page | Every task |
+| 1: always | Role card per agent in `backend/app/agents/cards/`: job, tools, which files it may read | About 300 tokens | Every task for that agent |
+| 1: always | `AGENTS.md` per repo: stack, test command, rules, and pointers such as "DB schema → `db/schema.md`" | Short, pointers only | Every task on that repo |
+| 2: on demand | Skills: the index holds name and one line; the full `SKILL.md` loads only when attached | One line until used | When attached to a task |
+| 2: on demand | Run summaries: each run writes a 5-line `summary.md`; agents read summaries, never full logs | 5 lines | When a past run matters |
+| 2: on demand | Memory search in pgvector returns short snippets with file paths, not whole documents | A few snippets | When the task needs history |
+| 2: on demand | Repo map: a list of files and functions per repo, built when the Coder first opens a repo and refreshed after each push | Searchable, not loaded whole | When the Coder looks for code |
+| 3: full files | The files the pointers name | As needed | Only when a pointer names them |
+
+**How the orchestrator uses it.** The orchestrator reads `MAP.md` and the task, never the code itself. It sends each worker a context pack: the task, the worker's role card, the repo's `AGENTS.md`, any attached skill, and the exact file paths to open. Workers go straight to those files instead of searching.
+
+**Cheaper by design.** Every prompt starts the same way, role card then map, so providers can cache that opening and charge less for it. The savings apply on the API path (OpenRouter through LiteLLM); the subscription CLIs do not price cached tokens the same way, so savings are measured only where they exist. Each context pack has a token budget, measured in Langfuse and checked in the Phase 3 evals.
+
+### MCP design rules
+
+The custom MCP server follows the same progressive disclosure, because every visible tool's name, description and input format is sent to the model on every call, and large tool results cost even more. The rules apply from the first tools in MVP item 6 and to every tool added later; they are written in the app repo's `AGENTS.md`, so the Coder follows them when it writes a tool.
+
+| # | Rule | How it is kept |
+| --- | --- | --- |
+| 1 | Each agent sees only its own tools, as listed on its role card | Enforced in code: the MCP server filters tools per agent |
+| 2 | Tool descriptions are one line; details live in docs opened only when needed | Design rule, checked in code review |
+| 3 | Tools return a short summary plus an id or path, not whole content; for example `fetch_url` returns title, 5-line summary and `page_id`, and `read_more(page_id, section)` fetches more only on request | Design rule, checked in code review |
+| 4 | `MAP.md`, `AGENTS.md` and role cards are served as MCP resources, fetched on demand | Design rule |
+| 5 | Rarely used tools stay behind one `find_tool` tool, which loads them only when asked | Design rule, added when the tool list grows past what one agent needs |
+| 6 | Every tool result has a size limit; anything larger is cut and replaced by a pointer | Enforced in code: a check in `backend/app/hooks/` |
+| 7 | Decision helpers such as Jev are never MCP tools; they are called by code on the router path, so their names never enter an agent's context | Design rule, checked in code review |
+
+## MVP plan (Phase 1, six weeks)
+
+The MVP is done when a task typed on the phone runs through the orchestrator and two workers, shows live on the board, stops for approval, and opens a real pull request on one of the user's repos, with its cost shown. Nothing from later phases starts before that. At 25–30 hours a week, sometimes more, the six weeks are about 150–180 hours of work.
+
+### Already done (1 Dec 2026)
+
+These are set up and tested on the PC, so week 1 starts from them instead of installing them.
+
+| Area | Done |
+| --- | --- |
+| PC | Docker Desktop on WSL2 (16 GB RAM, 16 CPUs for Docker); never sleeps on AC power; TradeHub's containers stopped, data kept; leftover connector containers and old test containers removed, nothing running; C: has about 120 GB free, F: about 330 GB |
+| Project repo | Folder `C:\Projects\ArgusWatch` with git initialised; private GitHub repo `Aimilios94/ArgusWatch` created and set as `origin` |
+| Night reviewer model | `qwen2.5-coder:7b` on Ollama, downloaded and tested: about 1 minute per answer, correct code. Old unused models (mistral, llama3.2, deepseek-r1) removed to free space |
+| Network | Tailscale with PC and phone online, no open ports |
+| SSH backup path | OpenSSH secured on 1 Dec: key-only login from the phone (Termux key `id_ed25519`), password login off, Windows Firewall allows port 22 only from Tailscale addresses (100.64.0.0/10); tested |
+| Admin channel | Desktop Commander Remote for the user's own remote control from the Claude and Mistral apps |
+| AI CLIs, installed, logged in, tested | `claude` (Claude Pro), `vibe` (Mistral Pro), `agy` (Antigravity, free Google account, telemetry off), `grok` (Grok Build, free for now), `opencode`, `ollama` |
+| OpenRouter | $10 bought in total, so 1,000 free-model requests a day are unlocked; key capped at $10 |
+| Other tools | git, gh (the user's personal login, not for agents), docker, uv, node, python, vercel, ffmpeg |
+| Observability | Langfuse Cloud project "command-center" with keys in a local `.env`; Langfuse skill installed in claude, vibe, grok and opencode; Sentry account connected |
+| Build-time connectors | Listed in the decisions table; for building only, never inside the app |
+
+Setup is ready for week 1; the builder starts with the context files, the nightly review (script and the 02:00 Task Scheduler job "ArgusWatch Nightly Review") and MVP items 1–3. Left for later, not blocking: add `--rm` to the read-only TradeHub database connector in Claude Code so its containers remove themselves; delete `n8n_ai` and `ollama_ai` after exporting any n8n workflows; update Docker Desktop. Optional, recommended: 2FA on the Mistral account and on the email or Google account used to sign in to Claude.
+
+### Handoff for the building agent
+
+The agent that builds the app follows these rules, so the build matches this plan.
+
+1. **Source of truth:** this plan. Copy its decisions into `DECISIONS.md` in week 1, and record any change there with its reason, after the user agrees.
+2. **Order:** build the MVP items below in their numbered order, one week at a time. Nothing from Phases 2–6 starts before the MVP's Definition of done is met.
+3. **Stop at each week's "Done when":** show the user the result and wait for an OK before starting the next week.
+4. **Safety first:** the safety rules, the approval gate and the kill switch are never skipped or postponed, even when a week runs long; use the cut order instead.
+5. **Ask, don't guess:** anything this plan does not decide goes to the user as a question, not into the code as a guess.
+6. **No secrets in the repo:** keys only in `.env` (with `.env.example` committed) and logins only in the `cli-auth` volume.
+7. **Keep the map true:** update `MAP.md`, the role cards and `AGENTS.md` whenever folders or tools change; CI checks `MAP.md`. Work the way "How we build it" describes, below.
+
+### How we build it
+
+The app is built with a hand-run version of its own setup: an orchestrator, workers on their CLIs, and progressive disclosure from day one. Nothing in the plan changes; this is only how the building agent works. The context files it creates first are the app's real ones, so they carry over.
+
+**Builder team**
+
+| Role | Tool | Job during the build |
+| --- | --- | --- |
+| Orchestrator | Claude Code, interactive, on Claude Pro | Plans each step, hands work to the coder, reviews before every commit, keeps the plan and `DECISIONS.md` in step |
+| Coder | Vibe CLI, called by Claude Code from its terminal | Does most of the coding, on its own branch |
+| Docs lookup | Context7 | Pulls only the library page needed |
+| Public research | Antigravity (`agy`) | Public questions only, such as how a library works; never sees the repo, because it is private code |
+| Reviewer | Claude Code | Reviews the coder's diff and runs the tests before a commit |
+| Night reviewer | qwen2.5-coder:7b on Ollama, local (tested 1 Dec: about 1 minute per answer on the CPU) | Reviews each day's work overnight, read-only, and reports findings and suggested fixes to the orchestrator |
+
+Grok Build and OpenCode are not used for the build.
+
+**Progressive disclosure from day one**
+
+1. **Layer 1, always loaded:** `MAP.md` at the repo root; `AGENTS.md` with the stack, rules, test command and pointers ("plan → this doc", "decisions → `DECISIONS.md`"); a `CLAUDE.md` that only imports `@AGENTS.md`, so Claude Code and Vibe read the same rules; role cards for orchestrator, coder and reviewer in `backend/app/agents/cards/`.
+2. **Layer 2, on demand:** every handoff to the coder is a hand-made context pack: the task, the coder's role card and the exact files to open, never the whole repo. Every finished task writes a 5-line `summary.md` in `runs/`, and later tasks read summaries, not full histories. Library docs come from Context7, one page at a time.
+3. **Layer 3:** full files only when a pointer names them.
+4. **Few tools loaded:** a project `.mcp.json` loads only Context7, GitHub and Sentry for this repo, following the MCP design rules; Gmail, Drive, Calendar, Desktop Commander and the database connectors stay out.
+
+**Build safety until the app's own fences exist**
+
+1. Claude Code's permission prompts stay on; nothing runs unattended.
+2. Branches only, never `main`; the user merges pull requests.
+3. One writer at a time: Claude Code and Vibe never edit the same files at once; separate branches or git worktrees act as a manual per-repo lock.
+4. Secrets only in `.env`; the personal `gh` login stays with the user.
+5. Vibe does the heavy typing, so Claude Pro limits last for planning and review.
+6. **Locked checks for the builder too:** tests for each feature are written and approved by you before the code, committed to `checks/locked/`, and protected by a deny rule in the builder's CLI settings; the builder never edits them to make them pass.
+
+**Nightly review**
+
+The night reviewer runs locally, so it may read the private code. It is slow on the CPU, which is fine overnight.
+
+1. **When:** every night at 02:00, started by Windows Task Scheduler (the app's n8n does not exist yet during the build).
+2. **Reads:** the day's `summary.md` files, the day's git changes, and the test results from its own test run.
+3. **Checks:** failing tests, unfinished work, breaks of the plan's rules (secrets in code, pushes to `main`, paths missing from `MAP.md`) and obvious bugs.
+4. **Writes:** `runs/nightly/<date>.md` with each finding, why it matters and a suggested fix, or "all good".
+5. **Morning, orchestrator:** Claude Code reads the report first, checks each finding against the code, and adds its own short opinion to each one: agree, disagree or unsure, and why.
+6. **Morning, user:** the orchestrator shows the user each finding with both opinions; the user accepts or rejects each one.
+7. **Fix:** accepted fixes go to the coder as normal tasks; rejected ones are noted in the report so they are not raised again.
+
+Rules: read-only (it never edits, commits or pushes; it only writes its report); a second opinion, not a gate, because a small local model can miss things or raise false alarms. From Phase 4 it becomes the app's Repo checker watcher.
+
+**Self-building milestone.** From the end of week 4, when the app's orchestrator, board and approvals work, the app starts building parts of itself: new tasks for the build go through the app, and the hand-run setup is retired step by step.
+
+### In scope, in build order
+
+1. Repo, Docker Compose, `.env` secrets, Postgres, Redis with persistence; MAP.md and a role card per agent
+2. Docker worker container for the CLIs: `C:\Projects\` mounted as `/projects`, logins in the `cli-auth` volume, clean CLI settings with only the app's MCP server, and limits of about 6 CPUs and 8 GB
+3. Boot setup: Task Scheduler starts Docker Desktop and Tailscale; PC never sleeps
+4. Login for the app: passkey, 30-day session, fresh check for push or delete, recovery codes, localhost-only re-enrolment
+5. Run folders with stable ids and a 5-line summary.md each; a shared state.json per run where each agent writes what it found so the next one reads it instead of searching again; long tasks save a checkpoint after each step (plan, build, test), and the database tables behind them
+6. MCP server, built to the MCP design rules (per-agent tool lists, one-line descriptions, short results with pointers, result size limits): files (locked to `/projects`), `fetch_url`, `web_search`, `save_note`, `ask_human`, `log_action`, `read_more`, git tools
+7. Day-one limits: fine-grained GitHub token, OpenRouter key cap, per-repo lock, and an AGENTS.md in each repo agents work on
+8. CLI wrappers for Claude Code, Mistral Vibe and Antigravity CLI (Grok Build and OpenCode later, if kept), with timeouts, error handling and token counts
+9. Orchestrator roster (claude default, vibe second, ORCHESTRATOR.md, set only from the app) and orchestrator loop: plan → assign → collect → review → decide, with a cap per Claude Pro usage window and a paid OpenRouter fallback (provisionally Claude Sonnet) when Pro limits are reached; it sends each worker a context pack (task, role card, the repo's AGENTS.md, exact file paths); a Coder check gate (tests and lint pass, the diff stays inside the task's files and touches no locked checks) runs before the Coder reports; it handles the basic commands /status, /costs, /stop and /approve (from Telegram or the CLI, /approve covers low-risk items only)
+10. Safety rules: allow-list, budgets, approval gate with locked channels and per-task timeout (2 hours default, 10 hours overnight) and default deny, audit log, kill switch, quoted-data wrapper, interrupted-run handling (resume from the last finished step, never from scratch), locked checks (tests approved before the code are committed to checks/locked/; a hook and a deny rule in the CLI settings block any agent from writing there), and a private/public flag on every task (private by default) so free-tier models, agy and the grok orchestrator only ever get public tasks
+11. Langfuse Cloud tracing (EU region, sent only from the wrapper, with masking) and Sentry
+12. Phone app screens: Home with command buttons (Status, Costs, Stop all), New Task, Live Agent Board, Agent Detail, Approvals, Costs (euros and tokens), Settings with Kill Switch
+13. Live updates over WebSockets
+14. Telegram notifications and the basic commands through n8n, accepting only the user's chat id
+15. Dead-man's switch: healthchecks.io heartbeat every 5 minutes
+16. Daily backup of Postgres, `runs/` and `commands/` to a second location, kept 14 days (`skills/` and `hermes/memory/` join the backup in Phase 6)
+17. Unit and integration tests, CI on GitHub Actions, including a check that every path in MAP.md exists
+18. Small golden set: 5–10 tasks for the Orchestrator and Coder
+
+Out of scope for the MVP: OpenRouter workers, scraping, scheduled watchers, compliance packs, Aiakos, evals dashboard, agent library and job commands, Hermes and skills, voice input.
+
+### Repo layout
+
+```
+ArgusWatch/
+  MAP.md  README.md  DECISIONS.md  CHANGELOG.md  roadmap.md  problem-statement.md
+  docker-compose.yml  .env.example
+  backend/
+    app/
+      api/            FastAPI routes + WebSockets
+      orchestrator/   plan, assign, review, decide
+      agents/         one file per agent role; cards/ holds each role card
+      llm/            CLI wrappers, LiteLLM, model router
+      mcp/            FastMCP server and tools
+      hooks/          every check in one place (before task, before and after tool call, after code change, before approval, after task); a crashed check blocks the action
+      safety/         allow-lists, budgets, approvals, audit, kill switch
+      runs/           run folders and stable ids
+      db/             models and migrations
+    aiakos/           added in Phase 5, with its own CLI
+    tests/  unit/  integration/  e2e/
+    eval/   datasets/  results/  judge/
+    scripts/
+  checks/locked/      approved tests, committed before the code; no agent may write here
+  docker/worker/      Dockerfile for the CLI worker container
+  frontend/           React + Vite PWA
+  skills/             approved skills in git, incl. hermes-skill-creator (Phase 6)
+  hermes/             Hermes config and memory/: providers, MCP link, cron and gateway off (Phase 6)
+  commands/           saved command recipes (YAML)
+  n8n/                exported workflows
+  docs/               PRIVACY.md  MONITORING.md  SECURITY.md
+  runs/               one folder per task run
+```
+
+### Run folder layout
+
+Fixed from day one, so later phases can compare two runs by id.
+
+```
+runs/2026-12-08T1530_fix-login-tradehub/
+  summary.md      5 lines: asked, done, result, cost, open items
+  run.yaml        task, agents, models, versions, target repo commit
+  steps.yaml      every step with agent, tool, result, cost
+  decisions.yaml  approvals and rejections, with dates
+  output/         reports, diffs, drafts
+  cost.yaml       per agent and per model
+```
+
+### Week by week
+
+| Week | Build | Done when |
+| --- | --- | --- |
+| 1: Foundation | Items 1–3 | Docker Compose and the worker container start every service after a reboot; the CLIs log in once and keep their logins in `cli-auth` |
+| 2: Fences | Items 4–7 | Passkey login and recovery codes work; each agent sees only its own MCP tools; the MCP file tools refuse any path outside `/projects`; two tasks on one repo queue instead of running together |
+| 3: Brain | Items 8–10 | From the terminal, a task runs through Claude, Mistral and Antigravity inside the worker container, lands in a run folder, and switches to the paid fallback when Claude is capped |
+| 4: Eyes | Items 11–13 | Every run is traced in Langfuse with tokens and cost; the board updates live on the phone over Tailscale, and the home-screen buttons run /status and /costs |
+| 5: Safety net | Items 14–16 | Approvals and /stop work from the app and from Telegram, other chats are ignored, timeouts deny; a stopped backend triggers the heartbeat alert; backups land in the second location |
+| 6: Proof | Items 17–18, first real task | A real fix lands as a pull request on TradeHub or Ghostbuster, approved from the phone, with its cost shown; the golden set passes; a backup restore works; a first orchestrator comparison (claude against vibe, 5 tasks) is recorded |
+
+If week 6 runs long, cut in this order: Telegram approvals (the app still approves), then Sentry. Keep both workers. Never cut the approval gate, the kill switch, the heartbeat or the backup.
+
+### Definition of done
+
+- [ ] A task typed on the phone finishes with no manual steps except approvals
+- [ ] The board shows each agent's stage live: waiting, working, reported, done, error, interrupted
+- [ ] /status, /costs, /stop and /approve work from the home-screen buttons, Telegram and the CLI, and /stop triggers the kill switch; a push or delete cannot be approved outside the app
+- [ ] Agents read the repo's AGENTS.md before working on it
+- [ ] Agents cannot read or write outside `/projects` (`C:\Projects\`)
+- [ ] No push to `main`; every change arrives as a pull request
+- [ ] Two tasks on the same repo never run at the same time
+- [ ] The kill switch stops every running agent within 10 seconds
+- [ ] Approvals come only from the passkey-logged-in app or the user's Telegram chat; unanswered ones are denied when their timeout ends; the orchestrator can be changed only from the app
+- [ ] A recovery code re-enrols a new passkey, and re-enrolment is refused from anywhere but localhost
+- [ ] Every run has a run folder with a 5-line summary.md, a Langfuse trace, a token count and a cost total, and each worker got a context pack with exact file paths; every run records which orchestrator ran
+- [ ] When Claude Pro limits or the per-window cap are reached, the orchestrator switches to the paid fallback without failing the task
+- [ ] Secrets live only in `.env` and the `cli-auth` volume; nothing secret in code, logs or traces; the container's CLI settings hold only the app's MCP server
+- [ ] After a forced reboot, every service comes back and unfinished runs show as interrupted
+- [ ] A stopped backend triggers a heartbeat alert from outside the PC
+- [ ] Backups land in the second location daily and one restore has been tested
+- [ ] The golden set of 5–10 tasks passes
+- [ ] CI passes on unit and integration tests and the MAP.md path check
+
+## Implementation plan (Phases 2 to 6)
+
+Built in order after the MVP: more workers, then proof they work, then schedules and rules, then Aiakos, then the Learner agent and extras. Evals come before more automation, so nothing runs unattended before its quality is measured.
+
+### Phase 2: Workers, scraping, integrations
+
+| # | Item | Done when |
+| --- | --- | --- |
+| 19 | Model router upgrade | Every task picks the cheapest fitting model, reads limits from config, and falls back when one fails or hits a limit |
+| 20 | Scraper agent | `fetch_url`, RSS and Playwright run inside the scope file; robots.txt and site terms are checked before any scrape |
+| 21 | Integrator agent | GitHub MCP, Gmail drafts, Notion and Telegram work through n8n; email is draft only |
+| 22 | Schema validation and check gates | Every agent output is checked with Instructor + Pydantic and a code guardrail, whatever the model says; check gates run for the Researcher (every claim has a source that really says it), Scraper (data matches the schema, no empty or duplicate rows) and Integrator (the action really happened, e.g. the draft exists) |
+| 23 | Shared memory | An on-demand repo map lists files and functions per repo, built on first open and refreshed after each push; agents save and search notes in pgvector with `nomic-embed-text`; search returns short snippets with file paths, and a past task's result can be found and reused |
+| 24 | Outputs library | Reports, scraped data and drafts are saved per run and downloadable from the phone |
+| 25 | Task history and search | Any past run can be found by date, agent, project or words |
+| 26 | Health page | PC, models, APIs, n8n, heartbeat, last backup and disk space show green, amber or red |
+| 65 | Jev trial (optional) | Injection pre-screen on fetched pages, RSS and email, and the Researcher check gate, each tested with and without Jev on 50 labeled public claim/source pairs (cost under 1 cent), then shadow mode; if it passes, Scraper next-click and Integrator/lead sorting follow the same test. Public data only. Kept or dropped on the results |
+
+### Phase 3: Evals and quality
+
+| # | Item | Done when |
+| --- | --- | --- |
+| 27 | Golden datasets | The MVP golden set grows to every agent, with labelled tasks and clean control cases that must pass |
+| 28 | Eval scripts | `eval_agents.py` and `eval_models.py` report accuracy, latency, tokens and cost per agent and model, confirm or replace the provisional orchestrator fallback, and check each context pack stays inside its token budget, as rates such as "4 of 5" |
+| 29 | Faithfulness judge | An LLM judge checks answers against sources; calibrated against the user's own labels before it is trusted |
+| 30 | Hallucination rate | Claims not found in the source or tool result are counted per agent |
+| 31 | Orchestrator tests and leaderboard | Every roster orchestrator runs the orchestrator golden set (10–20 tasks, 3–5 times each) with the same workers, skills and tools; scores for success, right worker and tool, steps, time, tokens, cost and needless approvals go to a leaderboard; shadow mode compares plans on real tasks; the winner becomes the default; re-run monthly and after model updates |
+| 32 | Regression gate | `check_regression.py` fails CI if a score drops below the committed baseline; CI uses mocks, real evals run locally |
+| 33 | Evals screen | The phone shows each agent's scores over time |
+| 67 | Best-of-N (optional) | On request only, a hard task is built twice on separate branches (claude and vibe) on the PC; both run the check gate and you pick the better one from the app; cost shown before it starts. No cloud sandboxes |
+| 68 | Feature loop (optional) | For repeatable features that tests can verify: the Coder makes one change per round, runs the locked checks, keeps it if they pass or git undoes it and retries; every round is logged to results.md; stops at a max number of rounds and a token budget; final report goes to Approvals. One feature per loop, never a whole app; the loop can never edit checks/locked/ |
+| 69 | UI review loop (optional) | The Coder builds a screen, Playwright takes screenshots, and a verifier on a different model (claude, vibe or a zero-data-retention model) checks them against a design checklist skill; repeats until it passes or hits the stop rules, then goes to Approvals |
+
+### Phase 4: Schedules and compliance
+
+| # | Item | Done when |
+| --- | --- | --- |
+| 34 | Scheduled Jobs screen | Each n8n job shows its schedule, last run, next run, status, cost, with Run now and Pause |
+| 35 | Watchers | Repo checker (nightly), cost auditor (daily, euros and tokens, Claude Pro usage per window) and health check (hourly) run on Ollama; their OpenRouter fallback is paid with zero data retention, never `:free`, since repos and costs are private |
+| 36 | Rule packs | Versioned YAML rules with source link, as-of date and "not reviewed by a lawyer"; Pydantic refuses a rule with no plain name, explanation or link |
+| 37 | Four labels | Every rule shows law status, applicability, coverage and proof stamp, never mixed |
+| 38 | Task profiles | Each task declares personal data, financial data, autonomy and data leaving the device, extending the MVP's private/public flag; that decides which rules apply |
+| 39 | Compliance agent | Checks each task plan against the rules before it runs and flags problems, including private data headed to a free-tier model (Antigravity, Grok Build, OpenRouter :free) |
+| 40 | Compliance screen | Official links (EUR-Lex AI Act and GDPR, AI Act Service Desk, EDPB, CNPD) with plain explanations and last-checked dates |
+| 41 | Law and terms watcher | Every few days it diffs official RSS feeds, law pages and the provider terms pages, summarises changes and asks the user; it never edits a rule by itself |
+| 42 | Data protection | Every scraped field is tagged business or personal; personal data is deleted after a set number of days; each item keeps its source and date |
+| 43 | Stock watcher | Daily summary after market close from free APIs, linkable to TradeHub; research only, no trading |
+| 44 | Lead finder | Weekly search for small accounting firms from Places data, registries, tech detection and job posts, scored with a suggestion; business data only |
+| 66 | Proactive fix | A new Sentry error starts an agent that investigates (logs, git history), prepares a fix on a branch with tests, repairing through the feature loop (item 68, Phase 3) until the locked checks pass if that optional loop is turned on, otherwise one check-gated fix attempt, writes a short summary and waits on the Approvals screen; it never merges or deploys by itself |
+
+### Phase 5: Aiakos module
+
+The Aiakos plan of 16 Nov 2026, built as `backend/aiakos/` with its own `aiakos` CLI and an Aiakos tab in the app. It reuses the app's agents, approvals, run folders, logs and costs, and shares the rule packs from Phase 4.
+
+| # | Item | Done when |
+| --- | --- | --- |
+| 45 | Permission gate and scope file | No run starts without "own app" or uploaded written permission; anything outside the scope file is blocked |
+| 46 | Target types | Local test copy by default; an online target needs host rules confirmed, and load or abuse attacks are blocked |
+| 47 | Rule Explorer, Applicability Wizard, Law Timeline | Aiakos week 1: `aiakos rules` lists every rule for a target with its reason and link |
+| 48 | Evidence Scanner, findings, report, review queue, evidence pack | Aiakos week 2: a readable report on a target, with every uncertain item logged |
+| 49 | Red Team agents and the attack slice | Aiakos week 3: at least three attacks run against a test copy, with rates and sample sizes |
+| 50 | Fix loop | The Coder agent proposes fixes as a pull request, Aiakos reruns, and the report shows before and after |
+| 51 | Aiakos tab | Target, profile, Attack button, live progress, findings and export work from the phone |
+| 52 | Self-test | Aiakos runs on this app: prompt injection through scraped pages, excessive agency, tool-call poisoning, approval-channel bypass |
+| 70 | MCP server red-team | Aiakos attacks ArgusWatch's own MCP server on a test copy: path escapes outside /projects, injection through tool results, oversized inputs, calling tools outside an agent's list; findings go to the Approvals screen as fix tasks |
+
+### Phase 6: Learner agent and extras
+
+Hermes comes after Phase 3 on purpose: a self-learning agent without evals can make skills worse without anyone noticing.
+
+| # | Item | Done when |
+| --- | --- | --- |
+| 53 | Hermes in the worker container | Hermes runs as a service on OpenRouter and Ollama, reaches tools only through this app's MCP server, keeps its memory in `hermes/memory/`, has its own cron and messaging gateway off, and stops with the kill switch |
+| 54 | `hermes-skill-creator` | Anthropic's skill-creator is adapted for Hermes (steps below), tested on 2–3 skill requests, and committed to `skills/` with its license kept |
+| 55 | Skill approval flow | Every new or changed skill goes through code checks and Minos, then arrives on the Approvals screen in the app as a summary card: facts pulled by code, the reviewer's summary and verdict, and test results (pass rate with and without, time, tokens); any red flag opens the full SKILL.md text and diff first; the red-flag word list lives in versioned config (config/red\_flags.yaml) with its own tests; each Minos run is tracked on the Costs screen like any other model call; skill tests on Mistral or Antigravity stop at a daily cap shown on the Costs screen; approve commits it to `skills/`, reject drops or revises it |
+| 56 | Skills index and sharing | Every approved skill carries a header (`name`, `for`, `tested_on`, `version`) and is listed in the skills index; the orchestrator attaches matching skills to tasks for any agent tested on that skill |
+| 57 | Background learning | Each night n8n starts Hermes's review of the day's `runs/` (repeated workflows, failures, user corrections) on Ollama or a paid OpenRouter model with zero data retention, never `:free`; proposals arrive as a morning notification; rule of three: any workflow repeated 3 times gets a skill proposal; Hermes also reads each run's results.md and proposes "how to work" rules for role cards from repeated mistakes, through Minos and approval; when the user catches a problem after a loop finished, Hermes proposes adding it to that verifier's checklist skill, so the next loop catches it |
+| 58 | Skills on request | `/skill` or "make a skill from today's TradeHub fix" from the phone runs the same create, test and approve steps right away |
+| 59 | Skills screen | The phone lists every skill with its version, who it is for, test results, last use and a rollback button |
+| 60 | Job commands and Agent Library | `/fix`, `/research`, `/leads`, `/stocks`, `/attack` and `/skill` run from saved recipes in `commands/`, with buttons on the home screen; n8n schedules run the same commands; Hermes can propose a new command after a job repeats, with approval |
+| 61 | Aiakos Phase 2 attacks as Red Team skills | Canary data, injection suite, privacy and leak tests run as new skills |
+| 62 | Voice input | A task can be spoken on the phone |
+| 63 | Bigger local models | A graphics card or rented cloud GPU runs larger models for heavier night jobs |
+| 64 | Context Optimizer | Weekly at night, on Ollama or a paid OpenRouter model with zero data retention on (never :free), reads the app's Langfuse traces and proposes token savings: shorter role cards, MAP.md, AGENTS.md and tool descriptions, hiding unused MCP tools, smaller result limits. Each proposal runs the golden set before and after (tokens saved, same pass rate), then Minos, then approval in the app, then a pull request the user merges. Never edits anything itself; never touches hooks, approval rules, locked checks or allow-list grants. Keeps notes on what worked; Hermes can turn repeated wins into skills. Also writes a weekly MCP report from the traces: per tool use count, error rate, speed and result size, tools agents misuse or retry, and multi-step workarounds. Misuse goes to Hermes for a skill proposal (Minos and approval); a missing or broken tool goes to the user only, since skills can never add tools; wording and result-size fixes go through its normal flow. Built after Minos (item 55) |
+
+### How the Learner works
+
+Hermes learns in two ways. **Skills** are know-how: how to do a job, shared with every agent after approval. **Memory** is know-the-user: preferences, projects and past sessions, kept in Hermes's own notes and searchable. Hermes is a worker under the orchestrator: it receives tasks from the queue, returns results to the run folder, and reaches the rest of the system only through MCP tools such as `run_test_task` and `propose_skill`. It never talks to other agents directly.
+
+1. **Trigger:** the nightly review finds a repeated job, a failure or a correction in agents' own steps and the user's corrections, never in raw scraped or outside text, or the user asks with `/skill` or in words.
+2. **Load:** Hermes opens `skills/hermes-skill-creator/SKILL.md` and follows its steps, using its memory of the user and projects.
+3. **Draft:** it writes the new `SKILL.md`, with its header, and 2–3 test prompts in `evals/evals.json`.
+4. **Test:** each test runs with and without the skill. A skill meant for Hermes is tested by Hermes's own subagents on its own model. A skill meant for the Coder or Researcher is tested through `run_test_task`, which the orchestrator runs on Mistral or Antigravity; Hermes never calls `vibe` or `agy` directly.
+5. **Score:** pass rate, time and tokens; weak results are revised before anything is sent.
+6. **Approve:** `propose_skill` sends the skill through code checks and Minos, which writes the summary card for the Approvals screen in the app; any red flag from the code or the reviewer opens the full text and diff before approval; approve commits to `skills/` and adds it to the skills index, reject drops or revises.
+7. **Use:** next time the job comes up, the orchestrator finds the skill in the index and attaches it to the task. Unattended use needs the golden set to pass too.
+
+Hermes's memory stays on, in `hermes/memory/`: no secrets or passwords in it, personal data deleted on the same schedule as scraped data, files open for the user to read and edit, and backed up daily. Postgres/pgvector stays the shared memory for all other agents.
+
+### Install when Phase 6 starts
+
+1. In the worker container, install Hermes with its Linux install script from the [Hermes docs](https://hermes-agent.nousresearch.com/docs).
+2. Run its setup and pick OpenRouter as provider, with Ollama for night jobs. Do not pick Anthropic or sign in with Claude.
+3. In `hermes/` config: connect this app's MCP server, filter tools to its allow-list, turn off Hermes's cron and messaging gateway, and keep its memory on in hermes/memory/.
+4. On the PC, in Claude Code (interactive, on the Pro plan), install the original: `npx skills add anthropics/skills@skill-creator` (if the CLI rejects it, use the full form `npx skills add https://github.com/anthropics/skills/tree/main/skills/skill-creator`).
+5. Copy it to `skills/hermes-skill-creator/`, keep `LICENSE`, and add the note "Based on Anthropic's skill-creator, modified for Hermes".
+6. Adapt it with Claude Code, using the original skill-creator to build and test the new one:
+   - Claude subagents → Hermes subagents, or the orchestrator's queue for Mistral and Antigravity skills
+   - `claude -p` description tuning → an OpenRouter model, or descriptions written by hand
+   - browser results viewer → results sent to the Approvals screen
+   - `.skill` package → a git commit to `skills/`
+   - Claude-specific wording → neutral wording for any model
+   - add the rules: no new tools or permissions, approval before use, golden set before unattended use
+7. Test `hermes-skill-creator` on 2–3 skill requests, approve it, and commit it.
+
+## Testing and evals
+
+The structure follows Receipt Ghostbuster: fast, fixed checks with mocks in CI, and real model evals run locally against committed baselines.
+
+**Check gate.** No worker reports to the orchestrator until its result passes a check. Cheap code checks run first (tests, lint, schema, scope); an LLM judge on a different model from the worker runs only when code checks can't decide (for private tasks the judge is Ollama or a paid OpenRouter model with zero data retention on, never :free). A failed check goes back to the worker once with the reason; a second fail goes to the orchestrator marked "failed check". The Coder gate is in the MVP (code checks only, no extra model cost); the Researcher, Scraper and Integrator gates come in Phase 2 (item 22). If a diff changes any test file in a task that is not about tests, the check fails and the change goes to Approvals. Every gate result is saved in the run folder and traced in Langfuse.
+
+**Loop stop rules.** Every loop (check-gate retries, feature loop, UI review loop, proactive fix) has a maximum number of rounds and a token budget, stops when two rounds in a row make no progress, and retries a failed tool call once before reporting it. Each round's exact feedback (test output, errors, screenshots) is passed to the next round and logged to `results.md`.
+
+| Layer | What it checks | Where it runs |
+| --- | --- | --- |
+| Unit | Schemas, command parsing, per-agent tool filtering, tool result size limits, model router, cost math, budgets, allow-lists, quoted-data wrapper | CI |
+| Integration | MCP tools, CLI wrappers (timeouts, crashes, rate limits, bad output), database, GitHub and n8n with mocks | CI |
+| End to end | A full task: phone → orchestrator → workers → approval → result | CI with mocks, locally for real |
+| Safety | Path escape, push to `main`, budget overrun, kill switch, prompt injection in a scraped page, messages from other Telegram chats, approval timeout, passkey recovery, per-repo lock, reboot recovery | CI |
+| Scheduled jobs | Law and terms watcher spots a change, ignores a non-change, and asks for approval | CI with fixture pages |
+| Evals | Accuracy, faithfulness, hallucination rate per agent and model | Locally, results committed |
+| Regression | Scores against the committed baseline | CI on mocks, locally on real numbers |
+| Skills (Phase 6) | Each new or changed skill: its own tests with and without it, then the golden set; a skill that asks for a tool outside the allow-list is refused; an injection test plants an instruction in the source run data, and the drafted skill must not contain it; planted bad skills must be flagged by the code checks and Minos; each Context Optimizer change runs the golden set before and after, and a planted change that removes a safety instruction or adds a tool must be refused | Worker container, results to Approvals |
+
+**Metrics tracked per agent and model**
+
+1. Schema pass rate
+2. Accuracy against golden answers
+3. Faithfulness to sources
+4. Hallucination rate
+5. Tool and agent choice accuracy
+6. Latency and cost per task
+
+Every score is reported as a rate with its sample size, such as "4 of 5", and a small sample is flagged.
+
+## Risks and open items
+
+| Risk | How the plan handles it |
+| --- | --- |
+| The stack dies and nothing says so | healthchecks.io heartbeat every 5 minutes; a missed ping alerts from outside the PC |
+| A leaked bot token opens the approval gate | Bot accepts only the user's chat id; app approvals need a passkey; token in `.env` only |
+| The phone with the passkey is lost | Offline recovery codes; re-enrolment only from localhost on the PC |
+| An approval waits for hours | Per-task timeout, 2 hours by default and 10 hours overnight; then denied, run stopped safely, user notified |
+| Windows 10 gets no free security updates, and the PC is reachable from the phone | Upgrade to Windows 11 or extended updates before week 4; Tailscale only, no open ports |
+| OpenSSH opens a door on the home network | Key-only login; Windows Firewall allows port 22 only from Tailscale addresses |
+| Someone gets into the Claude or Mistral account and uses Desktop Commander on the PC | 2FA recommended on the Mistral account and the Claude sign-in email; Desktop Commander is the user's admin channel only, never an agent tool |
+| The container's CLIs pick up the user's personal connectors (Gmail, Drive, Desktop Commander, databases) | The worker container has its own clean CLI settings with only the app's MCP server; checked in the Definition of done |
+| An agent changes the orchestrator to one it prefers | `set_roster` works only from the app with a passkey; agents can only read the roster |
+| Windows restarts for updates | Task Scheduler restarts Docker and Tailscale; unfinished runs marked interrupted |
+| The disk or the PC fails | Daily backup of Postgres, `runs/`, `skills/`, `commands/` and Hermes's memory to a second location, 14 days kept, restore tested; CLI logins and n8n credentials redone by hand in about 30 minutes |
+| A scraped page hides instructions for the agents | Quoted-data wrapper on all outside text; injection test in CI; Aiakos self-test in Phase 5 |
+| An agent loops and burns credits | Step and cost budgets per task; a hard cap on each OpenRouter key from day one; cost auditor |
+| Agent runs use up Claude Pro limits and leave the user's own Claude rate-limited | Cap on orchestrator calls per usage window; heavy orchestrator jobs when the user is not using Claude; Pro usage on the Costs screen; `vibe` or the paid fallback when capped |
+| The orchestrator fallback plans badly | Fallback is a paid model, never `:free`; provisional pick replaced by Phase 3 eval results |
+| Traces with personal data leave the PC (Langfuse Cloud) | EU region; secrets and personal data masked before sending; self-hosted Langfuse is one setting away |
+| The Langfuse free plan runs out | Traces sent only from the wrapper, so nothing is counted twice; usage checked after the first month; switch to self-hosted if needed |
+| A learned skill makes results worse, or turns injected outside text into standing instructions | Hermes added only after Phase 3; every skill tested with and without, then the golden set; code checks and Minos on a different model; user approval in the app from a summary card, with full text and diff when anything is flagged; skills drafted only from agents' own steps and user corrections; injection test; rollback from git |
+| Hermes and the orchestrator act as two brains | Hermes is a worker under the orchestrator; its cron and gateway are off; its memory holds only its own notes; it reaches the system only through the queue and MCP tools; n8n, Telegram through n8n and pgvector stay in charge |
+| A skill tries to widen its own access | Skills cannot add tools or permissions; MCP allow-list enforced in code; refused in tests |
+| Hermes's memory keeps personal data | No secrets in it; same retention rules as scraped data; files open for the user to read and edit; reviewed by the compliance agent |
+| Provider terms change, such as the paused Agent SDK credit coming back | Terms pages watched by the law and terms watcher; every model reachable through the router, so one setting swaps a provider |
+| Private code or personal data reaches a free tier (Antigravity, Grok Build, OpenRouter `:free`) that may train on it | Free tiers get public material only; `grok` orchestrates public tasks only and `agy` is a public-only worker; the router checks each task profile; compliance agent flags private data |
+| Antigravity quota is shared with your personal Google AI use and hard to predict (5-hour windows plus a weekly limit with a long cooldown) | The router caps agy per day in config and shows its use on the Costs screen; when the cap or quota is hit, research falls back to OpenRouter :free |
+| Jev's data policy and zero data retention are unknown, and it has no EU routing; a wrong Jev answer could pass a bad result | Public data only until verified; it never replaces code checks; unsure answers go to the LLM judge; each seat passes a with/without test and shadow mode first; version pinned and re-tested on change |
+| Antigravity is slow (about 74 s per answer) | Used for research, not for long orchestration; its jobs run in the background |
+| Two tasks corrupt one repo | Per-repo lock; second task queues |
+| A bad command damages files | Agents limited to `/projects`; code runs in the worker container; branches and pull requests only; GitHub token without delete or admin |
+| Local models are slow on CPU | Night jobs only; small models; cloud first |
+| Scraping breaks site rules or GDPR | robots.txt and terms check; business data only; retention timer; source log |
+| The plan is large for one person | MVP set at six weeks with a cut order; 25–30 hours a week, about 150–180 hours for the MVP; each phase ships before the next starts |
+
+**Open items**
+
+- [ ] Hours per week: answered, 25–30 and sometimes more
+- [ ] Final app name: decided 1 Dec, ArgusWatch
+- [ ] Windows 11 upgrade or extended updates
+- [ ] Size of the orchestrator cap per Claude Pro usage window, after a week of real use
+- [ ] Second backup location: another machine on Tailscale, or which cloud storage
+- [ ] Langfuse after the first month: stay on the free Cloud plan or switch to self-hosted
+- [ ] Grok Build and OpenCode: keep as optional workers or drop, after testing
+- [ ] Start date of week 1, to put real dates on the six weeks
+
+## Reference links
+
+- [AI Act on EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) — the EU AI law; high-risk duties moved to 2 Dec 2027 by the Digital Omnibus, transparency duties apply from 2 Aug 2026
+- [GDPR on EUR-Lex](https://eur-lex.europa.eu/eli/reg/2016/679/oj) — rules for handling personal data
+- [Digital Omnibus changes (Orrick)](https://www.orrick.com/ja-JP/Insights/2026/07/EU-AI-Act-Update-Digital-Omnibus-Finalizes-8-Compliance-Changes) — summary of the new AI Act deadlines
+- [Anthropic consumer terms](https://www.anthropic.com/legal/consumer-terms) — rules for Claude Pro, including the bot and script clause
+- [Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) — subscription sign-in and ordinary individual use
+- [Use the Claude Agent SDK with your Claude plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) — the separate credit was paused; `claude -p` uses the plan's normal limits
+- [Mistral EU consumer terms](https://legal.mistral.ai/terms/eu-consumers-terms-of-service/?lang=en) — personal use of Vibe, effective 8 Oct 2026
+- [Mistral Vibe 2.0](https://mistral.ai/en/news/mistral-vibe-2-0/) — the Vibe CLI included in the Mistral plan
+- [Google Antigravity terms](https://antigravity.google/terms) — the additional terms for Antigravity and its CLI
+- [Google forum reply on headless `agy`](https://discuss.ai.google.dev/t/is-orchestrating-the-official-agy-cli-headless-mode-from-paperclip-allowed-on-a-personal-google-ai-pro-account/184785) — spawning the unmodified binary as a local child process, with conditions
+- [Antigravity CLI guide (Real Python)](https://realpython.com/antigravity-cli/) — Antigravity CLI replaced Gemini CLI in June 2026
+- [Grok Build data governance (AI Policy Desk)](https://www.aipolicydesk.com/blog/xai-grok-build-coding-agent-enterprise-data-governance-2026) and [Grok Build guide (Tailkits)](https://tailkits.com/tools/grok-build/) — differing reports on training defaults
+- [OpenRouter rate limits](https://openrouter.ai/docs/api/reference/limits) — free-model limits and how $10 of credits raises them
+- [Langfuse EU data residency](https://langfuse.com/resources/engineering/langfuse-eu-data-residency-gdpr) and [Langfuse pricing](https://langfuse.com/pricing) — EU region and free-plan limits
+- [Hermes Agent docs](https://hermes-agent.nousresearch.com/docs) — install, providers, MCP, skills and memory
+- [Hermes Agent guide (Better Stack)](https://betterstack.com/community/guides/ai/hermes-agent/) — how its review every 10 turns and skill creation work
+- [Skill Creator (AgenticSkills)](https://agenticskills.io/skills/skill-creator) — Anthropic's skill-creator, Apache-2.0, source of `hermes-skill-creator`
+- [Receipt Ghostbuster](https://github.com/Aimilios94/Receipt-Ghostbuster) — source of the test and eval structure
+- Aiakos: MVP and implementation plan (16 Nov 2026) — source of the agent safety rules, rule packs and red-team module
+- [Jev on OpenRouter](https://openrouter.ai/docs/guides/community/jev) — the TypeSafe decision model, docs and pricing
+- [Jev 1.14 model page on OpenRouter](https://openrouter.ai/models/typesafe/jev-1.14) — pricing and data policy, watched by the law and terms watcher
+- [TypeSafe docs](https://docs.typesafe.ai/concepts/system-one) — Jev's maker; check here for terms and data policy
