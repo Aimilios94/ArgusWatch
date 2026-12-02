@@ -6,7 +6,13 @@
       "Write(/checks/locked/**)",
       "Read(/.env)",
       "Edit(/.env)",
-      "Write(/.env)"
+      "Write(/.env)",
+      "Edit(/.claude/settings.json)",
+      "Write(/.claude/settings.json)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/hooks/**)",
+      "Edit(/.vibe/**)",
+      "Write(/.vibe/**)"
     ]
   },
   "deniedMcpServers": [
