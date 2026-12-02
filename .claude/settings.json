@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(/checks/locked/**)",
+      "Write(/checks/locked/**)",
+      "Read(/.env)",
+      "Edit(/.env)",
+      "Write(/.env)"
+    ]
+  },
+  "deniedMcpServers": [
+    { "serverName": "claude.ai Gmail" },
+    { "serverName": "claude.ai Google Drive" },
+    { "serverName": "claude.ai Google Calendar" },
+    { "serverName": "claude.ai Higgsfield Blender" },
+    { "serverName": "claude.ai Remote Desktop Commander" },
+    { "serverName": "claude.ai Claude Docs" },
+    { "serverName": "claude-artifacts" },
+    { "serverName": "tradehub-db" },
+    { "serverName": "langfuse" },
+    { "serverName": "plugin:playwright:playwright" },
+    { "serverName": "plugin:context7:context7" }
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_paths.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

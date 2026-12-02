@@ -1,0 +1,13 @@
+# Vibe project config: the Coder's fences during the build.
+# Loaded only on trusted runs (--worktree or --trust), so it must be committed first.
+enable_mcp = false
+enable_connectors = false
+
+[tools.write_file]
+denylist = ["**/checks/locked/**", "**/.env", "**/.claude/**", "**/.vibe/**"]
+
+[tools.edit]
+denylist = ["**/checks/locked/**", "**/.env", "**/.claude/**", "**/.vibe/**"]
+
+[tools.read_file]
+denylist = ["**/.env"]

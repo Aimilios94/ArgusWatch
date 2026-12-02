@@ -24,7 +24,7 @@ A personal AI command center: a team of AI agents runs on the home PC, and the u
 2. **Human approval for risky actions.** Push, send, delete, buy, any rule change and any new or changed skill wait for the user.
 3. **Outside text is data, never instructions.** Scraped pages, emails and attack text are marked as quoted data before any model sees them.
 4. **Every agent is fenced.** Scope allow-list, step budget, cost budget, audit log, kill switch.
-5. **Agents never push to main.** Branches and pull requests only.
+5. **Agents never push to master.** Branches and pull requests only. (The repo's protected branch is `master`.)
 6. **Attacks only on apps the user owns or has written permission to test.** Test copies and synthetic data by default.
 7. **Evidence only.** Compliance results are pass, fail, needs review or not applicable. Never "compliant" or "secure".
 8. **Fixed checks before model checks.** Anything with a repeatable result is built and tested before anything that needs a model.
@@ -40,9 +40,9 @@ The app runs on the home Windows PC, uses subscriptions and free tiers first, an
 | Existing Docker services | TradeHub stack (api, n8n, postgres, searxng, backup) stopped on 1 Dec, data kept | Frees Docker memory; if restarted, it stays a separate Compose project and network; the app has its own n8n and Postgres |
 | Remote access | Tailscale, already set up: PC and phone online | App reachable only inside the tailnet; no open ports. OpenSSH on the PC is a backup path from the phone: key-only login, and Windows Firewall allows port 22 only from Tailscale addresses |
 | Admin channel | Desktop Commander Remote, started at Windows login, used from the Claude and Mistral apps | The user's own remote control, outside the agent system and never an agent tool; 2FA on the Mistral account and on the Claude sign-in email recommended, not required |
-| Build-time tools | Connectors and MCPs in the user's Claude Code and Vibe apps (Context7, Sentry, Langfuse MCP, Playwright, GitHub, Gmail, Drive, Calendar, Desktop Commander, read-only TradeHub database) | For building the app, not part of it; never mounted into the worker container |
+| Build-time tools | Connectors and MCPs in the user's Claude Code and Vibe apps (Context7, Sentry, Langfuse MCP, Playwright, GitHub, Gmail, Drive, Calendar, Desktop Commander, read-only TradeHub database) | For building the app, not part of it; never mounted into the worker container. In this repo only GitHub (project `.mcp.json`, token read from `.env` by a header helper), Context7 and Sentry (the claude.ai connectors) are loaded; all others, Claude Docs and claude-artifacts included, are blocked in `.claude/settings.json` |
 | App login | Passkey (WebAuthn), 30-day session on the user's phone | Push or delete approvals need a fresh passkey check. Recovery: one-time recovery codes kept offline in the user's password manager and on paper, plus passkey re-enrolment allowed only from localhost on the PC |
-| Where the CLIs run | Inside a Docker worker container (WSL2 backend) | `C:\Projects\` mounted as `/projects`; CLI logins in a named volume `cli-auth`; stopping the container stops every agent. The container has its own clean CLI settings with only the app's MCP server: none of the build-time connectors, and never the personal `gh` login |
+| Where the CLIs run | Inside a Docker worker container (WSL2 backend) | `C:\Projects\` mounted as `/projects` read-write, ArgusWatch included (for the self-building milestone), with ArgusWatch's `.env` hidden and its `checks/locked/` read-only inside the container; CLI logins in a named volume `cli-auth`; stopping the container stops every agent. The container has its own clean CLI settings with only the app's MCP server: none of the build-time connectors, and never the personal `gh` login |
 | Database | PostgreSQL + pgvector, local in Docker | No Supabase project limit; pgvector is the shared memory for all agents |
 | Embeddings | `nomic-embed-text` on Ollama | Small enough for CPU |
 | Queue | Redis + arq, with persistence on | Runs survive a restart and are marked interrupted |
@@ -65,7 +65,7 @@ The app runs on the home Windows PC, uses subscriptions and free tiers first, an
 | App errors | Sentry, free tier, account already connected | Crashes and frontend bugs |
 | Dead-man's switch | healthchecks.io (free) | Backend pings every 5 minutes; a missed ping alerts from outside the PC |
 | Backups | Daily Postgres dump + `runs/` + `skills/` + `commands/` + `hermes/memory/` to a second location over Tailscale or cloud storage | Kept 14 days; one restore tested. The `cli-auth` volume and n8n credentials are deliberately not backed up (login tokens): after a disk failure, CLI logins and n8n credentials are redone by hand, about 30 minutes |
-| Boot | Task Scheduler starts Docker Desktop and Tailscale at boot | Covers forced Windows Update restarts |
+| Boot | Tailscale runs as a Windows service; Task Scheduler starts Docker Desktop at sign-in | No Windows auto-login: after a forced Windows Update restart, Docker Desktop starts only once the user signs in; the healthchecks.io heartbeat reports the gap |
 | Notifications | Telegram bot through n8n | Approvals, problems, results |
 | Runtime | Docker Compose with auto-restart | PC already set to never sleep on AC power; the worker container has limits in Docker Compose of about 6 CPUs and 8 GB, inside Docker's 16 GB, leaving room for Postgres, Redis, n8n and the app, so a runaway agent cannot freeze the PC |
 | Aiakos | A module inside this app: `backend/aiakos/` with its own CLI | Built in Phase 5, on top of the core |
@@ -274,16 +274,16 @@ Grok Build and OpenCode are not used for the build.
 1. **Layer 1, always loaded:** `MAP.md` at the repo root; `AGENTS.md` with the stack, rules, test command and pointers ("plan → this doc", "decisions → `DECISIONS.md`"); a `CLAUDE.md` that only imports `@AGENTS.md`, so Claude Code and Vibe read the same rules; role cards for orchestrator, coder and reviewer in `backend/app/agents/cards/`.
 2. **Layer 2, on demand:** every handoff to the coder is a hand-made context pack: the task, the coder's role card and the exact files to open, never the whole repo. Every finished task writes a 5-line `summary.md` in `runs/`, and later tasks read summaries, not full histories. Library docs come from Context7, one page at a time.
 3. **Layer 3:** full files only when a pointer names them.
-4. **Few tools loaded:** a project `.mcp.json` loads only Context7, GitHub and Sentry for this repo, following the MCP design rules; Gmail, Drive, Calendar, Desktop Commander and the database connectors stay out.
+4. **Few tools loaded:** only Context7, GitHub and Sentry are used for this repo, following the MCP design rules: the project `.mcp.json` holds only GitHub (its token read from `.env` by a header helper), and Context7 and Sentry come from the claude.ai connectors. Gmail, Drive, Calendar, Desktop Commander, Higgsfield, Langfuse, Playwright, Claude Docs, claude-artifacts and the database connectors are blocked in `.claude/settings.json`.
 
 **Build safety until the app's own fences exist**
 
 1. Claude Code's permission prompts stay on; nothing runs unattended.
-2. Branches only, never `main`; the user merges pull requests.
+2. Branches only, never `master`; the user merges pull requests.
 3. One writer at a time: Claude Code and Vibe never edit the same files at once; separate branches or git worktrees act as a manual per-repo lock.
 4. Secrets only in `.env`; the personal `gh` login stays with the user.
 5. Vibe does the heavy typing, so Claude Pro limits last for planning and review.
-6. **Locked checks for the builder too:** tests for each feature are written and approved by you before the code, committed to `checks/locked/`, and protected by a deny rule in the builder's CLI settings; the builder never edits them to make them pass.
+6. **Locked checks for the builder too:** tests for each feature are written to `checks/proposed/<feature>/`, approved by you before the code, then moved to `checks/locked/` with `git mv` (with your OK); the builder never edits them to make them pass. The fence: deny rules and a PreToolUse hook in Claude Code (the hook also blocks any access to `.env`), a denylist in Vibe's project config, and a `git status` check after every Vibe run. The fence files themselves (`.claude/settings.json`, `.claude/hooks/`, `.vibe/`) are deny-listed for the builder; only you change them, by hand.
 
 **Nightly review**
 
@@ -291,7 +291,7 @@ The night reviewer runs locally, so it may read the private code. It is slow on 
 
 1. **When:** every night at 02:00, started by Windows Task Scheduler (the app's n8n does not exist yet during the build).
 2. **Reads:** the day's `summary.md` files, the day's git changes, and the test results from its own test run.
-3. **Checks:** failing tests, unfinished work, breaks of the plan's rules (secrets in code, pushes to `main`, paths missing from `MAP.md`) and obvious bugs.
+3. **Checks:** failing tests, unfinished work, breaks of the plan's rules (secrets in code, pushes to `master`, paths missing from `MAP.md`) and obvious bugs.
 4. **Writes:** `runs/nightly/<date>.md` with each finding, why it matters and a suggested fix, or "all good".
 5. **Morning, orchestrator:** Claude Code reads the report first, checks each finding against the code, and adds its own short opinion to each one: agree, disagree or unsure, and why.
 6. **Morning, user:** the orchestrator shows the user each finding with both opinions; the user accepts or rejects each one.
@@ -305,7 +305,7 @@ Rules: read-only (it never edits, commits or pushes; it only writes its report);
 
 1. Repo, Docker Compose, `.env` secrets, Postgres, Redis with persistence; MAP.md and a role card per agent
 2. Docker worker container for the CLIs: `C:\Projects\` mounted as `/projects`, logins in the `cli-auth` volume, clean CLI settings with only the app's MCP server, and limits of about 6 CPUs and 8 GB
-3. Boot setup: Task Scheduler starts Docker Desktop and Tailscale; PC never sleeps
+3. Boot setup: Task Scheduler starts Docker Desktop at sign-in, Tailscale runs as a service; PC never sleeps; no auto-login (the heartbeat reports a restart that waits for sign-in)
 4. Login for the app: passkey, 30-day session, fresh check for push or delete, recovery codes, localhost-only re-enrolment
 5. Run folders with stable ids and a 5-line summary.md each; a shared state.json per run where each agent writes what it found so the next one reads it instead of searching again; long tasks save a checkpoint after each step (plan, build, test), and the database tables behind them
 6. MCP server, built to the MCP design rules (per-agent tool lists, one-line descriptions, short results with pointers, result size limits): files (locked to `/projects`), `fetch_url`, `web_search`, `save_note`, `ask_human`, `log_action`, `read_more`, git tools
@@ -353,7 +353,7 @@ ArgusWatch/
   commands/           saved command recipes (YAML)
   n8n/                exported workflows
   docs/               PRIVACY.md  MONITORING.md  SECURITY.md
-  runs/               one folder per task run
+  runs/               one folder per task run (git-ignored; covered by the daily backup)
 ```
 
 ### Run folder layout
@@ -390,7 +390,7 @@ If week 6 runs long, cut in this order: Telegram approvals (the app still approv
 - [ ] /status, /costs, /stop and /approve work from the home-screen buttons, Telegram and the CLI, and /stop triggers the kill switch; a push or delete cannot be approved outside the app
 - [ ] Agents read the repo's AGENTS.md before working on it
 - [ ] Agents cannot read or write outside `/projects` (`C:\Projects\`)
-- [ ] No push to `main`; every change arrives as a pull request
+- [ ] No push to `master`; every change arrives as a pull request
 - [ ] Two tasks on the same repo never run at the same time
 - [ ] The kill switch stops every running agent within 10 seconds
 - [ ] Approvals come only from the passkey-logged-in app or the user's Telegram chat; unanswered ones are denied when their timeout ends; the orchestrator can be changed only from the app
@@ -532,7 +532,7 @@ The structure follows Receipt Ghostbuster: fast, fixed checks with mocks in CI, 
 | Unit | Schemas, command parsing, per-agent tool filtering, tool result size limits, model router, cost math, budgets, allow-lists, quoted-data wrapper | CI |
 | Integration | MCP tools, CLI wrappers (timeouts, crashes, rate limits, bad output), database, GitHub and n8n with mocks | CI |
 | End to end | A full task: phone → orchestrator → workers → approval → result | CI with mocks, locally for real |
-| Safety | Path escape, push to `main`, budget overrun, kill switch, prompt injection in a scraped page, messages from other Telegram chats, approval timeout, passkey recovery, per-repo lock, reboot recovery | CI |
+| Safety | Path escape, push to `master`, budget overrun, kill switch, prompt injection in a scraped page, messages from other Telegram chats, approval timeout, passkey recovery, per-repo lock, reboot recovery | CI |
 | Scheduled jobs | Law and terms watcher spots a change, ignores a non-change, and asks for approval | CI with fixture pages |
 | Evals | Accuracy, faithfulness, hallucination rate per agent and model | Locally, results committed |
 | Regression | Scores against the committed baseline | CI on mocks, locally on real numbers |
@@ -562,7 +562,7 @@ Every score is reported as a rate with its sample size, such as "4 of 5", and a 
 | Someone gets into the Claude or Mistral account and uses Desktop Commander on the PC | 2FA recommended on the Mistral account and the Claude sign-in email; Desktop Commander is the user's admin channel only, never an agent tool |
 | The container's CLIs pick up the user's personal connectors (Gmail, Drive, Desktop Commander, databases) | The worker container has its own clean CLI settings with only the app's MCP server; checked in the Definition of done |
 | An agent changes the orchestrator to one it prefers | `set_roster` works only from the app with a passkey; agents can only read the roster |
-| Windows restarts for updates | Task Scheduler restarts Docker and Tailscale; unfinished runs marked interrupted |
+| Windows restarts for updates | Tailscale comes back as a service; Docker Desktop starts at the user's sign-in (no auto-login), and the heartbeat alerts until then; unfinished runs marked interrupted |
 | The disk or the PC fails | Daily backup of Postgres, `runs/`, `skills/`, `commands/` and Hermes's memory to a second location, 14 days kept, restore tested; CLI logins and n8n credentials redone by hand in about 30 minutes |
 | A scraped page hides instructions for the agents | Quoted-data wrapper on all outside text; injection test in CI; Aiakos self-test in Phase 5 |
 | An agent loops and burns credits | Step and cost budgets per task; a hard cap on each OpenRouter key from day one; cost auditor |

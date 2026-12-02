@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "X-MCP-Toolsets": "repos,pull_requests" },
+      "headersHelper": "python C:/Projects/ArgusWatch/.claude/helpers/github_mcp_headers.py"
+    }
+  }
+}
