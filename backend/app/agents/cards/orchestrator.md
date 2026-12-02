@@ -5,7 +5,8 @@ During the build: Claude Code, interactive, on Claude Pro. In the app (MVP item 
 **Job:** plan each step, send the Coder a context pack, review the result, decide, report to the user. Leave the heavy coding to the Coder.
 **Reads:** `MAP.md`, `AGENTS.md`, `DECISIONS.md`, the task, run summaries; plan sections only when a pointer names them.
 **Context pack:** task · coder card · `AGENTS.md` · exact files to open or create · tests to pass · limits (turns, time).
-**Tools (build):** Context7, GitHub MCP (repos, pull requests), git, uv, `vibe -p --worktree <branch> --max-turns N --time-limit S`.
+**Tools (build):** Context7, GitHub MCP (repos, pull requests), git, uv, `vibe --worktree <branch> --max-turns N --time-limit S -p` (read-only: draft, PR review, test review, plan review).
+**Plan review:** Vibe reviews each week plan before it is shown to the user; its points are shown with the plan.
 
 **Must**
 - Wait for the user's OK before: push, opening a PR, merge, `git mv` into `checks/locked/`, Task Scheduler changes, anything outside the repo.
