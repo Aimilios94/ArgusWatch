@@ -42,10 +42,10 @@ The app runs on the home Windows PC, uses subscriptions and free tiers first, an
 | Admin channel | Desktop Commander Remote, started at Windows login, used from the Claude and Mistral apps | The user's own remote control, outside the agent system and never an agent tool; 2FA on the Mistral account and on the Claude sign-in email recommended, not required |
 | Build-time tools | Connectors and MCPs in the user's Claude Code and Vibe apps (Context7, Sentry, Langfuse MCP, Playwright, GitHub, Gmail, Drive, Calendar, Desktop Commander, read-only TradeHub database) | For building the app, not part of it; never mounted into the worker container. In this repo only GitHub (project `.mcp.json`, token read from `.env` by a header helper), Context7 and Sentry (the claude.ai connectors) are loaded; all others, Claude Docs and claude-artifacts included, are blocked in `.claude/settings.json` |
 | App login | Passkey (WebAuthn), 30-day session on the user's phone | Push or delete approvals need a fresh passkey check. Recovery: one-time recovery codes kept offline in the user's password manager and on paper, plus passkey re-enrolment allowed only from localhost on the PC |
-| Where the CLIs run | Inside a Docker worker container (WSL2 backend) | `C:\Projects\` mounted as `/projects` read-write, ArgusWatch included (for the self-building milestone), with ArgusWatch's `.env` hidden and its `checks/locked/` read-only inside the container; CLI logins in a named volume `cli-auth`; stopping the container stops every agent. The container has its own clean CLI settings with only the app's MCP server: none of the build-time connectors, and never the personal `gh` login |
-| Database | PostgreSQL + pgvector, local in Docker | No Supabase project limit; pgvector is the shared memory for all agents |
+| Where the CLIs run | Inside a Docker worker container (WSL2 backend) | `C:\Projects\` mounted as `/projects` read-write, ArgusWatch included (for the self-building milestone), with every repo's `.env` hidden and ArgusWatch's `checks/locked/` read-only inside the container; the agent's home folder is a tmpfs, fresh on each start, and only the CLI login folders persist, in a named volume `cli-auth`; stopping the container stops every agent. The container has its own clean CLI settings with only the app's MCP server: none of the build-time connectors, and never the personal `gh` login |
+| Database | PostgreSQL 17 + pgvector, local in Docker, exact image version pinned | No Supabase project limit; pgvector is the shared memory for all agents |
 | Embeddings | `nomic-embed-text` on Ollama | Small enough for CPU |
-| Queue | Redis + arq, with persistence on | Runs survive a restart and are marked interrupted |
+| Queue | Redis 8 + arq, with persistence on, exact image version pinned | Runs survive a restart and are marked interrupted |
 | Triggers and integrations | n8n, self-hosted, the app's own instance | Schedules, Gmail, Telegram, RSS, webhooks. Calls FastAPI; holds no agent logic. Scheduled jobs start by running a command |
 | Agent logic | Python only | Orchestrator, agents, MCP tools, evals |
 | One boss | All real work goes through the orchestrator's queue | Commands, buttons, free text, n8n schedules and Hermes's test requests all enter the same queue; agents never talk to each other directly |
@@ -65,7 +65,7 @@ The app runs on the home Windows PC, uses subscriptions and free tiers first, an
 | App errors | Sentry, free tier, account already connected | Crashes and frontend bugs |
 | Dead-man's switch | healthchecks.io (free) | Backend pings every 5 minutes; a missed ping alerts from outside the PC |
 | Backups | Daily Postgres dump + `runs/` + `skills/` + `commands/` + `hermes/memory/` to a restic repository in the user's OneDrive folder `ArgusWatch-backup` (kept on the device, synced to the cloud by OneDrive); an external USB drive joins later as a second target | Encrypted by restic before it leaves the PC; the restic password only in `.env` (`RESTIC_PASSWORD`) and in the user's password manager. Kept 14 days; one restore tested. The `cli-auth` volume and n8n credentials are deliberately not backed up (login tokens): after a disk failure, CLI logins and n8n credentials are redone by hand, about 30 minutes |
-| Boot | Tailscale runs as a Windows service; Task Scheduler starts Docker Desktop at sign-in | No Windows auto-login: after a forced Windows Update restart, Docker Desktop starts only once the user signs in; the healthchecks.io heartbeat reports the gap |
+| Boot | Tailscale runs as a Windows service in unattended mode; Docker Desktop starts at sign-in by its own "Start when you sign in" setting | No Windows auto-login: after a forced Windows Update restart, Docker Desktop starts only once the user signs in; the healthchecks.io heartbeat reports the gap |
 | Notifications | Telegram bot through n8n | Approvals, problems, results |
 | Runtime | Docker Compose with auto-restart | PC already set to never sleep on AC power; the worker container has limits in Docker Compose of about 6 CPUs and 8 GB, inside Docker's 16 GB, leaving room for Postgres, Redis, n8n and the app, so a runaway agent cannot freeze the PC |
 | Aiakos | A module inside this app: `backend/aiakos/` with its own CLI | Built in Phase 5, on top of the core |
@@ -79,7 +79,7 @@ The app runs on the home Windows PC, uses subscriptions and free tiers first, an
 **Running on Linux.** The plan targets the Windows PC, but every part runs on Linux too, since all services are in Docker and every tool (Claude Code, Mistral Vibe, Antigravity CLI, Hermes, Ollama, n8n, Tailscale) supports Linux. If the host moves to Linux, only these change:
 
 1. **Docker:** native Docker Engine instead of Docker Desktop with WSL2.
-2. **Boot:** `systemd` services start Docker and Tailscale instead of Task Scheduler.
+2. **Boot:** `systemd` services start Docker and Tailscale instead of Docker Desktop's sign-in setting and the Tailscale Windows service.
 3. **Projects folder:** for example `/home/<user>/projects` instead of `C:\Projects\`, still mounted as `/projects` in the worker container, so agents and the MCP tools see no difference.
 4. **Updates:** no forced Windows restarts and no Windows 10 end-of-support risk; the boot and interrupted-run handling still apply after any reboot.
 
@@ -305,8 +305,8 @@ Rules: read-only (it never edits, commits or pushes; it only writes its report);
 ### In scope, in build order
 
 1. Repo, Docker Compose, `.env` secrets, Postgres, Redis with persistence; MAP.md and a role card per agent
-2. Docker worker container for the CLIs: `C:\Projects\` mounted as `/projects`, logins in the `cli-auth` volume, clean CLI settings with only the app's MCP server, and limits of about 6 CPUs and 8 GB
-3. Boot setup: Task Scheduler starts Docker Desktop at sign-in, Tailscale runs as a service; PC never sleeps; no auto-login (the heartbeat reports a restart that waits for sign-in)
+2. Docker worker container for the CLIs: `C:\Projects\` mounted as `/projects` with every repo's `.env` hidden, a fresh home folder on each start with only the CLI login folders kept in the `cli-auth` volume, clean CLI settings with only the app's MCP server, and limits of about 6 CPUs and 8 GB
+3. Boot setup: Docker Desktop starts at sign-in (its own setting), Tailscale runs as a service in unattended mode; PC never sleeps; no auto-login (the heartbeat reports a restart that waits for sign-in)
 4. Login for the app: passkey, 30-day session, fresh check for push or delete, recovery codes, localhost-only re-enrolment
 5. Run folders with stable ids and a 5-line summary.md each; a shared state.json per run where each agent writes what it found so the next one reads it instead of searching again; long tasks save a checkpoint after each step (plan, build, test), and the database tables behind them
 6. MCP server, built to the MCP design rules (per-agent tool lists, one-line descriptions, short results with pointers, result size limits): files (locked to `/projects`), `fetch_url`, `web_search`, `save_note`, `ask_human`, `log_action`, `read_more`, git tools
