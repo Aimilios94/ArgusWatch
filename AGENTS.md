@@ -36,6 +36,8 @@ Plan: `docs/PLAN.md` (source of truth) · Decisions: `DECISIONS.md` · Folders: 
 7. Decision helpers (e.g. Jev) are never MCP tools.
 
 ## Pointers
+- Where the build stands → `docs/STATUS.md` (sessions start with `/start-session` and end with `/end-session`)
+- This week's approved plan → `docs/plans/`
 - Safety rules → `docs/PLAN.md` "Safety rules for every agent"
 - MVP items and each week's "Done when" → `docs/PLAN.md` "MVP plan"
 - Run folder layout → `docs/PLAN.md` "Run folder layout"
