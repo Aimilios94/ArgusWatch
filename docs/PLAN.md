@@ -595,7 +595,7 @@ Every score is reported as a rate with its sample size, such as "4 of 5", and a 
 - [ ] Second backup location: answered 2 Dec, a restic encrypted repository in OneDrive (`ArgusWatch-backup`); an external USB drive later as a second target
 - [ ] Langfuse after the first month: stay on the free Cloud plan or switch to self-hosted
 - [ ] Grok Build and OpenCode: keep as optional workers or drop, after testing
-- [ ] Start date of week 1, to put real dates on the six weeks
+- [ ] Start date of week 1: answered 2 Dec, week 1 started 2 Dec 2026
 
 ## Reference links
 
