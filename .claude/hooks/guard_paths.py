@@ -5,6 +5,8 @@ Blocks the tool call (exit 2) when it:
 - reads or writes the repo's .env (file tools or shell);
 - runs `docker compose config` without --no-interpolate (that prints secrets);
 - runs Vibe without --worktree, or with --auto-approve / --yolo (they skip Vibe's denylist).
+  Vibe is found by name, full or quoted path, or inside wrappers (cmd /c, powershell -c,
+  bash -c, env, Start-Process, ...); each Vibe call in a command is checked on its own.
 Shell commands naming checks/locked are allowed only if read-only, or the exact
 `git mv checks/proposed/<f> checks/locked/<f>` (which still needs the user's OK).
 Fails closed: if this script crashes, the call is blocked.
@@ -33,12 +35,22 @@ READ_ONLY = re.compile(
     r"|uv run pytest|uv run ruff check|Get-ChildItem|Get-Content)\b"
 )
 UNSAFE = re.compile(r"[>;&|`]|\$\(|--fix|-delete|-exec|\bsed\b|\btee\b")
-# Vibe as a command: at the start, or after ; & | ( (with optional spaces and VAR=value prefixes).
-_VIBE_CMD = r"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*vibe(?:\.exe)?"
-VIBE_RE = re.compile(_VIBE_CMD + r"(?=\s|$)", re.IGNORECASE)
-VIBE_INFO_RE = re.compile(_VIBE_CMD + r"\s+(?:-v|--version|-h|--help|help|config|mcp)(?=\s|$)", re.IGNORECASE)
+# A Vibe program token anywhere: vibe, vibe.exe, mistral-vibe, with or without a path or quotes.
+VIBE_TOKEN_RE = re.compile(
+    r"""(?:^|(?<=[\s"'(=&`]))(?:[^\s"';&|`]*[\\/])?(?:mistral-)?vibe(?:\.exe)?(?=$|[\s"')`])""",
+    re.IGNORECASE,
+)
+VIBE_INFO_RE = re.compile(r"""^["']?\s+(?:-v|--version|-h|--help|help|config|mcp)(?=$|[\s"'])""", re.IGNORECASE)
 VIBE_BYPASS_RE = re.compile(r"(?<![\w-])(--auto-approve|--yolo)(?![\w-])")
 VIBE_WORKTREE_RE = re.compile(r"(?<![\w-])--worktree(?![\w-])")
+SEGMENT_SPLIT_RE = re.compile(r";|&&|\|\||\||\n")
+# Commands that only mention Vibe as text (searching, printing, git messages), never run it.
+MENTION_ONLY_RE = re.compile(
+    r"""^\s*\(?\s*(?:\w+=\S*\s+)*(?:grep|rg|cat|head|tail|ls|echo|printf|git|wc|which|where"""
+    r"""|Select-String|Get-Content|Get-ChildItem|Get-Command|Write-Output|Write-Host)(?=\s|$)""",
+    re.IGNORECASE,
+)
+SUBCOMMAND_RE = re.compile(r"\$\(|`|\(")
 
 
 def block(reason: str) -> None:
@@ -59,12 +71,20 @@ def is_env(path: str) -> bool:
 
 
 def check_vibe(cmd: str) -> None:
-    if not VIBE_RE.search(cmd) or VIBE_INFO_RE.search(cmd):
-        return
-    if VIBE_BYPASS_RE.search(cmd):
-        block("Vibe may not run with --auto-approve or --yolo (they skip its denylist)")
-    if not VIBE_WORKTREE_RE.search(cmd):
-        block("Vibe must run with --worktree <branch>")
+    for segment in SEGMENT_SPLIT_RE.split(cmd):
+        # Mention-only, unless something inside could still run a command: $( ), backticks, ( ).
+        if MENTION_ONLY_RE.match(segment) and not SUBCOMMAND_RE.search(segment.lstrip(" (")):
+            continue
+        tokens = list(VIBE_TOKEN_RE.finditer(segment))
+        for i, token in enumerate(tokens):
+            end = tokens[i + 1].start() if i + 1 < len(tokens) else len(segment)
+            rest = segment[token.end():end]
+            if VIBE_INFO_RE.match(rest):
+                continue
+            if VIBE_BYPASS_RE.search(rest):
+                block("Vibe may not run with --auto-approve or --yolo (they skip its denylist)")
+            if not VIBE_WORKTREE_RE.search(rest):
+                block("Vibe must run with --worktree <branch>")
 
 
 def check(tool: str, args: dict) -> None:
@@ -100,7 +120,7 @@ def main() -> None:
         check(data.get("tool_name", ""), data.get("tool_input") or {})
     except SystemExit:
         raise
-    except Exception as exc:  # fail closed
+    except Exception as exc:  # noqa: BLE001 - fail closed on any error
         block(f"guard crashed ({exc!r}); blocked to be safe")
     sys.exit(0)
 
