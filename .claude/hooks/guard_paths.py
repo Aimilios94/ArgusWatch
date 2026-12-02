@@ -3,7 +3,8 @@
 Blocks the tool call (exit 2) when it:
 - writes to checks/locked/ (file tools, or a shell command naming that path);
 - reads or writes the repo's .env (file tools or shell);
-- runs `docker compose config` without --no-interpolate (that prints secrets).
+- runs `docker compose config` without --no-interpolate (that prints secrets);
+- runs Vibe without --worktree, or with --auto-approve / --yolo (they skip Vibe's denylist).
 Shell commands naming checks/locked are allowed only if read-only, or the exact
 `git mv checks/proposed/<f> checks/locked/<f>` (which still needs the user's OK).
 Fails closed: if this script crashes, the call is blocked.
@@ -32,6 +33,12 @@ READ_ONLY = re.compile(
     r"|uv run pytest|uv run ruff check|Get-ChildItem|Get-Content)\b"
 )
 UNSAFE = re.compile(r"[>;&|`]|\$\(|--fix|-delete|-exec|\bsed\b|\btee\b")
+# Vibe as a command: at the start, or after ; & | ( (with optional spaces and VAR=value prefixes).
+_VIBE_CMD = r"(?:^|[;&|(])\s*(?:\w+=\S*\s+)*vibe(?:\.exe)?"
+VIBE_RE = re.compile(_VIBE_CMD + r"(?=\s|$)", re.IGNORECASE)
+VIBE_INFO_RE = re.compile(_VIBE_CMD + r"\s+(?:-v|--version|-h|--help|help|config|mcp)(?=\s|$)", re.IGNORECASE)
+VIBE_BYPASS_RE = re.compile(r"(?<![\w-])(--auto-approve|--yolo)(?![\w-])")
+VIBE_WORKTREE_RE = re.compile(r"(?<![\w-])--worktree(?![\w-])")
 
 
 def block(reason: str) -> None:
@@ -49,6 +56,15 @@ def under_locked(path: str) -> bool:
 
 def is_env(path: str) -> bool:
     return Path(path).name.lower() == ".env"
+
+
+def check_vibe(cmd: str) -> None:
+    if not VIBE_RE.search(cmd) or VIBE_INFO_RE.search(cmd):
+        return
+    if VIBE_BYPASS_RE.search(cmd):
+        block("Vibe may not run with --auto-approve or --yolo (they skip its denylist)")
+    if not VIBE_WORKTREE_RE.search(cmd):
+        block("Vibe must run with --worktree <branch>")
 
 
 def check(tool: str, args: dict) -> None:
@@ -69,6 +85,7 @@ def check(tool: str, args: dict) -> None:
             block("shell commands may not name .env")
         if COMPOSE_CONFIG_RE.search(cmd) and "--no-interpolate" not in cmd:
             block("use `docker compose config --no-interpolate` (plain config prints secrets)")
+        check_vibe(cmd)
         if LOCKED_RE.search(cmd):
             if GIT_MV_RE.fullmatch(cmd):
                 return
