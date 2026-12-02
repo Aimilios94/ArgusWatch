@@ -64,7 +64,7 @@ The app runs on the home Windows PC, uses subscriptions and free tiers first, an
 | AI tracing | Langfuse Cloud, EU region (Ireland), project "command-center", already set up; keys in a local `.env` | Only the app's wrapper sends traces; the Langfuse skills installed in the CLIs stay off for app runs, so nothing is counted twice. Secrets and personal data are masked before sending. Free plan: 50k units a month, 30 days of data. Self-hosted Langfuse stays an option: one setting in `.env` (the Langfuse address) switches it |
 | App errors | Sentry, free tier, account already connected | Crashes and frontend bugs |
 | Dead-man's switch | healthchecks.io (free) | Backend pings every 5 minutes; a missed ping alerts from outside the PC |
-| Backups | Daily Postgres dump + `runs/` + `skills/` + `commands/` + `hermes/memory/` to a second location over Tailscale or cloud storage | Kept 14 days; one restore tested. The `cli-auth` volume and n8n credentials are deliberately not backed up (login tokens): after a disk failure, CLI logins and n8n credentials are redone by hand, about 30 minutes |
+| Backups | Daily Postgres dump + `runs/` + `skills/` + `commands/` + `hermes/memory/` to a restic repository in the user's OneDrive folder `ArgusWatch-backup` (kept on the device, synced to the cloud by OneDrive); an external USB drive joins later as a second target | Encrypted by restic before it leaves the PC; the restic password only in `.env` (`RESTIC_PASSWORD`) and in the user's password manager. Kept 14 days; one restore tested. The `cli-auth` volume and n8n credentials are deliberately not backed up (login tokens): after a disk failure, CLI logins and n8n credentials are redone by hand, about 30 minutes |
 | Boot | Tailscale runs as a Windows service; Task Scheduler starts Docker Desktop at sign-in | No Windows auto-login: after a forced Windows Update restart, Docker Desktop starts only once the user signs in; the healthchecks.io heartbeat reports the gap |
 | Notifications | Telegram bot through n8n | Approvals, problems, results |
 | Runtime | Docker Compose with auto-restart | PC already set to never sleep on AC power; the worker container has limits in Docker Compose of about 6 CPUs and 8 GB, inside Docker's 16 GB, leaving room for Postgres, Redis, n8n and the app, so a runaway agent cannot freeze the PC |
@@ -318,7 +318,7 @@ Rules: read-only (it never edits, commits or pushes; it only writes its report);
 13. Live updates over WebSockets
 14. Telegram notifications and the basic commands through n8n, accepting only the user's chat id
 15. Dead-man's switch: healthchecks.io heartbeat every 5 minutes
-16. Daily backup of Postgres, `runs/` and `commands/` to a second location, kept 14 days (`skills/` and `hermes/memory/` join the backup in Phase 6)
+16. Daily backup of Postgres, `runs/` and `commands/` to the restic repository in OneDrive (`ArgusWatch-backup`), kept 14 days (`skills/` and `hermes/memory/` join the backup in Phase 6)
 17. Unit and integration tests, CI on GitHub Actions, including a check that every path in MAP.md exists
 18. Small golden set: 5–10 tasks for the Orchestrator and Coder
 
@@ -591,7 +591,7 @@ Every score is reported as a rate with its sample size, such as "4 of 5", and a 
 - [ ] Final app name: decided 1 Dec, ArgusWatch
 - [ ] Windows 11 upgrade or extended updates
 - [ ] Size of the orchestrator cap per Claude Pro usage window, after a week of real use
-- [ ] Second backup location: another machine on Tailscale, or which cloud storage
+- [ ] Second backup location: answered 2 Dec, a restic encrypted repository in OneDrive (`ArgusWatch-backup`); an external USB drive later as a second target
 - [ ] Langfuse after the first month: stay on the free Cloud plan or switch to self-hosted
 - [ ] Grok Build and OpenCode: keep as optional workers or drop, after testing
 - [ ] Start date of week 1, to put real dates on the six weeks

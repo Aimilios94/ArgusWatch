@@ -24,6 +24,7 @@ Plan: `docs/PLAN.md` (source of truth) · Decisions: `DECISIONS.md` · Folders: 
 8. MVP only: nothing from Phases 2–6 (Jev, Minos, Context Optimizer, Hermes, scraping, watchers) until the MVP's Definition of done is met.
 9. Each finished task writes `runs/<YYYY-MM-DDTHHMM>_<slug>/summary.md`, 5 lines: asked, done, result, cost, open items. Read summaries, not full logs.
 10. Loops: a max number of rounds and a token budget; stop after two rounds with no progress; retry a failed tool call once, then report it.
+11. Vibe always runs with `--worktree <branch>`, never without, so its project config and fences apply.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).
