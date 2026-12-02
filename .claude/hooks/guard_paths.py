@@ -5,10 +5,15 @@ Blocks the tool call (exit 2) when it:
 - reads or writes the repo's .env (file tools or shell);
 - runs `docker compose config` without --no-interpolate (that prints secrets);
 - runs Vibe without --worktree, or with --auto-approve / --yolo (they skip Vibe's denylist).
-  Vibe is found by name, full or quoted path, or inside wrappers (cmd /c, powershell -c,
-  bash -c, env, Start-Process, ...); each Vibe call in a command is checked on its own.
+  Vibe is found by name (vibe, vibe-*, mistral-vibe), full or quoted path, or inside wrappers
+  (cmd /c, powershell -c, bash -c, env, Start-Process, ...); each Vibe call is checked on its own;
+- defines or uses a git alias that could run a program (`git -c alias.…`, `-c key=!…`,
+  `git config … alias.… !…`);
+- changes the fence files (.claude/, .vibe/) from the shell: only reading, diffing and
+  `git add` may name them there (the file tools are stopped by deny rules).
 Shell commands naming checks/locked are allowed only if read-only, or the exact
-`git mv checks/proposed/<f> checks/locked/<f>` (which still needs the user's OK).
+`git mv checks/proposed/<f> checks/locked/<f>` with no `.` or `..` segments
+(which still needs the user's OK).
 Fails closed: if this script crashes, the call is blocked.
 Not covered: commands that change locked files without naming them (git checkout,
 reset, globs). The reviewer's `git status -- checks/locked` check catches those.
@@ -35,15 +40,34 @@ READ_ONLY = re.compile(
     r"|uv run pytest|uv run ruff check|Get-ChildItem|Get-Content)\b"
 )
 UNSAFE = re.compile(r"[>;&|`]|\$\(|--fix|-delete|-exec|\bsed\b|\btee\b")
-# A Vibe program token anywhere: vibe, vibe.exe, mistral-vibe, with or without a path or quotes.
-VIBE_TOKEN_RE = re.compile(
-    r"""(?:^|(?<=[\s"'(=&`]))(?:[^\s"';&|`]*[\\/])?(?:mistral-)?vibe(?:\.exe)?(?=$|[\s"')`])""",
+DOT_SEGMENT_RE = re.compile(r"(?:^|[\s/])\.\.?(?=/|\s|$)")
+# The project's fence folders in a shell command: .claude/ or .vibe/ (relative, ./, or under ArgusWatch).
+# Not ~/.claude or ~/.vibe elsewhere (Vibe's worktrees, Claude's memory), which are preceded by a /.
+FENCE_RE = re.compile(
+    r"""(?:(?:^|(?<=[\s"'=]))(?:\./|\.\\)?|ArgusWatch[\\/]+)\.(?:claude|vibe)(?=[\\/\s"']|$)""",
     re.IGNORECASE,
 )
-VIBE_INFO_RE = re.compile(r"""^["']?\s+(?:-v|--version|-h|--help|help|config|mcp)(?=$|[\s"'])""", re.IGNORECASE)
+FENCE_READ_ONLY = re.compile(
+    r"(ls|cat|head|tail|wc|grep|rg|cmp|diff|file|git (diff|log|status|show|ls-files|add)"
+    r"|Get-ChildItem|Get-Content)\b"
+)
+# A Vibe program token anywhere: vibe, vibe-acp, vibe-app-server, mistral-vibe (.exe or not),
+# with or without a path or quotes.
+VIBE_TOKEN_RE = re.compile(
+    r"""(?:^|(?<=[\s"'(=&`]))(?:[^\s"';&|`]*[\\/])?(?:mistral-)?vibe(?:-[\w-]+)?(?:\.exe)?(?=$|[\s"')`])""",
+    re.IGNORECASE,
+)
+# Inert calls only; `vibe mcp` can change Vibe's global settings, so it is not exempt.
+VIBE_INFO_RE = re.compile(r"""^["']?\s+(?:-v|--version|-h|--help|help|config)(?=$|[\s"'])""", re.IGNORECASE)
 VIBE_BYPASS_RE = re.compile(r"(?<![\w-])(--auto-approve|--yolo)(?![\w-])")
 VIBE_WORKTREE_RE = re.compile(r"(?<![\w-])--worktree(?![\w-])")
-SEGMENT_SPLIT_RE = re.compile(r";|&&|\|\||\||\n")
+# Command separators, including a lone & (runs the next command in bash and cmd).
+SEGMENT_SPLIT_RE = re.compile(r";|&&|\|\||\||&|\n")
+# git aliases that can run any program: -c alias.x=..., -c key=!..., git config ... alias.x ... !
+GIT_ALIAS_RE = re.compile(
+    r"""\bgit\b[^;&|\n]*?(?:\s-c\s*["']?alias\.|\s-c\s*["']?[\w.-]+=["']?!|\sconfig\b[^;&|\n]*\balias\.[^;&|\n]*!)""",
+    re.IGNORECASE,
+)
 # Commands that only mention Vibe as text (searching, printing, git messages), never run it.
 MENTION_ONLY_RE = re.compile(
     r"""^\s*\(?\s*(?:\w+=\S*\s+)*(?:grep|rg|cat|head|tail|ls|echo|printf|git|wc|which|where"""
@@ -106,8 +130,12 @@ def check(tool: str, args: dict) -> None:
         if COMPOSE_CONFIG_RE.search(cmd) and "--no-interpolate" not in cmd:
             block("use `docker compose config --no-interpolate` (plain config prints secrets)")
         check_vibe(cmd)
+        if GIT_ALIAS_RE.search(cmd):
+            block("git aliases that can run programs (-c alias., -c key=!, config alias. !) are not allowed")
+        if FENCE_RE.search(cmd) and not (FENCE_READ_ONLY.match(cmd) and not UNSAFE.search(cmd)):
+            block(".claude/ and .vibe/ are the fence files: the shell may only read, diff or git add them")
         if LOCKED_RE.search(cmd):
-            if GIT_MV_RE.fullmatch(cmd):
+            if GIT_MV_RE.fullmatch(cmd) and not DOT_SEGMENT_RE.search(cmd.split(" ", 2)[2]):
                 return
             if READ_ONLY.match(cmd) and not UNSAFE.search(cmd):
                 return
