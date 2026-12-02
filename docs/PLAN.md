@@ -261,7 +261,8 @@ The app is built with a hand-run version of its own setup: an orchestrator, work
 | Role | Tool | Job during the build |
 | --- | --- | --- |
 | Orchestrator | Claude Code, interactive, on Claude Pro | Plans each step, hands work to the coder, reviews before every commit, keeps the plan and `DECISIONS.md` in step |
-| Coder | Vibe CLI, called by Claude Code from its terminal | Does most of the coding, on its own branch |
+| Coder | Claude Code (option C) | Until Vibe's headless mode can write while its denylist applies, Claude Code does the coding (option C). Retest the Vibe fence on every Vibe update |
+| Second opinion | Vibe CLI, headless, called by Claude Code: default approval policy, always `--worktree`, writes no files | Draft mode (returns heavy code as text; Claude Code reviews it and writes the files), PR review before each PR (findings in the PR), test review of `checks/proposed/` before approval, plan review of each week plan before the user sees it |
 | Docs lookup | Context7 | Pulls only the library page needed |
 | Public research | Antigravity (`agy`) | Public questions only, such as how a library works; never sees the repo, because it is private code |
 | Reviewer | Claude Code | Reviews the coder's diff and runs the tests before a commit |
@@ -280,9 +281,9 @@ Grok Build and OpenCode are not used for the build.
 
 1. Claude Code's permission prompts stay on; nothing runs unattended.
 2. Branches only, never `master`; the user merges pull requests.
-3. One writer at a time: Claude Code and Vibe never edit the same files at once; separate branches or git worktrees act as a manual per-repo lock.
+3. One writer at a time: only Claude Code writes files; Vibe runs read-only in its own git worktree, which acts as a manual per-repo lock.
 4. Secrets only in `.env`; the personal `gh` login stays with the user.
-5. Vibe does the heavy typing, so Claude Pro limits last for planning and review.
+5. Vibe drafts the heavy code as text, so Claude Pro limits last longer; Claude Code reviews the draft and writes the files. Vibe never runs with `--auto-approve` or `--yolo` (they skip its denylist) and always with `--worktree`; the guard hook refuses anything else.
 6. **Locked checks for the builder too:** tests for each feature are written to `checks/proposed/<feature>/`, approved by you before the code, then moved to `checks/locked/` with `git mv` (with your OK); the builder never edits them to make them pass. The fence: deny rules and a PreToolUse hook in Claude Code (the hook also blocks any access to `.env`), a denylist in Vibe's project config, and a `git status` check after every Vibe run. The fence files themselves (`.claude/settings.json`, `.claude/hooks/`, `.vibe/`) are deny-listed for the builder; only you change them, by hand.
 
 **Nightly review**
