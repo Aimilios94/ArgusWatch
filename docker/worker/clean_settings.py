@@ -24,6 +24,10 @@ VIBE_FORCED = {
     "enable_telemetry": False,
     "enable_update_checks": False,
     "enable_auto_update": False,
+    # Never rely on vibe's own default (accept-edits): ask before every edit, and no YOLO mode.
+    "default_approval_policy": "ask",
+    "enable_auto_approve": False,
+    "bypass_tool_permissions": False,
 }
 
 
