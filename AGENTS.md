@@ -6,11 +6,14 @@ Plan: `docs/PLAN.md` (source of truth) · Decisions: `DECISIONS.md` · Folders: 
 ## Stack
 - Python 3.12, pinned with uv. The PC's default `python` is 3.14, so always run through `uv run`.
 - FastAPI, PostgreSQL + pgvector, Redis + arq, Docker Compose (from week 1).
+- Docker: `docker-compose.yml` (project `arguswatch`): postgres (pgvector, pg17), redis 8, cli-auth-init, worker. Worker image in `docker/worker/`; rebuild it only on purpose (`docker compose build worker`), since agy is unpinned.
 - Tests: pytest. Lint and format: ruff.
 - Frontend (week 4): React + Vite PWA; its tools are decided then.
 
 ## Commands
-- Test: `uv run pytest` (includes `checks/locked/`)
+- Test: `uv run pytest` (includes `checks/locked/`; needs no Docker)
+- Live checks: `uv run pytest -m integration` (needs `docker compose up -d`); `-m host`, `-m login` and `-m reboot` on demand
+- Stack: `docker compose up -d` (reads the secrets from `.env` by name)
 - Lint: `uv run ruff check .` · Format: `uv run ruff format .`
 
 ## Rules

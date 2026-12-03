@@ -15,8 +15,7 @@ def main() -> None:
     token = ""
     for raw in ENV_FILE.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
-        if line.startswith("export "):
-            line = line[len("export "):]
+        line = line.removeprefix("export ")
         key, sep, value = line.partition("=")
         if sep and key.strip() == "GITHUB_MCP_TOKEN":
             value = value.split(" #", 1)[0].strip().strip('"').strip("'")

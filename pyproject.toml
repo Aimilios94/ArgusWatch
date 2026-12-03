@@ -1,0 +1,23 @@
+[project]
+name = "arguswatch"
+version = "0.1.0"
+description = "Personal AI command center: FastAPI backend, React PWA, agents in a Docker worker."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8", "pyyaml>=6.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["checks/locked", "backend/tests"]
+addopts = "--strict-markers --import-mode=importlib -m 'not integration and not host and not reboot and not login'"
+markers = [
+    "integration: needs the running stack",
+    "host: Windows settings",
+    "reboot: run after a reboot",
+    "login: run after the one-time CLI logins",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
