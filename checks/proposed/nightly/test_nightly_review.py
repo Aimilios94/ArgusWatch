@@ -113,6 +113,14 @@ def test_readme_in_locked_folder_is_ignored(nr):
     assert any(f.title == "Locked check changed" for f in review.findings)
 
 
+def test_only_real_readme_files_are_skipped(nr):
+    commit(nr.test_repo, "checks/locked/readme_utils.py", "x = 1\n", "add")
+    commit(nr.test_repo, "checks/locked/readme_utils.py", "x = 2\n", "edit")
+    review = review_of(nr)
+    nr.check_locked(review)
+    assert any("readme_utils.py" in f.where for f in review.findings)
+
+
 def test_staged_move_into_locked_folder_is_caught(nr):
     repo = nr.test_repo
     commit(repo, "checks/proposed/x/test_b.py", "def test_b(): pass\n", "propose")
@@ -131,6 +139,17 @@ def test_only_commits_after_the_stored_tip_are_reviewed(nr):
     new = commit(repo, "a.txt", "2", "new")
     review = review_of(nr, {"master": old})
     assert review.branches == {"master": [new]}
+
+
+def test_state_with_only_missing_commits_falls_back_to_the_day(nr, monkeypatch):
+    repo = nr.test_repo
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2020-01-01T12:00:00")
+    commit(repo, "a.txt", "1", "long ago")
+    monkeypatch.delenv("GIT_COMMITTER_DATE")
+    today = commit(repo, "a.txt", "2", "today")
+    review = review_of(nr, {"master": "0" * 40})  # e.g. after a rebase or force-push
+    assert review.branches == {"master": [today]}  # not the whole history
+    assert any("exist any more" in n for n in review.notes)
 
 
 def test_branch_work_is_not_reviewed_again_after_its_merge(nr):
@@ -197,6 +216,17 @@ def test_at_most_ten_model_findings_most_serious_first(nr, monkeypatch):
     found, notes = model_findings(nr, monkeypatch, answers)
     assert [f.severity for f in found] == ["high"] * 3 + ["medium"] * 5 + ["low"] * 2
     assert any("3 less serious" in n for n in notes)
+
+
+def test_fixed_check_findings_are_never_cut(nr, monkeypatch):
+    commit(nr.test_repo, "checks/locked/t.py", "x = 1\n", "add")
+    commit(nr.test_repo, "checks/locked/t.py", "x = 2\n", "edit")
+    fake_model(nr, monkeypatch, lambda *a: [item("high", 1)] * 12)
+    report = run_main(nr, monkeypatch)
+    assert "Locked check changed" in report
+    assert report.count("- Source: model") == 10
+    # Both commits sit straight on master here: 2 master findings + 1 locked check, none cut.
+    assert report.count("- Source: fixed check") == 3
 
 
 def test_prompt_asks_for_concrete_findings_only(nr):

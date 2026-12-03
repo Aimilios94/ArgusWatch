@@ -136,13 +136,13 @@ def new_state(review: Review, old: dict[str, str]) -> dict[str, str]:
 
 
 def collect_git(review: Review, state: dict[str, str]) -> None:
-    """New commits per branch: those no earlier run reviewed; with no state yet, the day's."""
+    """New commits per branch: those no earlier run reviewed; with no usable state, the day's."""
     since, until = day_window(review.date)
     reviewed = [sha for sha in dict.fromkeys(state.values()) if commit_exists(sha)]
     seen: set[str] = set()
     for branch in git("for-each-ref", "refs/heads", "--format=%(refname:short)").split():
         review.tips[branch] = git("rev-parse", branch).strip()
-        if state:
+        if reviewed:
             shas = git("rev-list", "--reverse", branch, "--not", *reviewed, "--").split()
         else:
             shas = git("rev-list", branch, f"--since={since}", f"--until={until}", "--reverse").split()
@@ -155,6 +155,9 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
                 review.commits.append((sha[:7], git("log", "-1", "--format=%s", sha).strip()))
     if not state:
         review.notes.append("No state file yet: reviewed the day's commits; later runs review only new commits.")
+    elif not reviewed:
+        review.notes.append("None of the state file's commits exist any more (history rewritten?): "
+                            "reviewed the day's commits instead of the whole history.")
     for line in git("status", "--porcelain", "--untracked-files=all").splitlines():
         # A staged rename reads "old -> new": the new path is the one that changes.
         review.uncommitted.append(line[3:].strip().split(" -> ")[-1])
@@ -218,7 +221,7 @@ def check_master(review: Review) -> None:
 
 def is_locked_check(path: str) -> bool:
     """A path under checks/locked/ that is a check, not a README about the folder."""
-    return path.startswith(LOCKED_PREFIX) and not Path(path).name.lower().startswith("readme")
+    return path.startswith(LOCKED_PREFIX) and not re.fullmatch(r"readme(\.[a-z]+)?", Path(path).name.lower())
 
 
 def check_locked(review: Review) -> None:
