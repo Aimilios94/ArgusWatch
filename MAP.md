@@ -11,7 +11,7 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `pyproject.toml`: the Python project (uv, Python 3.12): dev tools, pytest markers, ruff settings. `uv.lock` pins them.
 - `docker-compose.yml`: the stack, project `arguswatch`: postgres, redis, cli-auth-init, worker. Secrets by name from `.env`.
 - `docker/postgres/`: `init/` SQL run once on a new database (creates the `vector` extension).
-- `docker/worker/`: the worker image (`Dockerfile`), its `entrypoint.sh` and `clean_settings.py` (clean CLI settings on every start), and `env-mask` (the empty file over each repo's `.env`).
+- `docker/worker/`: the worker image (`Dockerfile`), its `entrypoint.sh` and `clean_settings.py` (clean CLI settings on every start), `managed-settings.json` (claude's root-owned policy: no claude.ai connectors, only the app's MCP server, fixed permission mode), and `env-mask` (the empty file over each repo's `.env`).
 - `backend/app/agents/cards/`: role cards (orchestrator, coder, researcher, reviewer).
 - `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review.
 - `checks/proposed/`: tests waiting for the user's approval, one folder per feature.
