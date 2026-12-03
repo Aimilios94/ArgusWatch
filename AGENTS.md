@@ -1,7 +1,7 @@
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
-Plan: `docs/PLAN.md` (source of truth) · Decisions: `DECISIONS.md` · Folders: `MAP.md` · Role cards: `backend/app/agents/cards/`
+Plan: `docs/PLAN.md` (an export of the online plan, which is the source of truth; never edited here) · Decisions: `DECISIONS.md` · Folders: `MAP.md` · Role cards: `backend/app/agents/cards/`
 
 ## Stack
 - Python 3.12, pinned with uv. The PC's default `python` is 3.14, so always run through `uv run`.

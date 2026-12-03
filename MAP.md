@@ -5,7 +5,7 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 
 - `AGENTS.md`: stack, rules, test command, pointers. Read first.
 - `DECISIONS.md`: locked decisions and the log of changes.
-- `docs/PLAN.md`: the full plan, the source of truth. Open only the section a pointer names.
+- `docs/PLAN.md`: the full plan, exported from the online plan (the master copy); never edited in the repo. Open only the section a pointer names.
 - `docs/STATUS.md`: where the build stands, the next step, what waits for the user. Written by /end-session, read by /start-session.
 - `docs/plans/`: one approved plan per build week (`week1-foundation.md`).
 - `pyproject.toml`: the Python project (uv, Python 3.12): dev tools, pytest markers, ruff settings. `uv.lock` pins them.
