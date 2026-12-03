@@ -291,14 +291,14 @@ Grok Build and OpenCode are not used for the build.
 The night reviewer runs locally, so it may read the private code. It is slow on the CPU, which is fine overnight.
 
 1. **When:** every night at 02:00, started by Windows Task Scheduler (the app's n8n does not exist yet during the build).
-2. **Reads:** the day's `summary.md` files, the day's git changes, and the test results from its own test run.
-3. **Checks:** failing tests, unfinished work, breaks of the plan's rules (secrets in code, pushes to `master`, paths missing from `MAP.md`) and obvious bugs.
-4. **Writes:** `runs/nightly/<date>.md` with each finding, why it matters and a suggested fix, or "all good".
+2. **Reads:** the day's `summary.md` files, the commits no earlier run reviewed (it keeps the last reviewed commit per branch in `runs/nightly/state.json`), and the test results from its own test run.
+3. **Checks:** failing tests, unfinished work, breaks of the plan's rules (secrets in code, pushes to `master`, paths missing from `MAP.md`) and obvious bugs. The model reports only concrete problems, each with a file and line, no generic advice; at most 10 per report, most serious first. Fixed checks are never cut.
+4. **Writes:** `runs/nightly/<date>.md` with each finding, why it matters and a suggested fix, or "all good"; and `runs/nightly/state.json`, where a branch moves on only when its whole diff was reviewed.
 5. **Morning, orchestrator:** Claude Code reads the report first, checks each finding against the code, and adds its own short opinion to each one: agree, disagree or unsure, and why.
 6. **Morning, user:** the orchestrator shows the user each finding with both opinions; the user accepts or rejects each one.
 7. **Fix:** accepted fixes go to the coder as normal tasks; rejected ones are noted in the report so they are not raised again.
 
-Rules: read-only (it never edits, commits or pushes; it only writes its report); a second opinion, not a gate, because a small local model can miss things or raise false alarms. From Phase 4 it becomes the app's Repo checker watcher.
+Rules: read-only (it never edits, commits or pushes; it only writes its report and its state file); a second opinion, not a gate, because a small local model can miss things or raise false alarms. From Phase 4 it becomes the app's Repo checker watcher.
 
 **Self-building milestone.** From the end of week 4, when the app's orchestrator, board and approvals work, the app starts building parts of itself: new tasks for the build go through the app, and the hand-run setup is retired step by step.
 

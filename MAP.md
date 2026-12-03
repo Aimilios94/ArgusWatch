@@ -12,4 +12,4 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `scripts/`: build helpers; `nightly_review.py` + `nightly_review.cmd` are the 02:00 read-only night review.
 - `.claude/`: Claude Code project settings, the path guard hook, the GitHub MCP header helper.
 - `.vibe/`: Vibe project config (the Coder's fences).
-- `runs/` (local): one folder per task run, each with a 5-line `summary.md`; `runs/nightly/` holds the night reviews.
+- `runs/` (local): one folder per task run, each with a 5-line `summary.md`; `runs/nightly/` holds the night reviews and `state.json` (last reviewed commit per branch).
