@@ -1,25 +1,29 @@
 # STATUS
 
-Updated 2026-12-03 (session start).
+Updated 2026-12-04 (end of session).
 
 ## Done
-- Build steps 0–3 merged into `master` (PR #2 context files and fences, then PR #1 nightly review, option C, guard hook v4).
-- Week 1 plan approved with the user's 8 answers: `docs/plans/week1-foundation.md`.
-- 76 tests for MVP items 1–3 locked on 3 Dec with the user's OK: `checks/locked/{stack,worker,boot}/`. Vibe reviewed them; 40 static tests pass on a sample compose file; 26 broken variants are all caught; all 6 host checks pass on the PC.
-- Decisions recorded: Docker Desktop's own sign-in start, Tailscale unattended, Postgres 17 + pgvector and Redis 8 pinned, every repo's `.env` hidden in the worker, tmpfs home with only the CLI login folders on `cli-auth`.
-- `/start-session` and `/end-session` project commands.
+- Week 1 tests locked (76 in `checks/locked/{stack,worker,boot}/`, plus the worker policy, vibe policy and login checks).
+- Nightly review fixes merged (PR #3): new commits only, `--first-parent` master check, README skip, max 10 model findings with file and line; 16 tests in `checks/locked/nightly/`.
+- Week 1 built (MVP items 1–3): `pyproject.toml`, the compose stack (postgres + pgvector, redis 8, `cli-auth-init`, worker), the worker image (claude, vibe, agy), the researcher card, docs.
+- Worker policies: claude has a root-owned managed settings file (no claude.ai connectors, only the `arguswatch` MCP server, no auto or bypass mode); vibe is forced to `ask`, with no auto-approve.
+- Logins done: claude (Pro) and vibe (key in `~/.vibe/.env` on `cli-auth`). Results: 56 default, 30 integration, 2 login and 5 policy tests pass; ruff is clean.
+- The online plan is the only master copy; `/end-session` reminds you to sync the plan.
+- Vibe reviewed the whole branch: 5 findings, none to fix now (verdicts in PR #4).
 
 ## Where things are
-- Branch `feat/week1-foundation` (pushed); no PR yet. The checkout is on `feat/week1-foundation`; that's fine, because the 02:00 nightly review covers every branch.
-- Open PRs: none.
+- Branch `feat/week1-foundation` (pushed). The checkout is on it; the 02:00 nightly review covers every branch.
+- Open PRs: #4 "Week 1: stack and worker" (do not merge yet).
 
 ## Next step
-1. Nightly review fixes on `chore/nightly-master-check` (master check, README skip, new commits only, less noise); Vibe review, then PR with the user's OK.
-2. Build week 1 on `feat/week1-foundation` in the plan's order: `pyproject.toml`, compose stack, researcher card, worker image, MAP/AGENTS/DECISIONS.
-3. Vibe reviews the diff; open the PR with the user's OK.
+1. The user runs the reboot test (`uv run pytest -m reboot`), then merges PR #4.
+2. The user exports the online plan to `docs/PLAN.online.md`. I diff it against `docs/PLAN.md` and list what the online copy is missing. Once that is fixed online, I commit "Sync PLAN.md with the online plan".
+3. Week 2, per `docs/PLAN.md` "MVP plan".
 
 ## Open questions
-- None. agy's settings and login folder are found at build time, then get their own proposed tests.
+- agy login method: decided in week 3 (likely the API key).
+- A new repo under `C:\Projects` needs its own env-mask line in `docker-compose.yml`. The live test fails until it has one.
 
 ## Waiting for the user
-- Nothing right now.
+- Reboot test, then merging PR #4.
+- Send this session's DECISIONS rows (3 Dec) to the planning chat, then export the plan to `docs/PLAN.online.md`.
