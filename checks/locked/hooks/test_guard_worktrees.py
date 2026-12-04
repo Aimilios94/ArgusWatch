@@ -1,6 +1,7 @@
 """Guard hook: the fence also covers build worktrees under C:\\Worktrees (4 Dec).
 
-In a worktree, the file tools may not write to checks/locked/, .claude/ or .vibe/; the shell may
+In a worktree, the file tools may not write to checks/locked/, .claude/ (except .claude/commands/,
+open since 4 Dec) or .vibe/; the shell may
 only read those fence folders; a test is locked from a worktree only by the exact
 `git -C <root>/<name> mv [-f] checks/proposed/<f> checks/locked/<f>`, run after the user's OK.
 The hook runs as Claude Code runs it: a subprocess fed the tool call as JSON. ARGUS_WORKTREES
@@ -24,11 +25,15 @@ PROPOSED_T = "checks/proposed/nightly/test_x.py"
 
 @pytest.fixture
 def wt(tmp_path):
-    """A fake worktree root with one worktree, 'ArgusWatch-demo', that has a locked test."""
+    """A fake worktree root with one worktree, 'ArgusWatch-demo', with a locked test and two proposed ones."""
     root = tmp_path / "Worktrees"
     demo = root / "ArgusWatch-demo"
     (demo / "checks" / "locked" / "nightly").mkdir(parents=True)
     (demo / LOCKED_T).write_text("def test_x(): pass\n", encoding="utf-8")
+    # git mv moves single existing files only (4 Dec), so the proposed files must exist.
+    (demo / "checks" / "proposed" / "nightly").mkdir(parents=True)
+    for name in ("test_x.py", "test_new.py"):
+        (demo / "checks" / "proposed" / "nightly" / name).write_text("def test_x(): pass\n", encoding="utf-8")
     (demo / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")  # a worktree's .git is a file
     return root
 
@@ -55,7 +60,7 @@ def posix(p: Path) -> str:
         "checks/locked/new.py",
         ".claude/hooks/guard_paths.py",
         ".claude/settings.json",
-        ".claude/commands/end-session.md",
+        ".claude/helpers/github_mcp_headers.py",
         ".vibe/config.toml",
     ],
 )
@@ -64,7 +69,15 @@ def test_file_tools_cannot_write_worktree_fence_folders(wt, tool, rel):
     assert not allowed(wt, tool, file_path=str(wt / "ArgusWatch-demo" / rel))
 
 
-@pytest.mark.parametrize("rel", ["checks/proposed/nightly/test_x.py", "scripts/nightly_review.py", "docs/STATUS.md"])
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "checks/proposed/nightly/test_x.py",
+        "scripts/nightly_review.py",
+        "docs/STATUS.md",
+        ".claude/commands/end-session.md",
+    ],
+)
 def test_file_tools_may_write_the_rest_of_a_worktree(wt, rel):
     assert allowed(wt, "Write", file_path=str(wt / "ArgusWatch-demo" / rel))
 
@@ -184,5 +197,12 @@ def test_every_other_move_or_change_in_a_worktrees_locked_folder_is_blocked(wt, 
 def test_settings_deny_the_worktree_fence_folders():
     deny = json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]["deny"]
     for tool in ("Edit", "Write"):
-        for folder in ("checks/locked", ".claude", ".vibe"):
-            assert f"{tool}(//c/Worktrees/*/{folder}/**)" in deny
+        for rule in (
+            "checks/locked/**",
+            ".claude/settings.json",
+            ".claude/settings.local.json",
+            ".claude/hooks/**",
+            ".claude/helpers/**",
+            ".vibe/**",
+        ):
+            assert f"{tool}(//c/Worktrees/*/{rule})" in deny
