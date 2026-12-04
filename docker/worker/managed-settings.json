@@ -1,0 +1,10 @@
+{
+  "disableClaudeAiConnectors": true,
+  "allowedMcpServers": [{ "serverName": "arguswatch" }],
+  "allowManagedMcpServersOnly": true,
+  "disableAutoMode": "disable",
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable"
+  }
+}

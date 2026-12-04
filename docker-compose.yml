@@ -1,0 +1,95 @@
+# ArgusWatch stack (MVP items 1-2). Secrets come from .env by name only, as ${NAME:?...}:
+# Compose stops if one is unset, and no service loads .env whole. No service publishes a port.
+# restart: unless-stopped everywhere, so a container stopped by the kill switch stays stopped.
+name: arguswatch
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:8.12.0-trixie
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    # AOF on, so queued runs survive a restart; the password is read inside the container.
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Volume sub-paths must exist before a container can mount them: this creates the worker's
+  # login folders on cli-auth (owned by the agent user, uid 1000), then idles.
+  cli-auth-init:
+    image: busybox:1.37.0
+    restart: unless-stopped
+    command: ["sh", "-c", "mkdir -p /cli-auth/claude /cli-auth/vibe && chown 1000:1000 /cli-auth/claude /cli-auth/vibe && touch /tmp/ready && exec sleep 2147483647"]
+    volumes:
+      - cli-auth:/cli-auth
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    build: ./docker/worker
+    image: arguswatch-worker:local
+    restart: unless-stopped
+    depends_on:
+      cli-auth-init:
+        condition: service_healthy
+    # Home is fresh on every start; only the CLI login folders persist, on cli-auth.
+    tmpfs:
+      - /home/agent:uid=1000,gid=1000,mode=0700
+    volumes:
+      - ..:/projects
+      # One empty read-only mask per repo .env under C:\Projects (today: ArgusWatch only).
+      - ./docker/worker/env-mask:/projects/ArgusWatch/.env:ro
+      - ./checks/locked:/projects/ArgusWatch/checks/locked:ro
+      - type: volume
+        source: cli-auth
+        target: /home/agent/.claude
+        volume:
+          subpath: claude
+      - type: volume
+        source: cli-auth
+        target: /home/agent/.vibe
+        volume:
+          subpath: vibe
+    deploy:
+      resources:
+        limits:
+          cpus: "6"
+          memory: 8g
+    healthcheck:
+      # The entrypoint writes this file into the tmpfs home once the CLI settings are clean.
+      test: ["CMD", "test", "-f", "/home/agent/.ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  pgdata:
+  redisdata:
+  cli-auth:

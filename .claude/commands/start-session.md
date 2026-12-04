@@ -1,0 +1,18 @@
+---
+description: Start an ArgusWatch build session: read the status, say where we stand and the next step, then wait for the user's OK
+---
+
+Start of a build session. AGENTS.md is already loaded; don't read it again.
+
+1. Read, in this order:
+   - `docs/STATUS.md`
+   - your memory for this project (the `arguswatch-*` files in your memory folder)
+   - `git log -10 --oneline --decorate`, plus `git status --short` and the current branch
+   - the newest report in `runs/nightly/` (by file name; skip `last_run.log`). If it is from last night, note each finding.
+2. Open `docs/PLAN.md`, `DECISIONS.md` or `MAP.md` only for the sections the next step needs, not whole files.
+3. Reply in a few lines:
+   - where we stand (branch, open PRs, what was last done)
+   - nightly review findings, if any, each with your view: agree, disagree or unsure, and why
+   - the next step, from `docs/STATUS.md`
+   - your questions, as one numbered list, each with a suggestion
+4. Wait for the user's OK before changing any file, running anything that writes, or starting the next step.
