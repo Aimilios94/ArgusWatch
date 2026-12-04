@@ -13,7 +13,7 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `docker/postgres/`: `init/` SQL run once on a new database (creates the `vector` extension).
 - `docker/worker/`: the worker image (`Dockerfile`), its `entrypoint.sh` and `clean_settings.py` (clean CLI settings on every start), `managed-settings.json` (claude's root-owned policy: no claude.ai connectors, only the app's MCP server, fixed permission mode), and `env-mask` (the empty file over each repo's `.env`).
 - `backend/app/agents/cards/`: role cards (orchestrator, coder, researcher, reviewer).
-- `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review; `hooks/` for the guard hook (once locked).
+- `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review; `hooks/` for the guard hook's worktree fence.
 - `checks/proposed/`: tests waiting for the user's approval, one folder per feature.
 - `scripts/`: build helpers; `nightly_review.py` + `nightly_review.cmd` are the 02:00 read-only night review.
 - `.claude/`: Claude Code project settings, the path guard hook, the GitHub MCP header helper, and `commands/` (/start-session, /end-session).
