@@ -232,9 +232,19 @@ def is_approved_move(status: str, paths: list[str]) -> bool:
 
 def check_locked(review: Review) -> None:
     for sha in {s for shas in review.branches.values() for s in shas}:
-        for line in git("show", "--name-status", "--format=", sha).splitlines():
-            status, *paths = line.split("\t")
+        lines = [line.split("\t") for line in git("show", "--name-status", "--format=", sha).splitlines() if line]
+        # `git mv -f` over a locked check: the locked file changes and the same proposed file goes.
+        proposed_gone = {p[len(PROPOSED_PREFIX):] for s, p, *_ in lines if s == "D" and p.startswith(PROPOSED_PREFIX)}
+        for status, *paths in lines:
             if is_approved_move(status, paths):
+                continue
+            if status == "M" and is_locked_check(paths[0]) and paths[0][len(LOCKED_PREFIX):] in proposed_gone:
+                review.findings.append(Finding(
+                    "low", "Locked check replaced", f"{sha[:7]} {status} `{paths[0]}`",
+                    "Replaced by its new version from checks/proposed/ (`git mv -f`), the approved way to change "
+                    "a locked check.",
+                    "Nothing, if the user approved this change; otherwise restore the file from master.",
+                    "fixed check"))
                 continue
             # A rename or copy lists "old<TAB>new": a move out of checks/locked/ counts too.
             locked = [p for p in paths if is_locked_check(p)]
@@ -242,7 +252,12 @@ def check_locked(review: Review) -> None:
                 continue
             path = locked[-1]
             if status.startswith("A"):
-                review.notes.append(f"{sha[:7]} added `{path}` (should be an approved `git mv` from checks/proposed/).")
+                review.findings.append(Finding(
+                    "high", "Locked check added", f"{sha[:7]} {status} `{path}`",
+                    "Checks reach checks/locked/ only by an approved `git mv` from checks/proposed/, "
+                    "so the history shows the approval.",
+                    "Move it back to checks/proposed/, get the user's approval, then `git mv` it into checks/locked/.",
+                    "fixed check"))
             else:
                 review.findings.append(Finding(
                     "high", "Locked check changed", f"{sha[:7]} {status} `{path}`",
