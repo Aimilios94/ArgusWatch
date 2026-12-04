@@ -518,6 +518,77 @@ def collect_summaries(review: Review) -> None:
         review.summaries.append((summary.parent.name, summary.read_text(encoding="utf-8").strip()))
 
 
+SKIP_REASON_RE = re.compile(r" \(part \d+ of \d+\), (.*)$", re.DOTALL)
+
+
+def why_tests_did_not_run(result: str | None) -> str:
+    """'' if pytest ran on the branch (passed, or failed with exit 1); otherwise the short reason."""
+    if result is None:
+        return "no result"
+    if result.startswith(("passed:", "FAILED (exit 1):")):
+        return ""
+    if result.startswith("FAILED (exit "):
+        return "pytest exit " + result[len("FAILED (exit "):].split(")")[0]
+    for prefix, reason in (("no tests collected", "no tests collected"), ("no pyproject.toml", "no pyproject.toml"),
+                           ("timed out", "timed out"), ("could not run", "could not run")):
+        if result.startswith(prefix):
+            return reason
+    return "other/unknown"
+
+
+def model_coverage(review: Review) -> tuple[bool, str]:
+    if any("(--no-model)" in n for n in review.notes):
+        return False, "model review disabled (--no-model)"
+    if review.parts_total == 0:
+        return True, "no diff parts to review"
+    text = f"{review.parts_done} of {review.parts_total} diff parts reviewed"
+    if review.parts_done >= review.parts_total:
+        return True, text
+    counts = dict.fromkeys(("time budget used up", "Ollama not reachable", "model error", "other/unknown"), 0)
+    ollama_down = any(n.startswith("Ollama not reachable") for n in review.notes)
+    for entry in review.skipped:
+        # "<branch>: <path> (part N of M), <reason>": the reason follows the fixed label; it may hold "), " itself.
+        m = SKIP_REASON_RE.search(entry)
+        reason = m.group(1) if m else ""
+        if ollama_down:
+            counts["Ollama not reachable"] += 1
+        elif reason == "time budget used up":
+            counts["time budget used up"] += 1
+        elif reason.startswith("model error"):
+            counts["model error"] += 1
+        else:
+            counts["other/unknown"] += 1
+    if not any(counts.values()):  # no skipped entries to classify
+        counts["Ollama not reachable" if ollama_down else "other/unknown"] = review.parts_total - review.parts_done
+    reasons = ", ".join(f"{n} {reason}" for reason, n in counts.items() if n)
+    return False, f"{text}; {review.parts_total - review.parts_done} skipped: {reasons}"
+
+
+def tests_coverage(review: Review) -> tuple[bool, str]:
+    branches = sorted(review.branches)
+    if not branches:
+        return True, "no new-commit branches to test"
+    results: dict[str, str] = {}
+    for branch, result in review.tests:
+        results.setdefault(branch, result)  # each branch once, by its first result
+    not_run = [f"{b} ({why})" for b in branches if (why := why_tests_did_not_run(results.get(b)))]
+    text = f"tests ran on {len(branches) - len(not_run)} of {len(branches)} branches"
+    if not_run:
+        more = f", and {len(not_run) - 5} more" if len(not_run) > 5 else ""
+        text += f"; tests not run: {', '.join(not_run[:5])}{more}"
+    return not not_run, text
+
+
+def coverage_line(review: Review) -> str:
+    """Pilot 1: complete = every diff part reviewed and tests ran on every branch with new commits;
+    otherwise partial, with the reasons. Measures work done, not whether it passed."""
+    if not review.commits and not review.uncommitted and not review.summaries and not review.branches:
+        return "Coverage: complete (nothing to review)"
+    model_done, model = model_coverage(review)
+    tests_done, tests = tests_coverage(review)
+    return f"Coverage: {'complete' if model_done and tests_done else 'partial'} ({model}; {tests})"
+
+
 def render(review: Review, started: dt.datetime) -> str:
     order = {"high": 0, "medium": 1, "low": 2}
     findings = sorted(review.findings, key=lambda f: (order[f.severity], f.source != "fixed check"))
@@ -532,6 +603,7 @@ def render(review: Review, started: dt.datetime) -> str:
     else:
         noun = "finding" if len(findings) == 1 else "findings"
         out.append(f"{len(findings)} {noun}: {counts['high']} high, {counts['medium']} medium, {counts['low']} low.")
+    out.append(coverage_line(review))
     out += ["", "## What was reviewed", "",
             f"- Branches with new commits: {', '.join(f'`{b}`' for b in review.branches) or 'none'}",
             f"- Commits: {len(review.commits)}"]
@@ -604,7 +676,8 @@ def main() -> int:
         text = render(review, started)
         finished = not args.no_model
     except Exception:  # noqa: BLE001 - always leave a report, even on a crash
-        text = (f"# Nightly review: {day.isoformat()}\n\n## Result\n\nThe review crashed; nothing was changed.\n\n"
+        text = (f"# Nightly review: {day.isoformat()}\n\n## Result\n\nThe review crashed; nothing was changed.\n"
+                "Coverage: partial (review crashed)\n\n"
                 f"```\n{traceback.format_exc()}```\n")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     path = report_path(args.out_dir, day)
