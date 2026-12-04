@@ -7,15 +7,15 @@ Updated 2026-12-04, end of session.
 - Nightly review: PR #3, #5 and #7 merged (locked folder: approved `git mv` passes, add = high, approved `git mv -f` replacement = low; raw `-z` parsing). Plan synced (PR #6, #7).
 - Pilot 1 (PR #8, merged): coverage line under "## Result" in the nightly report, from a Codex spec. Verdict (user): passed on quality; usage "unverified".
 - Worktree fence (PR #9, merged): the guard hook and deny rules also fence `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees`; tests are locked from a worktree with `git -C C:/Worktrees/<name> mv [-f] …` after the user's own OK naming the file; `git diff --output=` no longer counts as read-only. Run summaries get a `## Usage` block (AGENTS.md rule 9). 136 tests pass.
-- `docs/LESSONS.md` started (2 lessons). Plan synced with the 4 Dec export (v2 points 13–16; build and app run summaries: 4 lines + Usage).
+- `docs/LESSONS.md` started; plan synced with the 4 Dec export (v2 points 13–16). PR #10, merged.
+- Locked-folder mkdir (this branch): the guard hook allows one exact `mkdir checks/locked/<name>` (or the same inside a worktree) for a new subfolder; every `git mv [-f]` into `checks/locked/` moves one existing file, never a folder. New proposed test `test_guard_mkdir.py` (32 cases); `test_guard_worktrees.py` changed (fixture only) in `checks/proposed/hooks/`.
 
 ## Where things are
-- Branch `chore/end-session-4dec` (pushed), from master after PR #9. Open PRs: end-session + plan sync.
+- Branch `chore/locked-mkdir`, from master after PR #10; local commits only. No open PRs.
 
 ## Next step
-1. The user merges the end-session PR.
-2. Small PR: the guard hook allows one exact `mkdir checks/locked/<name>` for a new subfolder, and no folder moves into `checks/locked/` (single files only). Proposed test, hook diff, one Copy-Item; DECISIONS row shown first.
-3. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
+1. The user's OKs to lock both hook tests (git mv, git mv -f); then push and PR with the user's approval.
+2. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
 
 ## Open questions
 - agy login method: decided in week 3 (likely the API key).
@@ -24,4 +24,4 @@ Updated 2026-12-04, end of session.
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree move accepts only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment.
 
 ## Waiting for the user
-- Merge the end-session PR.
+- OK to lock `test_guard_mkdir.py` (new) and `test_guard_worktrees.py` (changed); then push and PR.
