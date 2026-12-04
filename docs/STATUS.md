@@ -9,14 +9,13 @@ Updated 2026-12-04.
 - Worktree fence (PR #9, merged): hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees`; lock from a worktree with `git -C C:/Worktrees/<name> mv [-f] …`. Run summaries: 4 lines + `## Usage`.
 - PR #11 (merged): one exact `mkdir checks/locked/<name>`; single-file locks only; Claude Code may edit `.claude/commands/**`; `/end-session` pushes to the open PR; AGENTS.md rule 14 (one approval question, a yes covers the steps). 236 tests pass.
 - PR #12 (merged): `docs/PLAN.md` is the only master plan (no export, no sync); any rule change updates it in the same PR.
-- Relayed approvals (this branch): Dot may relay the user's yes as an exact quote; it counts as the user's own and covers exactly the listed steps, including locks, `DECISIONS.md` rows, push and PR. Merges are never relayed (AGENTS.md rules 12, 14; PLAN v2 points 2, 12, 17).
+- PR #13 (merged): relayed approvals. Dot may relay the user's yes as an exact quote; it counts as the user's own and covers exactly the listed steps, including locks, `DECISIONS.md` rows, push and PR. Merges are never relayed (AGENTS.md rules 12, 14; PLAN v2 points 2, 12, 17).
 
 ## Where things are
-- Branch `chore/relayed-approvals` (pushed), from master after PR #12. Open PRs: #13 (relayed approvals).
+- Master at PR #13's merge; this STATUS fix is the only open PR. 236 tests pass.
 
 ## Next step
-1. The user merges PR #13 on GitHub.
-2. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
+1. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
 
 ## Open questions
 - agy login method: decided in week 3 (likely the API key).
@@ -25,4 +24,4 @@ Updated 2026-12-04.
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree commands accept only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment; the hook can't enforce mkdir-just-before-git-mv.
 
 ## Waiting for the user
-- Merge PR #13.
+- Merge this STATUS fix PR; then the go for week 2.
