@@ -11,10 +11,10 @@ Updated 2026-12-04.
 - Plan master (this branch): `docs/PLAN.md` is the only master plan; the online doc is an old snapshot (no export, no sync). Any rule change updates `docs/PLAN.md` in the same PR; `/end-session` checks it instead of the sync reminder. PLAN.md now has editable commands, rule 14 and the end-session push (v2 point 17).
 
 ## Where things are
-- Branch `chore/plan-master`, from master after PR #11. Open PRs: plan master.
+- Branch `chore/plan-master` (pushed), from master after PR #11. Open PRs: #12 (plan master).
 
 ## Next step
-1. The user merges the plan-master PR.
+1. The user merges PR #12.
 2. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
 
 ## Open questions
@@ -24,4 +24,4 @@ Updated 2026-12-04.
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree commands accept only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment; the hook can't enforce mkdir-just-before-git-mv.
 
 ## Waiting for the user
-- Merge the plan-master PR.
+- Merge PR #12.
