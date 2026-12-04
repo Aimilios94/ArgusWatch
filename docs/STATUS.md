@@ -12,10 +12,10 @@ Updated 2026-12-04.
 - Relayed approvals (this branch): Dot may relay the user's yes as an exact quote; it counts as the user's own and covers exactly the listed steps, including locks, `DECISIONS.md` rows, push and PR. Merges are never relayed (AGENTS.md rules 12, 14; PLAN v2 points 2, 12, 17).
 
 ## Where things are
-- Branch `chore/relayed-approvals`, from master after PR #12. Open PRs: relayed approvals.
+- Branch `chore/relayed-approvals` (pushed), from master after PR #12. Open PRs: #13 (relayed approvals).
 
 ## Next step
-1. The user merges the relayed-approvals PR on GitHub.
+1. The user merges PR #13 on GitHub.
 2. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
 
 ## Open questions
@@ -25,4 +25,4 @@ Updated 2026-12-04.
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree commands accept only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment; the hook can't enforce mkdir-just-before-git-mv.
 
 ## Waiting for the user
-- Merge the relayed-approvals PR.
+- Merge PR #13.
