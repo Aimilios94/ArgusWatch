@@ -11,9 +11,13 @@ Blocks the tool call (exit 2) when it:
   `git config … alias.… !…`);
 - changes the fence files (.claude/, .vibe/) from the shell: only reading, diffing and
   `git add` may name them there (the file tools are stopped by deny rules).
-Shell commands naming checks/locked are allowed only if read-only, or the exact
-`git mv checks/proposed/<f> checks/locked/<f>` with no `.` or `..` segments
-(which still needs the user's OK).
+Shell commands naming checks/locked are allowed only if read-only, or one of two exact
+moves with no `.` or `..` segments, each run only after the user's OK in the session:
+- `git mv checks/proposed/<f> checks/locked/<f>` (locking a new check);
+- `git mv -f checks/proposed/<f> checks/locked/<f>`, the same file path on both sides, and
+  only over a locked check that exists (replacing it with its approved new version).
+  The hook cannot see the content: the user's OK must name the file, after the user has
+  seen the diff between the locked and the proposed version.
 Fails closed: if this script crashes, the call is blocked.
 Not covered: commands that change locked files without naming them (git checkout,
 reset, globs). The reviewer's `git status -- checks/locked` check catches those.
@@ -35,6 +39,8 @@ ENV_RE = re.compile(r"(?<![\w.-])\.env(?![\w.-])")  # .env, not .env.example or 
 LOCKED_RE = re.compile(r"checks[\\/]+locked", re.IGNORECASE)
 COMPOSE_CONFIG_RE = re.compile(r"\bcompose\b[^;&|]*\bconfig\b")
 GIT_MV_RE = re.compile(r"git mv checks/proposed/[\w./-]+ checks/locked/[\w./-]+")
+# Replacing a locked check: -f only, one ASCII file path (with an extension), the same on both sides.
+GIT_MV_FORCE_RE = re.compile(r"git mv -f checks/proposed/([0-9A-Za-z_./-]+\.[0-9A-Za-z]+) checks/locked/\1")
 READ_ONLY = re.compile(
     r"(ls|cat|head|tail|wc|grep|rg|git (diff|log|status|show|ls-files)"
     r"|uv run pytest|uv run ruff check|Get-ChildItem|Get-Content)\b"
@@ -135,7 +141,11 @@ def check(tool: str, args: dict) -> None:
         if FENCE_RE.search(cmd) and not (FENCE_READ_ONLY.match(cmd) and not UNSAFE.search(cmd)):
             block(".claude/ and .vibe/ are the fence files: the shell may only read, diff or git add them")
         if LOCKED_RE.search(cmd):
-            if GIT_MV_RE.fullmatch(cmd) and not DOT_SEGMENT_RE.search(cmd.split(" ", 2)[2]):
+            force = GIT_MV_FORCE_RE.fullmatch(cmd)
+            # -f only replaces a locked check that exists; a new check uses the plain git mv.
+            replaces = bool(force) and (PROJECT / "checks" / "locked" / force.group(1)).is_file()
+            approved_move = GIT_MV_RE.fullmatch(cmd) or replaces
+            if approved_move and not DOT_SEGMENT_RE.search(cmd.split(" ", 2)[2]):
                 return
             if READ_ONLY.match(cmd) and not UNSAFE.search(cmd):
                 return

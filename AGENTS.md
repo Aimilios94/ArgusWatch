@@ -18,7 +18,7 @@ Plan: `docs/PLAN.md` (an export of the online plan, which is the source of truth
 
 ## Rules
 1. Branches only (`chore/...`, `feat/...`). Never commit to `master`; only the user merges.
-2. Never write to `checks/locked/`. New tests go to `checks/proposed/<feature>/` and move only after the user approves.
+2. Never write to `checks/locked/`. New tests go to `checks/proposed/<feature>/` and move only after the user approves; a changed locked test goes to `checks/proposed/` at the same path and replaces the locked one with `git mv -f` after the user's OK.
 3. Never change a test to make it pass. If a test looks wrong, stop and say so.
 4. Secrets live only in `.env`. Never read, print or copy it; use the variable names in `.env.example`.
 5. Ask, don't guess: if `docs/PLAN.md` doesn't decide it, stop and ask the user.
