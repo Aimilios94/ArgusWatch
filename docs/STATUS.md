@@ -1,19 +1,20 @@
 # STATUS
 
-Updated 2026-12-04, end of session.
+Updated 2026-12-04.
 
 ## Done
 - Week 1 built (MVP items 1–3) and merged (PR #4); reboot test: 3 passed. Week 1 tests locked (76, plus the policy and login checks).
 - Nightly review: PR #3, #5 and #7 merged (locked folder: approved `git mv` passes, add = high, approved `git mv -f` replacement = low; raw `-z` parsing). Plan synced (PR #6, #7, #10).
 - Pilot 1 (PR #8, merged): coverage line in the nightly report, from a Codex spec. Verdict (user): passed on quality; usage "unverified".
-- Worktree fence (PR #9, merged): hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees`; lock from a worktree with `git -C C:/Worktrees/<name> mv [-f] …`; `--output` is never read-only. Run summaries: 4 lines + `## Usage`.
-- PR #11 (open): one exact `mkdir checks/locked/<name>` (also in a worktree); single-file locks only; Claude Code may edit `.claude/commands/**` (settings, hooks, helpers, `.vibe/`, `checks/locked/` stay fenced); `/end-session` pushes to the open PR; AGENTS.md rule 14 (one approval question, a yes covers the listed steps). Hook tests locked in `checks/locked/hooks/` (148 cases); 236 tests pass.
+- Worktree fence (PR #9, merged): hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees`; lock from a worktree with `git -C C:/Worktrees/<name> mv [-f] …`. Run summaries: 4 lines + `## Usage`.
+- PR #11 (merged): one exact `mkdir checks/locked/<name>`; single-file locks only; Claude Code may edit `.claude/commands/**`; `/end-session` pushes to the open PR; AGENTS.md rule 14 (one approval question, a yes covers the steps). 236 tests pass.
+- Plan master (this branch): `docs/PLAN.md` is the only master plan; the online doc is an old snapshot (no export, no sync). Any rule change updates `docs/PLAN.md` in the same PR; `/end-session` checks it instead of the sync reminder. PLAN.md now has editable commands, rule 14 and the end-session push (v2 point 17).
 
 ## Where things are
-- Branch `chore/locked-mkdir` (pushed), from master after PR #10. Open PRs: #11.
+- Branch `chore/plan-master`, from master after PR #11. Open PRs: plan master.
 
 ## Next step
-1. The user merges PR #11.
+1. The user merges the plan-master PR.
 2. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
 
 ## Open questions
@@ -21,8 +22,6 @@ Updated 2026-12-04, end of session.
 - A new folder under `C:\Projects` needs its own env-mask line in `docker-compose.yml`.
 - Later: a real model on/off flag on `Review` (Vibe's pilot review, finding 3).
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree commands accept only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment; the hook can't enforce mkdir-just-before-git-mv.
-- `docs/PLAN.md` doesn't yet have editable commands or AGENTS.md rule 14 (see the DECISIONS rows).
 
 ## Waiting for the user
-- Merge PR #11.
-- Send the new DECISIONS rows (editable commands, approval rule 14) to the planning chat, then re-export the plan to `docs/PLAN.online.md`.
+- Merge the plan-master PR.
