@@ -1,0 +1,6 @@
+# LESSONS
+
+One line per lesson: date · what happened · what to do next time. Written by `/end-session` (at most 3 per session, merged rather than repeated, under 60 lines).
+
+- 2026-12-04 · Pilot 1's Codex spec missed an acceptance case (a pytest exit code other than 0, 1 or 5) · spec prompts ask for one acceptance case per row of the decision table.
+- 2026-12-04 · The approved `git mv` into a new `checks/locked/hooks/` failed: `git mv` does not create the target folder · when a test goes to a new `checks/locked/` subfolder, make sure the folder exists before asking for the lock OK, so the exact approved `git mv` works.

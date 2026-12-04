@@ -48,4 +48,4 @@ Plan: `docs/PLAN.md` (an export of the online plan, which is the source of truth
 - Run folder layout → `docs/PLAN.md` "Run folder layout"
 - Check gate and loop stop rules → `docs/PLAN.md` "Testing and evals"
 - Build workflow v2 (pilot: Dot, Codex specs, worktrees, lessons) → `docs/PLAN.md` "Build workflow v2"; nothing in it is standard until a pilot passes and the user approves
-- Lessons → `docs/LESSONS.md`, once `/end-session` starts writing it
+- Lessons → `docs/LESSONS.md` (written by `/end-session`)
