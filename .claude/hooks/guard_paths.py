@@ -11,13 +11,17 @@ Blocks the tool call (exit 2) when it:
   `git config … alias.… !…`);
 - changes the fence files (.claude/, .vibe/) from the shell: only reading, diffing and
   `git add` may name them there (the file tools are stopped by deny rules).
-Shell commands naming checks/locked are allowed only if read-only, or one of two exact
+- writes, from the file tools, to checks/locked/, .claude/ or .vibe/ inside a worktree under
+  C:/Worktrees (the deny rules in settings.json cover the same paths).
+Shell commands naming checks/locked are allowed only if read-only, or one of these exact
 moves with no `.` or `..` segments, each run only after the user's OK in the session:
 - `git mv checks/proposed/<f> checks/locked/<f>` (locking a new check);
 - `git mv -f checks/proposed/<f> checks/locked/<f>`, the same file path on both sides, and
   only over a locked check that exists (replacing it with its approved new version).
   The hook cannot see the content: the user's OK must name the file, after the user has
   seen the diff between the locked and the proposed version.
+- the same two moves inside a worktree, as `git -C C:/Worktrees/<name> mv ...` (the shell
+  cannot stay in a worktree between calls), only for an existing worktree under C:/Worktrees.
 Fails closed: if this script crashes, the call is blocked.
 Not covered: commands that change locked files without naming them (git checkout,
 reset, globs). The reviewer's `git status -- checks/locked` check catches those.
@@ -30,6 +34,8 @@ from pathlib import Path
 
 PROJECT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2]).resolve()
 LOCKED = os.path.normcase(str((PROJECT / "checks" / "locked").resolve()))
+# Build worktrees live here (AGENTS.md rule 13). ARGUS_WORKTREES is for the hook's own tests.
+WORKTREES = Path(os.environ.get("ARGUS_WORKTREES") or r"C:\Worktrees").resolve()
 
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
@@ -41,6 +47,21 @@ COMPOSE_CONFIG_RE = re.compile(r"\bcompose\b[^;&|]*\bconfig\b")
 GIT_MV_RE = re.compile(r"git mv checks/proposed/[\w./-]+ checks/locked/[\w./-]+")
 # Replacing a locked check: -f only, one ASCII file path (with an extension), the same on both sides.
 GIT_MV_FORCE_RE = re.compile(r"git mv -f checks/proposed/([0-9A-Za-z_./-]+\.[0-9A-Za-z]+) checks/locked/\1")
+# The worktree root as a shell command may write it: C:/Worktrees, C:\Worktrees or /c/Worktrees.
+_drive, _rest = WORKTREES.as_posix().split(":", 1) if ":" in WORKTREES.as_posix() else ("", WORKTREES.as_posix())
+_SEP = r"[\\/]+"
+_ROOT = _SEP.join(re.escape(p) for p in _rest.strip("/").split("/"))
+WT_ROOT_RE = rf"(?:{re.escape(_drive)}:|/{re.escape(_drive.lower())})?{_SEP}{_ROOT}" if _drive else _SEP + _ROOT
+# The fence folders of a worktree in a shell command: <root>/<name>/.claude or /.vibe.
+WT_FENCE_RE = re.compile(
+    rf"""{WT_ROOT_RE}{_SEP}[^\\/\s"']+{_SEP}\.(?:claude|vibe)(?=[\\/\s"']|$)""", re.IGNORECASE
+)
+# Moves into a worktree's checks/locked/: `git -C C:/Worktrees/<name> mv [-f] checks/proposed/<f> checks/locked/<f>`.
+GIT_MV_WT_RE = re.compile(
+    r"git -C (?i:" + re.escape(WORKTREES.as_posix()) + r")/([0-9A-Za-z_-][0-9A-Za-z_.-]*) mv (-f )?"
+    r"checks/proposed/([0-9A-Za-z_./-]+) checks/locked/([0-9A-Za-z_./-]+)"
+)
+ASCII_FILE_RE = re.compile(r"[0-9A-Za-z_./-]+\.[0-9A-Za-z]+")
 READ_ONLY = re.compile(
     r"(ls|cat|head|tail|wc|grep|rg|git (diff|log|status|show|ls-files)"
     r"|uv run pytest|uv run ruff check|Get-ChildItem|Get-Content)\b"
@@ -96,6 +117,41 @@ def under_locked(path: str) -> bool:
     return full == LOCKED or full.startswith(LOCKED + os.sep)
 
 
+def in_worktree_fence(path: str) -> str:
+    """'checks/locked/', '.claude/' or '.vibe/' if the path is inside that folder of a worktree; else ''."""
+    p = Path(path)
+    if not p.is_absolute():
+        p = PROJECT / p
+    try:
+        parts = Path(os.path.normcase(str(p.resolve()))).relative_to(os.path.normcase(str(WORKTREES))).parts
+    except ValueError:
+        return ""
+    if len(parts) >= 3 and parts[1:3] == ("checks", "locked"):
+        return "checks/locked/"
+    if len(parts) >= 2 and parts[1] in (".claude", ".vibe"):
+        return parts[1] + "/"
+    return ""
+
+
+def approved_move(cmd: str) -> bool:
+    """One of the exact moves into checks/locked/ (each still needs the user's OK in the session)."""
+    if GIT_MV_RE.fullmatch(cmd):
+        return True
+    force = GIT_MV_FORCE_RE.fullmatch(cmd)
+    if force:  # -f only replaces a locked check that exists; a new check uses the plain git mv.
+        return (PROJECT / "checks" / "locked" / force.group(1)).is_file()
+    wt = GIT_MV_WT_RE.fullmatch(cmd)
+    if not wt:
+        return False
+    name, force_flag, src, dst = wt.groups()
+    root = WORKTREES / name
+    if not (root / ".git").exists():  # an existing git worktree only
+        return False
+    if not force_flag:
+        return True
+    return src == dst and bool(ASCII_FILE_RE.fullmatch(src)) and (root / "checks" / "locked" / dst).is_file()
+
+
 def is_env(path: str) -> bool:
     return Path(path).name.lower() == ".env"
 
@@ -122,6 +178,9 @@ def check(tool: str, args: dict) -> None:
         path = args.get("file_path") or args.get("notebook_path") or ""
         if under_locked(path):
             block("checks/locked/ is read-only for agents")
+        fenced = in_worktree_fence(path)
+        if fenced:
+            block(f"{fenced} in a worktree is read-only for agents")
         if is_env(path):
             block(".env is off limits")
     elif tool in READ_TOOLS:
@@ -138,14 +197,11 @@ def check(tool: str, args: dict) -> None:
         check_vibe(cmd)
         if GIT_ALIAS_RE.search(cmd):
             block("git aliases that can run programs (-c alias., -c key=!, config alias. !) are not allowed")
-        if FENCE_RE.search(cmd) and not (FENCE_READ_ONLY.match(cmd) and not UNSAFE.search(cmd)):
+        fence = FENCE_RE.search(cmd) or WT_FENCE_RE.search(cmd)
+        if fence and not (FENCE_READ_ONLY.match(cmd) and not UNSAFE.search(cmd)):
             block(".claude/ and .vibe/ are the fence files: the shell may only read, diff or git add them")
         if LOCKED_RE.search(cmd):
-            force = GIT_MV_FORCE_RE.fullmatch(cmd)
-            # -f only replaces a locked check that exists; a new check uses the plain git mv.
-            replaces = bool(force) and (PROJECT / "checks" / "locked" / force.group(1)).is_file()
-            approved_move = GIT_MV_RE.fullmatch(cmd) or replaces
-            if approved_move and not DOT_SEGMENT_RE.search(cmd.split(" ", 2)[2]):
+            if approved_move(cmd) and not DOT_SEGMENT_RE.search(cmd):
                 return
             if READ_ONLY.match(cmd) and not UNSAFE.search(cmd):
                 return
