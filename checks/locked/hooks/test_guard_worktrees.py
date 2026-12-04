@@ -24,11 +24,15 @@ PROPOSED_T = "checks/proposed/nightly/test_x.py"
 
 @pytest.fixture
 def wt(tmp_path):
-    """A fake worktree root with one worktree, 'ArgusWatch-demo', that has a locked test."""
+    """A fake worktree root with one worktree, 'ArgusWatch-demo', with a locked test and two proposed ones."""
     root = tmp_path / "Worktrees"
     demo = root / "ArgusWatch-demo"
     (demo / "checks" / "locked" / "nightly").mkdir(parents=True)
     (demo / LOCKED_T).write_text("def test_x(): pass\n", encoding="utf-8")
+    # git mv moves single existing files only (4 Dec), so the proposed files must exist.
+    (demo / "checks" / "proposed" / "nightly").mkdir(parents=True)
+    for name in ("test_x.py", "test_new.py"):
+        (demo / "checks" / "proposed" / "nightly" / name).write_text("def test_x(): pass\n", encoding="utf-8")
     (demo / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")  # a worktree's .git is a file
     return root
 
