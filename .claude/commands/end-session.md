@@ -17,12 +17,17 @@ End of a build session. Do these steps in order.
    - next step
    - open questions
    - anything waiting for the user's approval
-3. **Update your memory** with the same, in the project's progress memory file. Update the file; don't add a duplicate.
-4. **Commit and push.**
+3. **Write `docs/LESSONS.md`** (create it the first time, and add it to `MAP.md` in the same commit):
+   - Add at most 3 lessons from this session, one line each: date · what happened · what to do next time. Only lessons that change how a later task is done; skip one-offs.
+   - Never secrets, keys, full logs or private file contents.
+   - Merge a lesson into an existing line instead of repeating it. Keep the file under 60 lines; past that, list the oldest lines under WAITING FOR YOU for the user to prune.
+   - No new lesson: leave the file unchanged.
+4. **Update your memory** with the same, in the project's progress memory file. Update the file; don't add a duplicate.
+5. **Commit and push.**
    - Commit on the current feature branch, never on `master`. Write the message to a file and use `git commit -F <file>`.
    - Ask the user before pushing, unless they already said to push in this session.
-5. **Plan sync reminder.** If `DECISIONS.md` changed this session (a commit this session touched it, or it has uncommitted changes), list each new or changed row under WAITING FOR YOU, with: "Send these to the planning chat, then re-export the online plan to `docs/PLAN.online.md`."
-6. **Reply with this summary only, a few words per line:**
+6. **Plan sync reminder.** If `DECISIONS.md` changed this session (a commit this session touched it, or it has uncommitted changes), list each new or changed row under WAITING FOR YOU, with: "Send these to the planning chat, then re-export the online plan to `docs/PLAN.online.md`."
+7. **Reply with this summary only, a few words per line:**
 
 ```
 THIS SESSION
