@@ -225,8 +225,8 @@ def test_fixed_check_findings_are_never_cut(nr, monkeypatch):
     report = run_main(nr, monkeypatch)
     assert "Locked check changed" in report
     assert report.count("- Source: model") == 10
-    # Both commits sit straight on master here: 2 master findings + 1 locked check, none cut.
-    assert report.count("- Source: fixed check") == 3
+    # Both commits sit straight on master here: 2 master findings + 1 locked check added + 1 changed, none cut.
+    assert report.count("- Source: fixed check") == 4
 
 
 def test_prompt_asks_for_concrete_findings_only(nr):
