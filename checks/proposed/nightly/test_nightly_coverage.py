@@ -188,6 +188,22 @@ def test_7_missing_test_results_are_sorted_and_capped_at_five(nr):
     )
 
 
+# --- 9. a pytest exit code other than 0, 1 or 5 (not in the spec's list; added 4 Dec) ---
+
+
+def test_9_other_pytest_exit_code_counts_as_not_run(nr):
+    r = review(
+        nr,
+        done=1,
+        total=1,
+        branches=["a", "b"],
+        tests=[("a", "passed: 3 passed in 1s"), ("b", "FAILED (exit 2): Interrupted: 1 error during collection")],
+    )
+    assert coverage(nr, r) == (
+        "Coverage: partial (1 of 1 diff parts reviewed; tests ran on 1 of 2 branches; tests not run: b (pytest exit 2))"
+    )
+
+
 # --- 8. end to end: the crash report -------------------------------------------------
 
 
