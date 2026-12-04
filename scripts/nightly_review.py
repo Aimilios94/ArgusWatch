@@ -43,6 +43,7 @@ MODEL_TIMEOUT_S = 300
 TEST_TIMEOUT_S = 600
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 LOCKED_PREFIX = "checks/locked/"
+PROPOSED_PREFIX = "checks/proposed/"
 MASTER = "master"
 STATE_FILE = "state.json"         # in the report folder: {branch: last reviewed commit}
 MAX_MODEL_FINDINGS = 10           # per report, most serious first; fixed checks are never cut
@@ -159,8 +160,8 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
         review.notes.append("None of the state file's commits exist any more (history rewritten?): "
                             "reviewed the day's commits instead of the whole history.")
     for line in git("status", "--porcelain", "--untracked-files=all").splitlines():
-        # A staged rename reads "old -> new": the new path is the one that changes.
-        review.uncommitted.append(line[3:].strip().split(" -> ")[-1])
+        # A staged rename reads "old -> new": keep both, so a move out of checks/locked/ is seen.
+        review.uncommitted.extend(line[3:].strip().split(" -> "))
 
 
 def branch_diff(branch: str, shas: list[str]) -> str:
@@ -224,13 +225,22 @@ def is_locked_check(path: str) -> bool:
     return path.startswith(LOCKED_PREFIX) and not re.fullmatch(r"readme(\.[a-z]+)?", Path(path).name.lower())
 
 
+def is_approved_move(status: str, paths: list[str]) -> bool:
+    """The approved way to lock a check: a plain git mv (identical content) from checks/proposed/."""
+    return status == "R100" and paths[0].startswith(PROPOSED_PREFIX) and is_locked_check(paths[-1])
+
+
 def check_locked(review: Review) -> None:
     for sha in {s for shas in review.branches.values() for s in shas}:
         for line in git("show", "--name-status", "--format=", sha).splitlines():
-            status, _, path = line.partition("\t")
-            path = path.split("\t")[-1]
-            if not is_locked_check(path):
+            status, *paths = line.split("\t")
+            if is_approved_move(status, paths):
                 continue
+            # A rename or copy lists "old<TAB>new": a move out of checks/locked/ counts too.
+            locked = [p for p in paths if is_locked_check(p)]
+            if not locked:
+                continue
+            path = locked[-1]
             if status.startswith("A"):
                 review.notes.append(f"{sha[:7]} added `{path}` (should be an approved `git mv` from checks/proposed/).")
             else:
