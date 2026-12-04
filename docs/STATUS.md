@@ -9,7 +9,8 @@ Updated 2026-12-04, end of session.
 - Worktree fence (PR #9, merged): the guard hook and deny rules also fence `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees`; tests are locked from a worktree with `git -C C:/Worktrees/<name> mv [-f] …` after the user's own OK naming the file; `git diff --output=` no longer counts as read-only. Run summaries get a `## Usage` block (AGENTS.md rule 9). 136 tests pass.
 - `docs/LESSONS.md` started; plan synced with the 4 Dec export (v2 points 13–16). PR #10, merged.
 - Locked-folder mkdir (this branch): the guard hook allows one exact `mkdir checks/locked/<name>` (or the same inside a worktree) for a new subfolder; every `git mv [-f]` into `checks/locked/` moves one existing ASCII-named file, never a folder. One Vibe review, one fix round. `test_guard_mkdir.py` (46) locked; `test_guard_worktrees.py` replaced.
-- Editable commands (this branch): Claude Code may edit `.claude/commands/**` with the file tools (project and worktrees); settings, hooks, helpers, `.vibe/` and `checks/locked/` stay fenced; the shell still only reads `.claude/`. `/end-session` now pushes its changes to the open PR's branch. Proposed: `test_guard_commands.py` (53, new), `test_guard_worktrees.py` (49, changed).
+- Editable commands (this branch): Claude Code may edit `.claude/commands/**` with the file tools (project and worktrees); settings, hooks, helpers, `.vibe/` and `checks/locked/` stay fenced; the shell still only reads `.claude/`. `/end-session` now pushes its changes to the open PR's branch. `test_guard_commands.py` (53) locked; `test_guard_worktrees.py` (49) replaced. 236 tests pass.
+- Approval rule (AGENTS.md rule 14): one question listing exact files/commands; the user's "yes" covers the list and every following step, except a new decision, a test failure, a Vibe finding above low, or a Copy-Item.
 
 ## Where things are
 - Branch `chore/locked-mkdir`, from master after PR #10; not pushed yet. No open PRs.
