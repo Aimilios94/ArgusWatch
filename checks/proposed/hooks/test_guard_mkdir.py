@@ -20,11 +20,13 @@ HOOK = ROOT / ".claude" / "hooks" / "guard_paths.py"
 
 
 def make_repo(top: Path) -> Path:
-    """checks/locked/nightly/test_x.py; proposed: nightly/test_x.py, nightly/test_new.py, newfeat/test_a.py."""
+    """locked: nightly/test_x.py, a NOTES file; proposed: nightly/test_x.py, test_new.py, tést.py, newfeat/test_a.py."""
     for rel in (
         "checks/locked/nightly/test_x.py",
+        "checks/locked/NOTES",  # a file, so `mkdir checks/locked/NOTES` must be refused
         "checks/proposed/nightly/test_x.py",
         "checks/proposed/nightly/test_new.py",
+        "checks/proposed/nightly/tést.py",  # a non-ASCII name
         "checks/proposed/newfeat/test_a.py",
     ):
         (top / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -90,10 +92,34 @@ def test_one_new_subfolder_may_be_made_in_a_worktree(env):
         "mkdir {root}/ArgusWatch-gone/checks/locked/a",  # no such worktree
         "mkdir {backslash}\\ArgusWatch-demo\\checks\\locked\\a",  # only the C:/ spelling
         "mkdir {root}/ArgusWatch-demo/sub/checks/locked/a",
+        "mkdir checks/locked/NOTES",  # a file of that name exists
+        "mkdir checks/locked/tésts",  # non-ASCII
+        "mkdir checks/locked/a/",
+        'mkdir "checks/locked/a"',
+        "mkdir {root}/ArgusWatch-demo../checks/locked/a",  # Windows drops trailing dots: the same worktree
     ],
 )
 def test_every_other_way_of_making_a_folder_in_locked_is_blocked(env, cmd):
     assert not allowed(env, "Bash", fill(env, cmd))
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "mkdir -p checks/locked/a",
+        "mkdir checks/locked/a/b",
+        "mkdir checks/locked/nightly",
+        "md checks/locked/a",
+        "New-Item -ItemType Directory checks/locked/a",
+    ],
+)
+def test_other_folder_making_is_blocked_in_powershell_too(env, cmd):
+    assert not allowed(env, "PowerShell", cmd)
+
+
+def test_the_lock_flow_into_a_new_subfolder_is_allowed(env):
+    assert allowed(env, "Bash", "mkdir checks/locked/newfeat")
+    assert allowed(env, "Bash", "git mv checks/proposed/newfeat/test_a.py checks/locked/newfeat/test_a.py")
 
 
 # --- git mv: single files only --------------------------------------------------------
@@ -120,6 +146,9 @@ def test_moving_one_existing_file_into_locked_is_allowed(env, cmd):
         "git -C {wt} mv checks/proposed/newfeat checks/locked/newfeat",
         "git mv checks/proposed/nightly/test_gone.py checks/locked/nightly/test_gone.py",  # no such file
         "git -C {wt} mv checks/proposed/nightly/test_gone.py checks/locked/nightly/test_gone.py",
+        "git mv checks/proposed/nightly/tést.py checks/locked/nightly/tést.py",  # non-ASCII
+        "git mv checks/proposed/nightly/test_new.py checks/proposed/newfeat/test_a.py checks/locked/nightly/",
+        "git -C {root}/ArgusWatch-demo.. mv checks/proposed/nightly/test_new.py checks/locked/nightly/test_new.py",
     ],
 )
 def test_moving_a_folder_or_a_missing_file_into_locked_is_blocked(env, cmd):

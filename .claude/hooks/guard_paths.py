@@ -22,7 +22,8 @@ moves with no `.` or `..` segments, each run only after the user's OK in the ses
   The hook cannot see the content: the user's OK must name the file, after the user has
   seen the diff between the locked and the proposed version.
 - the same two moves inside a worktree, as `git -C C:/Worktrees/<name> mv ...` (the shell
-  cannot stay in a worktree between calls), only for an existing worktree under C:/Worktrees.
+  cannot stay in a worktree between calls), only for an existing worktree under C:/Worktrees
+  whose name has only ASCII letters, digits, `_` and `-`.
 Every move takes one existing file from checks/proposed/; no folder is moved into checks/locked/.
 A new subfolder is made, just before the approved move, only by the exact
 `mkdir checks/locked/<name>` (in a worktree: `mkdir C:/Worktrees/<wt>/checks/locked/<name>`):
@@ -51,7 +52,8 @@ SHELL_TOOLS = {"Bash", "PowerShell"}
 ENV_RE = re.compile(r"(?<![\w.-])\.env(?![\w.-])")  # .env, not .env.example or x.env
 LOCKED_RE = re.compile(r"checks[\\/]+locked", re.IGNORECASE)
 COMPOSE_CONFIG_RE = re.compile(r"\bcompose\b[^;&|]*\bconfig\b")
-GIT_MV_RE = re.compile(r"git mv checks/proposed/([\w./-]+) checks/locked/[\w./-]+")
+# Locking a new check: one ASCII path on each side; the source must be one existing file (approved_move).
+GIT_MV_RE = re.compile(r"git mv checks/proposed/([0-9A-Za-z_./-]+) checks/locked/[0-9A-Za-z_./-]+")
 # Replacing a locked check: -f only, one ASCII file path (with an extension), the same on both sides.
 GIT_MV_FORCE_RE = re.compile(r"git mv -f checks/proposed/([0-9A-Za-z_./-]+\.[0-9A-Za-z]+) checks/locked/\1")
 # The worktree root as a shell command may write it: C:/Worktrees, C:\Worktrees or /c/Worktrees.
@@ -65,13 +67,13 @@ WT_FENCE_RE = re.compile(
 )
 # Moves into a worktree's checks/locked/: `git -C C:/Worktrees/<name> mv [-f] checks/proposed/<f> checks/locked/<f>`.
 GIT_MV_WT_RE = re.compile(
-    r"git -C (?i:" + re.escape(WORKTREES.as_posix()) + r")/([0-9A-Za-z_-][0-9A-Za-z_.-]*) mv (-f )?"
+    r"git -C (?i:" + re.escape(WORKTREES.as_posix()) + r")/([0-9A-Za-z_-]+) mv (-f )?"
     r"checks/proposed/([0-9A-Za-z_./-]+) checks/locked/([0-9A-Za-z_./-]+)"
 )
 # One new subfolder of checks/locked/: `mkdir checks/locked/<name>`, or the same inside a worktree.
 MKDIR_RE = re.compile(r"mkdir checks/locked/([0-9A-Za-z][0-9A-Za-z_-]*)")
 MKDIR_WT_RE = re.compile(
-    r"mkdir (?i:" + re.escape(WORKTREES.as_posix()) + r")/([0-9A-Za-z_-][0-9A-Za-z_.-]*)"
+    r"mkdir (?i:" + re.escape(WORKTREES.as_posix()) + r")/([0-9A-Za-z_-]+)"
     r"/checks/locked/([0-9A-Za-z][0-9A-Za-z_-]*)"
 )
 ASCII_FILE_RE = re.compile(r"[0-9A-Za-z_./-]+\.[0-9A-Za-z]+")
