@@ -8,13 +8,14 @@ Updated 2026-12-04.
 - Pilot 1 (PR #8, merged): coverage line in the nightly report, from a Codex spec. Verdict (user): passed on quality; usage "unverified".
 - Worktree fence (PR #9, merged): hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees`; lock from a worktree with `git -C C:/Worktrees/<name> mv [-f] …`. Run summaries: 4 lines + `## Usage`.
 - PR #11 (merged): one exact `mkdir checks/locked/<name>`; single-file locks only; Claude Code may edit `.claude/commands/**`; `/end-session` pushes to the open PR; AGENTS.md rule 14 (one approval question, a yes covers the steps). 236 tests pass.
-- Plan master (this branch): `docs/PLAN.md` is the only master plan; the online doc is an old snapshot (no export, no sync). Any rule change updates `docs/PLAN.md` in the same PR; `/end-session` checks it instead of the sync reminder. PLAN.md now has editable commands, rule 14 and the end-session push (v2 point 17).
+- PR #12 (merged): `docs/PLAN.md` is the only master plan (no export, no sync); any rule change updates it in the same PR.
+- Relayed approvals (this branch): Dot may relay the user's yes as an exact quote; it counts as the user's own and covers exactly the listed steps, including locks, `DECISIONS.md` rows, push and PR. Merges are never relayed (AGENTS.md rules 12, 14; PLAN v2 points 2, 12, 17).
 
 ## Where things are
-- Branch `chore/plan-master` (pushed), from master after PR #11. Open PRs: #12 (plan master).
+- Branch `chore/relayed-approvals`, from master after PR #12. Open PRs: relayed approvals.
 
 ## Next step
-1. The user merges PR #12.
+1. The user merges the relayed-approvals PR on GitHub.
 2. Week 2, per `docs/PLAN.md` "MVP plan"; measure one comparable task without a spec as the usage baseline (v2 point 15).
 
 ## Open questions
@@ -24,4 +25,4 @@ Updated 2026-12-04.
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree commands accept only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment; the hook can't enforce mkdir-just-before-git-mv.
 
 ## Waiting for the user
-- Merge PR #12.
+- Merge the relayed-approvals PR.
