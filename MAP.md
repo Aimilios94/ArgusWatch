@@ -14,9 +14,9 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `docker/postgres/`: `init/` SQL run once on a new database (creates the `vector` extension).
 - `docker/worker/`: the worker image (`Dockerfile`), its `entrypoint.sh` and `clean_settings.py` (clean CLI settings on every start), `managed-settings.json` (claude's root-owned policy: no claude.ai connectors, only the app's MCP server, fixed permission mode), and `env-mask` (the empty file over each repo's `.env`).
 - `backend/app/agents/cards/`: role cards (orchestrator, coder, researcher, reviewer).
-- `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review; `hooks/` for the guard hook (worktree fence, locked-folder mkdir).
+- `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review; `hooks/` for the guard hook (worktree fence, locked-folder mkdir, editable commands).
 - `checks/proposed/`: tests waiting for the user's approval, one folder per feature.
 - `scripts/`: build helpers; `nightly_review.py` + `nightly_review.cmd` are the 02:00 read-only night review.
-- `.claude/`: Claude Code project settings, the path guard hook, the GitHub MCP header helper, and `commands/` (/start-session, /end-session).
+- `.claude/`: Claude Code project settings, the path guard hook, the GitHub MCP header helper, and `commands/` (/start-session, /end-session). Claude Code may edit `commands/`; settings, hooks and helpers are fenced.
 - `.vibe/`: Vibe project config (its fences; Vibe is read-only for now).
 - `runs/` (local): one folder per task run, each with a `summary.md` (4 lines and a `## Usage` block, AGENTS.md rule 9); `runs/nightly/` holds the night reviews and `state.json` (last reviewed commit per branch).

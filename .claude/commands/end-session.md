@@ -25,6 +25,7 @@ End of a build session. Do these steps in order.
 4. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
 5. **Commit and push.**
    - Commit on the current feature branch, never on `master`. Write the message to a file and use `git commit -F <file>`.
+   - If the session is on a feature branch with an open PR, commit the end-session changes on that branch and push them to the same PR before it is merged. Never push to master; if on master, make a new branch.
    - Ask the user before pushing, unless they already said to push in this session.
 6. **Plan sync reminder.** If `DECISIONS.md` changed this session (a commit this session touched it, or it has uncommitted changes), list each new or changed row under WAITING FOR YOU, with: "Send these to the planning chat, then re-export the online plan to `docs/PLAN.online.md`."
 7. **Reply with this summary only, a few words per line:**

@@ -14,10 +14,16 @@
       "Edit(/.vibe/**)",
       "Write(/.vibe/**)",
       "Edit(//c/Worktrees/*/checks/locked/**)",
-      "Edit(//c/Worktrees/*/.claude/**)",
+      "Edit(//c/Worktrees/*/.claude/settings.json)",
+      "Edit(//c/Worktrees/*/.claude/settings.local.json)",
+      "Edit(//c/Worktrees/*/.claude/hooks/**)",
+      "Edit(//c/Worktrees/*/.claude/helpers/**)",
       "Edit(//c/Worktrees/*/.vibe/**)",
       "Write(//c/Worktrees/*/checks/locked/**)",
-      "Write(//c/Worktrees/*/.claude/**)",
+      "Write(//c/Worktrees/*/.claude/settings.json)",
+      "Write(//c/Worktrees/*/.claude/settings.local.json)",
+      "Write(//c/Worktrees/*/.claude/hooks/**)",
+      "Write(//c/Worktrees/*/.claude/helpers/**)",
       "Write(//c/Worktrees/*/.vibe/**)"
     ]
   },

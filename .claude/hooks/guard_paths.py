@@ -10,9 +10,11 @@ Blocks the tool call (exit 2) when it:
 - defines or uses a git alias that could run a program (`git -c alias.…`, `-c key=!…`,
   `git config … alias.… !…`);
 - changes the fence files (.claude/, .vibe/) from the shell: only reading, diffing and
-  `git add` may name them there (the file tools are stopped by deny rules).
-- writes, from the file tools, to checks/locked/, .claude/ or .vibe/ inside a worktree under
-  C:/Worktrees (the deny rules in settings.json cover the same paths).
+  `git add` may name them there;
+- writes, from the file tools, to .claude/ or .vibe/, in the project or in a worktree under
+  C:/Worktrees, and to checks/locked/ inside a worktree. Since 4 Dec the file tools may edit
+  .claude/commands/** (slash commands); settings, hooks and helpers stay fenced. The deny
+  rules in settings.json cover the same paths.
 Read-only git may name a folder with `git -C <path>`; `--output` (writes a file) is never read-only.
 Shell commands naming checks/locked are allowed only if read-only, or one of these exact
 moves with no `.` or `..` segments, each run only after the user's OK in the session:
@@ -139,6 +141,24 @@ def under_locked(path: str) -> bool:
     return full == LOCKED or full.startswith(LOCKED + os.sep)
 
 
+def fence_folder(parts: tuple[str, ...]) -> str:
+    """'.claude/' or '.vibe/' for a path (parts below a checkout's root) the file tools may not write."""
+    if not parts or parts[0] not in (".claude", ".vibe"):
+        return ""
+    if parts[0] == ".claude" and len(parts) >= 3 and parts[1] == "commands":
+        return ""  # slash commands: editable since 4 Dec
+    return parts[0] + "/"
+
+
+def in_project_fence(path: str) -> str:
+    """'.claude/' or '.vibe/' if the path is a fenced part of the project's own folders; else ''."""
+    try:
+        parts = Path(full_path(path)).relative_to(os.path.normcase(str(PROJECT))).parts
+    except ValueError:
+        return ""
+    return fence_folder(parts)
+
+
 def in_worktree_fence(path: str) -> str:
     """'checks/locked/', '.claude/' or '.vibe/' if the path is inside that folder of a worktree; else ''."""
     try:
@@ -147,9 +167,7 @@ def in_worktree_fence(path: str) -> str:
         return ""
     if len(parts) >= 3 and parts[1:3] == ("checks", "locked"):
         return "checks/locked/"
-    if len(parts) >= 2 and parts[1] in (".claude", ".vibe"):
-        return parts[1] + "/"
-    return ""
+    return fence_folder(parts[1:])
 
 
 def approved_move(cmd: str) -> bool:
@@ -216,7 +234,10 @@ def check(tool: str, args: dict) -> None:
             block("checks/locked/ is read-only for agents")
         fenced = in_worktree_fence(path)
         if fenced:
-            block(f"{fenced} in a worktree is read-only for agents")
+            block(f"{fenced} in a worktree is read-only for agents (except .claude/commands/)")
+        fenced = in_project_fence(path)
+        if fenced:
+            block(f"{fenced} is read-only for agents (except .claude/commands/)")
         if is_env(path):
             block(".env is off limits")
     elif tool in READ_TOOLS:

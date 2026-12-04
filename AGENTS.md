@@ -29,7 +29,7 @@ Plan: `docs/PLAN.md` (an export of the online plan, which is the source of truth
 10. Loops: a max number of rounds and a token budget; stop after two rounds with no progress; retry a failed tool call once, then report it.
 11. Vibe writes no files. It always runs with `--worktree <branch>` and the default approval policy, never `--auto-approve` or `--yolo` (the guard hook refuses both). Its roles: draft code as text, review each diff before a PR, review proposed tests, review each week plan. Claude Code writes the files (option C, until Vibe's headless mode can write with its denylist active).
 12. Relayed OKs: Dot (the user's phone assistant) may relay the user's OK, quoting the user's words exactly. A relayed OK covers only reads, tests and local commits on a branch. Locking tests, `DECISIONS.md` rows (always shown to the user first), push, PR and merge need the user's own message in the session.
-13. Worktrees go outside `C:\Projects` (e.g. `C:\Worktrees\ArgusWatch-<slug>`): every folder under `C:\Projects` needs its own env-mask line in `docker-compose.yml`. The hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` there too.
+13. Worktrees go outside `C:\Projects` (e.g. `C:\Worktrees\ArgusWatch-<slug>`): every folder under `C:\Projects` needs its own env-mask line in `docker-compose.yml`. The hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` there too. Claude Code may edit `.claude/commands/**` with the file tools (here and in worktrees); the rest of `.claude/` stays fenced.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).
