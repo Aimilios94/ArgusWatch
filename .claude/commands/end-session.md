@@ -22,7 +22,7 @@ End of a build session. Do these steps in order.
    - Never secrets, keys, full logs or private file contents.
    - Merge a lesson into an existing line instead of repeating it. Keep the file under 60 lines; past that, list the oldest lines under WAITING FOR YOU for the user to prune.
    - No new lesson: leave the file unchanged.
-4. **Update your memory** with the same, in the project's progress memory file. Update the file; don't add a duplicate.
+4. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
 5. **Commit and push.**
    - Commit on the current feature branch, never on `master`. Write the message to a file and use `git commit -F <file>`.
    - Ask the user before pushing, unless they already said to push in this session.
