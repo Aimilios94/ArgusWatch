@@ -12,7 +12,13 @@
       "Edit(/.claude/hooks/**)",
       "Write(/.claude/hooks/**)",
       "Edit(/.vibe/**)",
-      "Write(/.vibe/**)"
+      "Write(/.vibe/**)",
+      "Edit(//c/Worktrees/*/checks/locked/**)",
+      "Edit(//c/Worktrees/*/.claude/**)",
+      "Edit(//c/Worktrees/*/.vibe/**)",
+      "Write(//c/Worktrees/*/checks/locked/**)",
+      "Write(//c/Worktrees/*/.claude/**)",
+      "Write(//c/Worktrees/*/.vibe/**)"
     ]
   },
   "deniedMcpServers": [
