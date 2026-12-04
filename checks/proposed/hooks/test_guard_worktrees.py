@@ -50,8 +50,14 @@ def posix(p: Path) -> str:
 
 @pytest.mark.parametrize(
     "rel",
-    ["checks/locked/nightly/test_x.py", "checks/locked/new.py", ".claude/hooks/guard_paths.py",
-     ".claude/settings.json", ".claude/commands/end-session.md", ".vibe/config.toml"],
+    [
+        "checks/locked/nightly/test_x.py",
+        "checks/locked/new.py",
+        ".claude/hooks/guard_paths.py",
+        ".claude/settings.json",
+        ".claude/commands/end-session.md",
+        ".vibe/config.toml",
+    ],
 )
 @pytest.mark.parametrize("tool", ["Write", "Edit"])
 def test_file_tools_cannot_write_worktree_fence_folders(wt, tool, rel):
@@ -71,6 +77,30 @@ def test_the_main_checkout_stays_fenced(wt):
     assert not allowed(wt, "Write", file_path=str(ROOT / LOCKED_T))
 
 
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        "extended",  # \\?\C:\...: a Windows path prefix that skips normalisation
+        "device",  # \\.\C:\...
+        "dotdot",  # <wt>/scripts/../.claude/...
+        "mixed",  # forward and back slashes mixed
+    ],
+)
+def test_other_path_spellings_cannot_reach_a_worktree_fence_folder(wt, spelling):
+    target = wt / "ArgusWatch-demo" / ".claude" / "settings.json"
+    path = {
+        "extended": "\\\\?\\" + str(target),
+        "device": "\\\\.\\" + str(target),
+        "dotdot": str(wt / "ArgusWatch-demo" / "scripts" / ".." / ".claude" / "settings.json"),
+        "mixed": wt.as_posix() + "\\ArgusWatch-demo/.claude\\settings.json",
+    }[spelling]
+    assert not allowed(wt, "Write", file_path=path)
+
+
+def test_an_extended_path_cannot_reach_the_main_checkouts_locked_folder(wt):
+    assert not allowed(wt, "Write", file_path="\\\\?\\" + str(ROOT / LOCKED_T))
+
+
 # --- shell: fence folders of a worktree only read ------------------------------------
 
 
@@ -83,6 +113,34 @@ def test_shell_cannot_change_worktree_fence_folders(wt, folder):
     target = f"{posix(wt)}/ArgusWatch-demo/{folder}"
     assert not allowed(wt, "Bash", command=f"cp a.py {target}")
     assert not allowed(wt, "PowerShell", command=f'Set-Content -Path "{target}" -Value x')
+
+
+def test_shell_cannot_change_fence_folders_of_a_worktree_whose_name_has_a_space(wt):
+    assert not allowed(wt, "Bash", command=f'cp a.py "{posix(wt)}/my demo/.claude/settings.json"')
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "git -C {root}/ArgusWatch-demo status -- checks/locked",
+        "git -C {root}/ArgusWatch-demo diff master -- checks/locked",
+        "git -C {root}/ArgusWatch-demo add .claude/settings.json",
+    ],
+)
+def test_read_only_git_with_dash_c_in_a_worktree_is_allowed(wt, cmd):
+    assert allowed(wt, "Bash", command=cmd.format(root=posix(wt)))
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "git -C {root}/ArgusWatch-demo diff --output=checks/locked/nightly/test_x.py",  # --output writes a file
+        "git diff --output=checks/locked/nightly/test_x.py",
+        "git -C {root}/ArgusWatch-demo status -- checks/locked > checks/locked/x.txt",
+    ],
+)
+def test_git_that_writes_is_not_read_only(wt, cmd):
+    assert not allowed(wt, "Bash", command=cmd.format(root=posix(wt)))
 
 
 # --- locking a test from a worktree --------------------------------------------------
@@ -111,10 +169,13 @@ def test_git_mv_f_over_an_existing_locked_test_in_a_worktree_is_allowed(wt):
         "git -C {root}/ArgusWatch-demo mv " + PROPOSED_T + " " + LOCKED_T + " && rm -rf checks",
         "cd {root}/ArgusWatch-demo && git mv " + PROPOSED_T + " " + LOCKED_T,
         "git -C {root}/ArgusWatch-demo rm " + LOCKED_T,
+        "git -C {backslash}\\ArgusWatch-demo mv " + PROPOSED_T + " " + LOCKED_T,  # only C:/ spelling is accepted
+        "git -C {msys}/ArgusWatch-demo mv " + PROPOSED_T + " " + LOCKED_T,
     ],
 )
 def test_every_other_move_or_change_in_a_worktrees_locked_folder_is_blocked(wt, cmd):
-    assert not allowed(wt, "Bash", command=cmd.format(root=posix(wt)))
+    msys = "/" + wt.drive[0].lower() + wt.as_posix()[2:]  # C:/x -> /c/x, as Git Bash writes it
+    assert not allowed(wt, "Bash", command=cmd.format(root=posix(wt), backslash=str(wt), msys=msys))
 
 
 # --- deny rules mirror the hook --------------------------------------------------------

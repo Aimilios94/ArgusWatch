@@ -13,6 +13,7 @@ Blocks the tool call (exit 2) when it:
   `git add` may name them there (the file tools are stopped by deny rules).
 - writes, from the file tools, to checks/locked/, .claude/ or .vibe/ inside a worktree under
   C:/Worktrees (the deny rules in settings.json cover the same paths).
+Read-only git may name a folder with `git -C <path>`; `--output` (writes a file) is never read-only.
 Shell commands naming checks/locked are allowed only if read-only, or one of these exact
 moves with no `.` or `..` segments, each run only after the user's OK in the session:
 - `git mv checks/proposed/<f> checks/locked/<f>` (locking a new check);
@@ -25,6 +26,8 @@ moves with no `.` or `..` segments, each run only after the user's OK in the ses
 Fails closed: if this script crashes, the call is blocked.
 Not covered: commands that change locked files without naming them (git checkout,
 reset, globs). The reviewer's `git status -- checks/locked` check catches those.
+Nor file paths that reach the same folder another way (a UNC admin share, a subst drive);
+the //?/ and //./ prefixes are dropped before the check.
 """
 import json
 import os
@@ -54,7 +57,7 @@ _ROOT = _SEP.join(re.escape(p) for p in _rest.strip("/").split("/"))
 WT_ROOT_RE = rf"(?:{re.escape(_drive)}:|/{re.escape(_drive.lower())})?{_SEP}{_ROOT}" if _drive else _SEP + _ROOT
 # The fence folders of a worktree in a shell command: <root>/<name>/.claude or /.vibe.
 WT_FENCE_RE = re.compile(
-    rf"""{WT_ROOT_RE}{_SEP}[^\\/\s"']+{_SEP}\.(?:claude|vibe)(?=[\\/\s"']|$)""", re.IGNORECASE
+    rf"""{WT_ROOT_RE}{_SEP}[^\\/\r\n]+?{_SEP}\.(?:claude|vibe)(?=[\\/\s"']|$)""", re.IGNORECASE
 )
 # Moves into a worktree's checks/locked/: `git -C C:/Worktrees/<name> mv [-f] checks/proposed/<f> checks/locked/<f>`.
 GIT_MV_WT_RE = re.compile(
@@ -63,10 +66,12 @@ GIT_MV_WT_RE = re.compile(
 )
 ASCII_FILE_RE = re.compile(r"[0-9A-Za-z_./-]+\.[0-9A-Za-z]+")
 READ_ONLY = re.compile(
-    r"(ls|cat|head|tail|wc|grep|rg|git (diff|log|status|show|ls-files)"
+    r"(ls|cat|head|tail|wc|grep|rg|git (?:-C \S+ )?(diff|log|status|show|ls-files)"
     r"|uv run pytest|uv run ruff check|Get-ChildItem|Get-Content)\b"
 )
-UNSAFE = re.compile(r"[>;&|`]|\$\(|--fix|-delete|-exec|\bsed\b|\btee\b")
+UNSAFE = re.compile(r"[>;&|`]|\$\(|--fix|--output|-delete|-exec|\bsed\b|\btee\b")
+# //?/C:/... and //./C:/... (either slash) name the same file as C:/...
+DEVICE_PREFIX_RE = re.compile(r"^[\\/]{2}[?.][\\/]")
 DOT_SEGMENT_RE = re.compile(r"(?:^|[\s/])\.\.?(?=/|\s|$)")
 # The project's fence folders in a shell command: .claude/ or .vibe/ (relative, ./, or under ArgusWatch).
 # Not ~/.claude or ~/.vibe elsewhere (Vibe's worktrees, Claude's memory), which are preceded by a /.
@@ -75,7 +80,7 @@ FENCE_RE = re.compile(
     re.IGNORECASE,
 )
 FENCE_READ_ONLY = re.compile(
-    r"(ls|cat|head|tail|wc|grep|rg|cmp|diff|file|git (diff|log|status|show|ls-files|add)"
+    r"(ls|cat|head|tail|wc|grep|rg|cmp|diff|file|git (?:-C \S+ )?(diff|log|status|show|ls-files|add)"
     r"|Get-ChildItem|Get-Content)\b"
 )
 # A Vibe program token anywhere: vibe, vibe-acp, vibe-app-server, mistral-vibe (.exe or not),
@@ -109,21 +114,23 @@ def block(reason: str) -> None:
     sys.exit(2)
 
 
-def under_locked(path: str) -> bool:
-    p = Path(path)
+def full_path(path: str) -> str:
+    """The path made absolute, resolved and case-folded, after dropping a device prefix."""
+    p = Path(DEVICE_PREFIX_RE.sub("", path))
     if not p.is_absolute():
         p = PROJECT / p
-    full = os.path.normcase(str(p.resolve()))
+    return os.path.normcase(str(p.resolve()))
+
+
+def under_locked(path: str) -> bool:
+    full = full_path(path)
     return full == LOCKED or full.startswith(LOCKED + os.sep)
 
 
 def in_worktree_fence(path: str) -> str:
     """'checks/locked/', '.claude/' or '.vibe/' if the path is inside that folder of a worktree; else ''."""
-    p = Path(path)
-    if not p.is_absolute():
-        p = PROJECT / p
     try:
-        parts = Path(os.path.normcase(str(p.resolve()))).relative_to(os.path.normcase(str(WORKTREES))).parts
+        parts = Path(full_path(path)).relative_to(os.path.normcase(str(WORKTREES))).parts
     except ValueError:
         return ""
     if len(parts) >= 3 and parts[1:3] == ("checks", "locked"):
