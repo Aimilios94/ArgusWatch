@@ -28,6 +28,8 @@ Plan: `docs/PLAN.md` (an export of the online plan, which is the source of truth
 9. Each finished task writes `runs/<YYYY-MM-DDTHHMM>_<slug>/summary.md`, 5 lines: asked, done, result, cost, open items. Read summaries, not full logs.
 10. Loops: a max number of rounds and a token budget; stop after two rounds with no progress; retry a failed tool call once, then report it.
 11. Vibe writes no files. It always runs with `--worktree <branch>` and the default approval policy, never `--auto-approve` or `--yolo` (the guard hook refuses both). Its roles: draft code as text, review each diff before a PR, review proposed tests, review each week plan. Claude Code writes the files (option C, until Vibe's headless mode can write with its denylist active).
+12. Relayed OKs: Dot (the user's phone assistant) may relay the user's OK, quoting the user's words exactly. A relayed OK covers only reads, tests and local commits on a branch. Locking tests, `DECISIONS.md` rows (always shown to the user first), push, PR and merge need the user's own message in the session.
+13. Worktrees go outside `C:\Projects` (e.g. `C:\Worktrees\ArgusWatch-<slug>`): every folder under `C:\Projects` needs its own env-mask line in `docker-compose.yml`.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).
@@ -45,3 +47,5 @@ Plan: `docs/PLAN.md` (an export of the online plan, which is the source of truth
 - MVP items and each week's "Done when" → `docs/PLAN.md` "MVP plan"
 - Run folder layout → `docs/PLAN.md` "Run folder layout"
 - Check gate and loop stop rules → `docs/PLAN.md` "Testing and evals"
+- Build workflow v2 (pilot: Dot, Codex specs, worktrees, lessons) → `docs/PLAN.md` "Build workflow v2"; nothing in it is standard until a pilot passes and the user approves
+- Lessons → `docs/LESSONS.md`, once `/end-session` starts writing it

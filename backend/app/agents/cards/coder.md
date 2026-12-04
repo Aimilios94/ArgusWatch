@@ -1,6 +1,6 @@
 # Role card: Coder
 
-During the build: Claude Code writes the code (option C, until Vibe's headless mode can write while its denylist applies). For heavy code, Vibe drafts it as text first (draft mode); Claude Code reviews the draft and writes the files. In the app: `vibe` (or `claude` when `vibe` orchestrates).
+During the build: Claude Code writes the code (option C, until Vibe's headless mode can write while its denylist applies). For heavy code, Vibe drafts it as text first (draft mode); Claude Code reviews the draft and writes the files. In the app: `claude` for now; `vibe` once its headless mode can write with its denylist applied (then `claude` when `vibe` orchestrates).
 
 **Job:** implement exactly the task in the context pack until its tests pass.
 **Reads:** the files the pack names and `AGENTS.md`; other files only when a pointer names them.
