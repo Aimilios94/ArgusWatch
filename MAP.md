@@ -7,6 +7,7 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `DECISIONS.md`: locked decisions and the log of changes.
 - `docs/PLAN.md`: the full plan, exported from the online plan (the master copy); never edited in the repo. Open only the section a pointer names.
 - `docs/STATUS.md`: where the build stands, the next step, what waits for the user. Written by /end-session, read by /start-session.
+- `docs/LESSONS.md`: one-line lessons from past sessions (date · what happened · what to do next time). Written by /end-session.
 - `docs/plans/`: one approved plan per build week (`week1-foundation.md`).
 - `pyproject.toml`: the Python project (uv, Python 3.12): dev tools, pytest markers, ruff settings. `uv.lock` pins them.
 - `docker-compose.yml`: the stack, project `arguswatch`: postgres, redis, cli-auth-init, worker. Secrets by name from `.env`.
