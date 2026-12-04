@@ -204,6 +204,38 @@ def test_9_other_pytest_exit_code_counts_as_not_run(nr):
     )
 
 
+# --- 10, 11. from Vibe's review of the pilot (fix round, 4 Dec) ----------------------
+
+
+def test_10_model_error_text_with_a_closing_bracket_is_still_a_model_error(nr):
+    r = review(
+        nr,
+        done=1,
+        total=2,
+        skipped=["a: x.py (part 2 of 2), model error: ValueError('a), b')"],
+        branches=["a"],
+        tests=[("a", "passed: 3 passed in 1s")],
+    )
+    assert coverage(nr, r) == (
+        "Coverage: partial (1 of 2 diff parts reviewed; 1 skipped: 1 model error; tests ran on 1 of 1 branches)"
+    )
+
+
+def test_11_ollama_note_with_no_skipped_entries_counts_as_ollama(nr):
+    r = review(
+        nr,
+        done=0,
+        total=2,
+        branches=["a"],
+        tests=[("a", "passed: 3 passed in 1s")],
+        notes=["Ollama not reachable at http://localhost:11434: model review skipped."],
+    )
+    assert coverage(nr, r) == (
+        "Coverage: partial (0 of 2 diff parts reviewed; 2 skipped: 2 Ollama not reachable; "
+        "tests ran on 1 of 1 branches)"
+    )
+
+
 # --- 8. end to end: the crash report -------------------------------------------------
 
 

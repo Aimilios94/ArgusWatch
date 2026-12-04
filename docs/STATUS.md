@@ -1,26 +1,26 @@
 # STATUS
 
-Updated 2026-12-04 (nightly follow-up).
+Updated 2026-12-04 (pilot 1).
 
 ## Done
 - Week 1 built (MVP items 1–3) and merged (PR #4); reboot test: 3 passed. Week 1 tests locked (76, plus the policy and login checks).
-- Nightly review: PR #3 (scope and noise) and PR #5 (approved `git mv` into `checks/locked/` not flagged, moves out flagged) merged.
-- Plan synced (PR #6 merged; this branch brings the export with Build workflow v2 points 11–12). `/end-session` writes `docs/LESSONS.md` (step 3).
-- This branch: a check added straight into `checks/locked/` is a high finding; an approved replacement (`git mv -f`) is a low "Locked check replaced"; the guard hook allows that exact `git mv -f`, so the user no longer copies locked files by hand.
-- Pilot 1 decided (4 Dec): coverage line under "Result"; Codex spec in `runs/<ts>_pilot1-coverage/spec.md`; the user notes Claude usage % against PR #5; worktree outside `C:\Projects`; local commits until the user judges it.
+- Nightly review: PR #3, PR #5 and PR #7 merged (locked folder: approved `git mv` passes, add = high, approved `git mv -f` replacement = low; raw `-z` parsing). The guard hook allows the exact `git mv -f`; the user no longer copies locked files by hand.
+- Plan synced (PR #6, and the workflow v2 points 11–12 export in PR #7). `/end-session` writes `docs/LESSONS.md` (step 3).
+- Pilot 1 (this branch, worktree `C:\Worktrees\ArgusWatch-pilot1-coverage`): coverage line under "## Result" in the nightly report, from the Codex spec in `runs/2026-12-04T2010_pilot1-coverage/spec.md`; one fix round used (Vibe's review); 13 proposed + 75 locked tests pass.
 
 ## Where things are
-- Branch `chore/nightly-locked-added` (local, not pushed). Open PRs: none.
+- Branch `chore/pilot1-coverage` (local commits only, not pushed). Open PRs: none.
 
 ## Next step
-1. Follow-up PR (this branch); the user merges it.
-2. Pilot 1 on the fresh master: the coverage line in the nightly report (Codex spec, proposed test, local commits only).
+1. The user judges pilot 1 (usage after vs before); then lock its test (`git mv`, user's OK), push and PR.
+2. Worktree-fence PR: the guard hook and deny rules also protect `checks/locked/`, `.claude/` and `.vibe/` in worktrees under `C:\Worktrees` (until then Claude Code keeps off them by rule).
 3. Week 2, per `docs/PLAN.md` "MVP plan".
 
 ## Open questions
 - agy login method: decided in week 3 (likely the API key).
 - A new folder under `C:\Projects` needs its own env-mask line in `docker-compose.yml`; the live test fails until it has one.
+- Later, outside the pilot: a real model on/off flag on `Review` instead of reading the `--no-model` and Ollama notes as text (Vibe's pilot review, finding 3).
 
 ## Waiting for the user
-- OK to lock `test_nightly_locked_replaced.py`, push and open the follow-up PR.
-- Send the 4 Dec DECISIONS rows (pilot 1, relayed OKs, locked-test flow) to the planning chat.
+- Claude usage "after" pilot 1, to fill in `runs/2026-12-04T2010_pilot1-coverage/usage.md`.
+- Send the 4 Dec DECISIONS rows (pilot 1, relayed OKs, locked-test flow) to the planning chat; v2 point 13 comes with the next export.

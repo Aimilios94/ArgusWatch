@@ -518,11 +518,14 @@ def collect_summaries(review: Review) -> None:
         review.summaries.append((summary.parent.name, summary.read_text(encoding="utf-8").strip()))
 
 
+SKIP_REASON_RE = re.compile(r" \(part \d+ of \d+\), (.*)$", re.DOTALL)
+
+
 def why_tests_did_not_run(result: str | None) -> str:
     """'' if pytest ran on the branch (passed, or failed with exit 1); otherwise the short reason."""
     if result is None:
         return "no result"
-    if result.startswith(("passed", "FAILED (exit 1)")):
+    if result.startswith(("passed:", "FAILED (exit 1):")):
         return ""
     if result.startswith("FAILED (exit "):
         return "pytest exit " + result[len("FAILED (exit "):].split(")")[0]
@@ -544,7 +547,9 @@ def model_coverage(review: Review) -> tuple[bool, str]:
     counts = dict.fromkeys(("time budget used up", "Ollama not reachable", "model error", "other/unknown"), 0)
     ollama_down = any(n.startswith("Ollama not reachable") for n in review.notes)
     for entry in review.skipped:
-        reason = entry.rpartition("), ")[2] if "), " in entry else ""  # "<branch>: <path> (<label>), <reason>"
+        # "<branch>: <path> (part N of M), <reason>": the reason follows the fixed label; it may hold "), " itself.
+        m = SKIP_REASON_RE.search(entry)
+        reason = m.group(1) if m else ""
         if ollama_down:
             counts["Ollama not reachable"] += 1
         elif reason == "time budget used up":
@@ -553,8 +558,8 @@ def model_coverage(review: Review) -> tuple[bool, str]:
             counts["model error"] += 1
         else:
             counts["other/unknown"] += 1
-    if not any(counts.values()):
-        counts["other/unknown"] = review.parts_total - review.parts_done
+    if not any(counts.values()):  # no skipped entries to classify
+        counts["Ollama not reachable" if ollama_down else "other/unknown"] = review.parts_total - review.parts_done
     reasons = ", ".join(f"{n} {reason}" for reason, n in counts.items() if n)
     return False, f"{text}; {review.parts_total - review.parts_done} skipped: {reasons}"
 
