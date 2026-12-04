@@ -159,9 +159,15 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
     elif not reviewed:
         review.notes.append("None of the state file's commits exist any more (history rewritten?): "
                             "reviewed the day's commits instead of the whole history.")
-    for line in git("status", "--porcelain", "--untracked-files=all").splitlines():
-        # A staged rename reads "old -> new": keep both, so a move out of checks/locked/ is seen.
-        review.uncommitted.extend(line[3:].strip().split(" -> "))
+    # -z: unquoted paths (git quotes non-ASCII names otherwise), NUL-separated.
+    entries = iter(git("status", "--porcelain", "-z", "--untracked-files=all").split("\0"))
+    for entry in entries:
+        if len(entry) < 4:
+            continue
+        review.uncommitted.append(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            # A staged rename lists "XY new", then "old": keep both, so a move out of checks/locked/ is seen.
+            review.uncommitted.append(next(entries, ""))
 
 
 def branch_diff(branch: str, shas: list[str]) -> str:
@@ -230,15 +236,35 @@ def is_approved_move(status: str, paths: list[str]) -> bool:
     return status == "R100" and paths[0].startswith(PROPOSED_PREFIX) and is_locked_check(paths[-1])
 
 
+def raw_changes(sha: str) -> list[tuple[str, list[str], str, str]]:
+    """Each file a commit changes: status, paths (old and new for a rename or copy), old and new blob.
+    From `--raw -z`: unquoted paths (git quotes non-ASCII names otherwise) and full blob ids."""
+    tokens = iter(git("show", "--raw", "-z", "--no-abbrev", "--format=", sha).split("\0"))
+    out = []
+    for token in tokens:
+        meta = token.lstrip("\n")
+        if not meta.startswith(":"):
+            continue
+        parents = len(meta) - len(meta.lstrip(":"))  # a merge's combined format has one ":" per parent
+        fields = meta.lstrip(":").split()
+        status, blobs = fields[-1], fields[parents + 1:-1]
+        n_paths = 2 if parents == 1 and status[0] in "RC" else 1
+        out.append((status, [next(tokens, "") for _ in range(n_paths)], blobs[0], blobs[-1]))
+    return out
+
+
 def check_locked(review: Review) -> None:
     for sha in {s for shas in review.branches.values() for s in shas}:
-        lines = [line.split("\t") for line in git("show", "--name-status", "--format=", sha).splitlines() if line]
-        # `git mv -f` over a locked check: the locked file changes and the same proposed file goes.
-        proposed_gone = {p[len(PROPOSED_PREFIX):] for s, p, *_ in lines if s == "D" and p.startswith(PROPOSED_PREFIX)}
-        for status, *paths in lines:
+        changes = raw_changes(sha)
+        # `git mv -f` over a locked check: its new content is exactly the proposed version that left
+        # (deleted, or renamed away when git pairs it with another file in the same commit).
+        proposed_gone = {paths[0][len(PROPOSED_PREFIX):]: old for status, paths, old, _ in changes
+                         if status[0] in "DR" and paths[0].startswith(PROPOSED_PREFIX)}
+        for status, paths, _, new in changes:
             if is_approved_move(status, paths):
                 continue
-            if status == "M" and is_locked_check(paths[0]) and paths[0][len(LOCKED_PREFIX):] in proposed_gone:
+            rel = paths[0][len(LOCKED_PREFIX):]
+            if status == "M" and is_locked_check(paths[0]) and proposed_gone.get(rel) == new:
                 review.findings.append(Finding(
                     "low", "Locked check replaced", f"{sha[:7]} {status} `{paths[0]}`",
                     "Replaced by its new version from checks/proposed/ (`git mv -f`), the approved way to change "
