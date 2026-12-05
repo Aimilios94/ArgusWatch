@@ -21,10 +21,11 @@ Cap: 150 lines.
 | 13 | 2026-12-05 | Ruff I001 in 6 locked tests once `backend.app.mcp` existed | lint drift | Claude, lint gate | Import order fixed (locked) |
 | 14 | 2026-12-05 | Kelvin test's folder flagged as persistent litter | false positive (missed `tmp_path` fixture) | Claude | Finding rejected |
 | 15 | 2026-12-05 | Gaps in spec and tests written on sol (default effort) | test gaps | Codex astra high gap pass | Fix rounds on the tests before locking |
+| 16 | 2026-12-05 | `test_git.py` fixtures wrote CRLF on Windows: (a) the alternates path got a trailing CR, git couldn't find the folder; (b) `make_repo` files changed only under host `autocrlf`, which the git tools ignore by design | test fixture CRLF on Windows | Claude, Windows gate | `newline="\n"` in the 3 writes (locked) |
 
 ## Catch rate by reviewer (5 Dec)
 
 - Vibe: real 3 (#8, #9, #10), false 2 (#3, #14).
-- Claude gate and scans: real 7 (#1, #2, #4, #6, #7, #12, #13; #10 shared), false 0.
+- Claude gate and scans: real 8 (#1, #2, #4, #6, #7, #12, #13, #16; #10 shared), false 0.
 - Codex: real 2 (#11, #15).
 - Locked tests: real 1 (#5).
