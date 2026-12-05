@@ -57,6 +57,12 @@ def test_logout_ends_the_session_and_clears_the_cookie(client, phone):
     assert client.get("/auth/session").status_code == 401
 
 
+def test_a_forged_cookie_is_refused(client, phone):
+    _login(client, phone)
+    client.cookies.set(COOKIE_NAME, "forged-session-value")
+    assert client.get("/auth/session").status_code == 401
+
+
 def test_a_stolen_cookie_is_useless_after_logout(client, phone):
     _login(client, phone)
     stolen = client.cookies[COOKIE_NAME]

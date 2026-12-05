@@ -28,42 +28,37 @@ class Console:
         self.lines.append(" ".join(str(a) for a in args))
 
 
-def _last(store) -> tuple[str, str]:
-    event = store.events()[-1]
-    return event["kind"], event["result"]
-
-
-def test_enrol_prints_a_working_token_after_typed_confirmation(service, store, run):
+def test_enrol_prints_a_working_token_after_typed_confirmation(service, events, run):
     console = Console("ENROL")
     assert enrol_cmd.main(service, console.ask, console.say) == 0
     assert console.asked == 1
-    assert _last(store) == ("pc_token", "ok")
+    assert events()[-1] == ("pc_token", "ok")
     token = console.lines[-1].strip()
     run(service.registration_options(token))
 
 
 @pytest.mark.parametrize("answer", ["", "enrol", "yes", "ENROL ", "WIPE"])
-def test_enrol_refuses_without_the_exact_confirmation(service, store, answer):
+def test_enrol_refuses_without_the_exact_confirmation(service, events, answer):
     console = Console(answer)
     assert enrol_cmd.main(service, console.ask, console.say) == 1
-    assert _last(store) == ("pc_token", "refused")
-    assert ("pc_token", "ok") not in [(e["kind"], e["result"]) for e in store.events()]
+    assert events()[-1] == ("pc_token", "refused")
+    assert ("pc_token", "ok") not in events()
 
 
-def test_wipe_after_typed_confirmation(service, store, phone, enrolled, login):
+def test_wipe_after_typed_confirmation(service, phone, enrolled, login, events):
     console = Console("WIPE")
     assert wipe_cmd.main(service, console.ask, console.say) == 0
     assert console.asked == 1
-    assert ("wipe", "ok") in [(e["kind"], e["result"]) for e in store.events()]
+    assert ("wipe", "ok") in events()
     with pytest.raises(AuthError):
         login(phone)
 
 
 @pytest.mark.parametrize("answer", ["", "wipe", "yes", "WIPE ", "ENROL"])
-def test_wipe_refuses_without_the_exact_confirmation(service, store, phone, enrolled, login, run, answer):
+def test_wipe_refuses_without_the_exact_confirmation(service, phone, enrolled, login, events, run, answer):
     session = login(phone)
     console = Console(answer)
     assert wipe_cmd.main(service, console.ask, console.say) == 1
-    assert _last(store) == ("wipe", "refused")
+    assert events()[-1] == ("wipe", "refused")
     assert run(service.session_valid(session)) is True
     login(phone)

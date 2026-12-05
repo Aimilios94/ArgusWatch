@@ -3,6 +3,8 @@
 Plain pytest: in-memory store, software passkeys, a hand-moved clock. The contract is in conftest.py.
 `auth_event` kinds: pc_token, register, reenrol, login, logout, fresh, recovery_codes, wipe. `create_pc_token()` logs
 ("pc_token", "ok"); `registration_options(token)` logs only a refused or locked token, as kind "pc_token".
+A fresh check belongs to one session: `fresh_check(session, assertion)`, `require_fresh_auth(session, fresh)`,
+`new_recovery_codes(session, fresh)`.
 """
 
 import base64
@@ -21,6 +23,10 @@ def _b64(raw: bytes) -> str:
 
 def _stored(store) -> str:
     return json.dumps(store.snapshot(), default=str)
+
+
+def _fresh(service, run, authenticator, session) -> str:
+    return run(service.fresh_check(session, authenticator.get(run(service.fresh_options()))))
 
 
 # --- PC token and first enrolment ------------------------------------------------------------------------------
@@ -74,21 +80,36 @@ def test_registration_requires_user_verification(service, phone, run):
 
 
 @pytest.mark.parametrize(
-    "kwargs", [{"origin": "https://evil.test"}, {"rp_id": "evil.test"}], ids=["wrong-origin", "wrong-rp-id"]
+    "kwargs",
+    [{"origin": "https://evil.test"}, {"rp_id": "evil.test"}, {"cross_origin": True}],
+    ids=["wrong-origin", "wrong-rp-id", "cross-origin"],
 )
-def test_registration_refuses_wrong_origin_or_rp_id(service, phone, run, kwargs):
+def test_registration_refuses_a_bad_attestation(service, phone, run, kwargs):
     token = run(service.create_pc_token())
     options = run(service.registration_options(token))
     with pytest.raises(AuthError):
         run(service.register(token, phone.create(options, **kwargs)))
 
 
+def test_registration_challenge_works_once(service, phone, run):
+    token = run(service.create_pc_token())
+    options = run(service.registration_options(token))
+    with pytest.raises(AuthError):
+        run(service.register(token, phone.create(options, uv=False)))
+    with pytest.raises(AuthError):
+        run(service.register(token, phone.create(options)))
+    run(service.register(token, phone.create(run(service.registration_options(token)))))
+
+
 def test_secrets_are_stored_hashed(service, store, phone, enrolled, login, run):
     session = login(phone)
     token = run(service.create_pc_token())
+    fresh = _fresh(service, run, phone, session)
     stored = _stored(store)
-    for secret in [session, token, *enrolled]:
-        assert secret not in stored
+    for secret in [session, token, fresh, *enrolled]:
+        raw = secret.encode()
+        for form in (secret, _b64(raw), base64.b64encode(raw).decode(), raw.hex()):
+            assert form not in stored, f"{secret!r} is stored in a reversible form"
 
 
 # --- Login and sessions ----------------------------------------------------------------------------------------
@@ -101,8 +122,8 @@ def test_login_with_a_valid_assertion_gives_a_session(service, phone, enrolled, 
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{"origin": "https://evil.test"}, {"rp_id": "evil.test"}, {"uv": False}],
-    ids=["wrong-origin", "wrong-rp-id", "no-user-verification"],
+    [{"origin": "https://evil.test"}, {"rp_id": "evil.test"}, {"uv": False}, {"cross_origin": True}, {"tamper": True}],
+    ids=["wrong-origin", "wrong-rp-id", "no-user-verification", "cross-origin", "tampered"],
 )
 def test_login_refuses_a_bad_assertion(service, phone, enrolled, run, kwargs):
     options = run(service.login_options())
@@ -138,10 +159,21 @@ def test_registration_challenge_is_not_a_login_challenge(service, phone, enrolle
         run(service.login(phone.get(reg_options)))
 
 
-def test_sign_count_going_backwards_is_refused(service, phone, enrolled, login):
+def test_outstanding_challenges_are_capped(service, store, phone, enrolled, run):
+    first = run(service.login_options())
+    for _ in range(150):
+        last = run(service.login_options())
+    assert len(store.snapshot()["challenge"]) <= 100
+    with pytest.raises(AuthError):
+        run(service.login(phone.get(first)))
+    run(service.login(phone.get(last)))
+
+
+@pytest.mark.parametrize("second", [3, 5], ids=["lower", "equal"])
+def test_sign_count_must_go_up(service, phone, enrolled, login, second):
     login(phone, sign_count=5)
     with pytest.raises(AuthError):
-        login(phone, sign_count=3)
+        login(phone, sign_count=second)
 
 
 def test_session_lasts_thirty_days(service, phone, enrolled, login, clock, run):
@@ -169,25 +201,47 @@ def test_unknown_session_is_not_valid(service, enrolled, run):
 # --- Fresh check -----------------------------------------------------------------------------------------------
 
 
-def test_fresh_check_works_once(service, phone, enrolled, run):
-    fresh = run(service.fresh_check(phone.get(run(service.fresh_options()))))
-    run(service.require_fresh_auth(fresh))
+def test_fresh_check_works_once(service, phone, enrolled, login, run):
+    session = login(phone)
+    fresh = _fresh(service, run, phone, session)
+    run(service.require_fresh_auth(session, fresh))
     with pytest.raises(AuthError):
-        run(service.require_fresh_auth(fresh))
+        run(service.require_fresh_auth(session, fresh))
 
 
-def test_fresh_check_expires_after_two_minutes(service, phone, enrolled, clock, run):
-    fresh = run(service.fresh_check(phone.get(run(service.fresh_options()))))
+def test_fresh_check_expires_after_two_minutes(service, phone, enrolled, login, clock, run):
+    session = login(phone)
+    fresh = _fresh(service, run, phone, session)
     clock.advance(seconds=121)
     with pytest.raises(AuthError):
-        run(service.require_fresh_auth(fresh))
+        run(service.require_fresh_auth(session, fresh))
 
 
-def test_fresh_check_needs_the_enrolled_passkey(service, enrolled, new_authenticator, run):
+def test_fresh_check_needs_the_enrolled_passkey_and_a_session(service, phone, enrolled, login, new_authenticator, run):
+    session = login(phone)
     with pytest.raises(AuthError):
-        run(service.fresh_check(new_authenticator().get(run(service.fresh_options()))))
+        _fresh(service, run, new_authenticator(), session)
     with pytest.raises(AuthError):
-        run(service.require_fresh_auth("not-a-fresh-token"))
+        _fresh(service, run, phone, "not-a-session")
+    with pytest.raises(AuthError):
+        run(service.require_fresh_auth(session, "not-a-fresh-token"))
+
+
+def test_fresh_check_belongs_to_its_session_and_misuse_burns_it(service, phone, enrolled, login, run):
+    session, other = login(phone), login(phone)
+    fresh = _fresh(service, run, phone, session)
+    with pytest.raises(AuthError):
+        run(service.require_fresh_auth(other, fresh))
+    with pytest.raises(AuthError):  # shown by another session: treated as stolen, so it is gone
+        run(service.require_fresh_auth(session, fresh))
+
+
+def test_logout_voids_an_outstanding_fresh_check(service, phone, enrolled, login, run):
+    session = login(phone)
+    fresh = _fresh(service, run, phone, session)
+    run(service.logout(session))
+    with pytest.raises(AuthError):
+        run(service.require_fresh_auth(session, fresh))
 
 
 # --- Recovery codes and re-enrolment ---------------------------------------------------------------------------
@@ -203,9 +257,12 @@ def test_reenrolment_swaps_the_passkey_and_revokes_every_session(
     service, phone, enrolled, login, new_authenticator, run
 ):
     old_session = login(phone)
+    fresh = _fresh(service, run, phone, old_session)
     new_phone = new_authenticator()
     _reenrol(service, run, new_phone, enrolled[0])
     assert run(service.session_valid(old_session)) is False
+    with pytest.raises(AuthError):
+        run(service.require_fresh_auth(old_session, fresh))
     assert run(service.session_valid(login(new_phone))) is True
     with pytest.raises(AuthError):
         login(phone)
@@ -239,11 +296,13 @@ def test_reenrolment_refused_with_a_used_pc_token(service, enrolled, new_authent
         _reenrol(service, run, new_authenticator(), enrolled[1], token=token)
 
 
-def test_new_recovery_codes_need_a_fresh_check_and_void_the_old_set(service, phone, enrolled, new_authenticator, run):
+def test_new_recovery_codes_need_a_fresh_check_and_void_the_old_set(
+    service, phone, enrolled, login, new_authenticator, run
+):
+    session = login(phone)
     with pytest.raises(AuthError):
-        run(service.new_recovery_codes("not-a-fresh-token"))
-    fresh = run(service.fresh_check(phone.get(run(service.fresh_options()))))
-    codes = run(service.new_recovery_codes(fresh))
+        run(service.new_recovery_codes(session, "not-a-fresh-token"))
+    codes = run(service.new_recovery_codes(session, _fresh(service, run, phone, session)))
     assert len(codes) == 10 and not set(codes) & set(enrolled)
     with pytest.raises(AuthError):
         _reenrol(service, run, new_authenticator(), enrolled[0])
@@ -296,41 +355,40 @@ def test_five_wrong_pc_tokens_lock_the_pc_token(service, run):
 # --- Audit -----------------------------------------------------------------------------------------------------
 
 
-def test_every_attempt_lands_in_auth_event(service, store, phone, enrolled, new_authenticator, login, run):
-    before = len(store.events())
+def test_every_attempt_lands_in_auth_event(service, phone, enrolled, new_authenticator, login, events, run):
+    before = len(events())
     with pytest.raises(AuthError):
         login(new_authenticator())
     session = login(phone)
+    _fresh(service, run, phone, session)
     run(service.logout(session))
-    run(service.fresh_check(phone.get(run(service.fresh_options()))))
     with pytest.raises(AuthError):
         _reenrol(service, run, new_authenticator(), "not-a-recovery-code")
-    events = [(e["kind"], e["result"]) for e in store.events()[before:]]
-    assert events == [
+    assert events()[before:] == [
         ("login", "refused"),
         ("login", "ok"),
-        ("logout", "ok"),
         ("fresh", "ok"),
+        ("logout", "ok"),
         ("pc_token", "ok"),
         ("reenrol", "refused"),
     ]
 
 
-def test_a_lockout_is_logged_as_locked(store, phone, enrolled, new_authenticator, login):
+def test_a_lockout_is_logged_as_locked(phone, enrolled, new_authenticator, login, events):
     stranger = new_authenticator()
     for _ in range(5):
         with pytest.raises(AuthError):
             login(stranger)
     with pytest.raises(LockedOut):
         login(phone)
-    assert (store.events()[-1]["kind"], store.events()[-1]["result"]) == ("login", "locked")
+    assert events()[-1] == ("login", "locked")
 
 
 # --- Wipe ------------------------------------------------------------------------------------------------------
 
 
 def test_wipe_leaves_nothing_and_allows_a_first_enrolment(
-    service, store, phone, enrolled, login, new_authenticator, run
+    service, phone, enrolled, login, new_authenticator, events, run
 ):
     session = login(phone)
     run(service.wipe())
@@ -339,10 +397,10 @@ def test_wipe_leaves_nothing_and_allows_a_first_enrolment(
         login(phone)
     with pytest.raises(AuthError):
         _reenrol(service, run, new_authenticator(), enrolled[0])
-    assert (store.events()[-1]["kind"], store.events()[-1]["result"]) == ("reenrol", "refused")
+    assert events()[-1] == ("reenrol", "refused")
     new_phone = new_authenticator()
     token = run(service.create_pc_token())
     codes = run(service.register(token, new_phone.create(run(service.registration_options(token)))))
     assert len(codes) == 10
     assert run(service.session_valid(login(new_phone))) is True
-    assert ("wipe", "ok") in [(e["kind"], e["result"]) for e in store.events()]
+    assert ("wipe", "ok") in events()

@@ -3,7 +3,7 @@
 Runs inside the `api` container (added in PR (d)), against a throwaway database named in
 `ARGUS_TEST_DATABASE_URL` (asyncpg URL). The name must end in `_test`, so this never touches the real login.
 Contract: `backend.app.db.migrate.upgrade(url)` runs the Alembic migrations; `PgAuthStore(url)` is the Postgres store
-(its `events()` is async, unlike `MemoryAuthStore.events()`).
+(`events()` is async in both stores).
 """
 
 import asyncio
@@ -39,6 +39,10 @@ def test_login_flow_on_postgres(db_url, config, clock, new_authenticator):
         assert len(codes) == 10
         session = await service.login(phone.get(await service.login_options()))
         assert await service.session_valid(session) is True
+        fresh = await service.fresh_check(session, phone.get(await service.fresh_options()))
+        await service.require_fresh_auth(session, fresh)
+        with pytest.raises(AuthError):
+            await service.require_fresh_auth(session, fresh)
         clock.advance(days=30, minutes=1)
         assert await service.session_valid(session) is False
         new_phone = new_authenticator()
