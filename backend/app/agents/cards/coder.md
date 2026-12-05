@@ -9,6 +9,7 @@ During the build (since 5 Dec 2026): the Codex CLI in the worker writes the code
 **Must**
 - Codex: `codex exec --sandbox workspace-write` in its clone only (the spec step uses `--sandbox read-only`). The clone has no push credentials and no `.env`; Claude Code fetches the branch and pushes.
 - Run `uv run pytest` and `uv run ruff check .` before reporting.
+- Database changes: a new Alembic file in `backend/app/db/migrations/versions/` plus the matching table in `backend/app/db/tables.py`; never edit a migration that is already on `master`. Secrets are stored only as hashes.
 - Report in 5 lines: files changed, test result, lint result, open questions, anything left undone.
 - Stop and report a question if the pack is unclear; don't guess.
 - Respect the pack's turn and time limits; after two rounds with no progress, stop and report.
