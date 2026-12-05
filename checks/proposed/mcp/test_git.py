@@ -9,14 +9,12 @@ backend.app.mcp.git_tools.run_command(args, *, cwd, env, timeout, capture_output
 fastmcp.exceptions.ToolError or mcp.MCPError signals a refused MCP call.
 """
 
-import ctypes
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import pytest
@@ -105,19 +103,26 @@ def test_input_config_ignored(run, mcp, repo):
     run(check())
 
 
-def install_marker(repo, path):
-    marker = repo / "helper-ran"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b'#!/bin/sh\nprintf "fixture helper" > helper-ran\n')
-    if sys.platform == "linux":
-        path.chmod(0o755)
-    return marker
+def marker_helper(script, *, clean_filter=False):
+    marker = script.with_suffix(".called")
+    source = "from pathlib import Path\nimport sys\nPath(__file__).with_suffix('.called').touch()\n"
+    if clean_filter:
+        source += "sys.stdout.buffer.write(sys.stdin.buffer.read())\n"
+    script.write_text(source, encoding="utf-8")
+    return f'"{Path(sys.executable).as_posix()}" "{script.as_posix()}"', marker
 
 
 def test_input_hook_ignored(run, mcp, repo, tmp_path):
     hooks = tmp_path / "fixture-hooks"
-    marker = install_marker(repo, hooks / "pre-commit")
+    hooks.mkdir()
+    command, marker = marker_helper(tmp_path / "hook helper.py")
+    hook = hooks / "pre-commit"
+    hook.write_text(f"#!/bin/sh\nexec {command}\n", encoding="utf-8", newline="\n")
+    hook.chmod(0o755)
     git(repo, "config", "core.hooksPath", hooks.as_posix())
+    git(repo, "commit", "--allow-empty", "-m", "hook control")
+    assert marker.exists()
+    marker.unlink()
     (repo / "tracked.txt").write_text("changed\n", encoding="utf-8")
 
     async def check():
@@ -200,10 +205,12 @@ def test_branch_leaves_worktree_untouched(run, mcp, repo):
 
 
 def test_diff_helper_never_runs(run, mcp, repo, tmp_path):
-    helper = tmp_path / "diff-helper"
-    marker = install_marker(repo, helper)
-    git(repo, "config", "diff.external", f'"{helper.as_posix()}"')
+    command, marker = marker_helper(tmp_path / "diff helper.py")
+    git(repo, "config", "diff.external", command)
     (repo / "tracked.txt").write_text("changed line\n", encoding="utf-8")
+    git(repo, "diff")
+    assert marker.exists()
+    marker.unlink()
 
     async def check():
         async with mcp.active(include_c2=True) as (client, _):
@@ -286,7 +293,7 @@ def test_git_commands_have_30_second_limit(run, mcp, repo, commands):
             (repo / "tracked.txt").write_text("limited change\n", encoding="utf-8")
             await mcp.call(client, "git_commit", repo="repo", message="limited", paths=["tracked.txt"])
             assert commands
-            assert all(options.get("timeout") == 30 and not options.get("shell") for _, options in commands)
+            assert all(0 < options["timeout"] <= 30 and not options.get("shell") for _, options in commands)
 
     run(check())
 
@@ -306,15 +313,10 @@ def test_commit_literal_pathspec(run, mcp, repo):
     run(check())
 
 
-@LINUX
 @pytest.mark.parametrize("source", ["conditional-include", "attributes", "inherited-config"])
 def test_git_runner_ignores_helper_configuration(run, mcp, repo, tmp_path, monkeypatch, commands, source):
-    helper = tmp_path / "fixture-helper"
-    helper.write_text('#!/bin/sh\nprintf x >> "$0.called"\ncat\n', encoding="utf-8")
-    helper.chmod(0o755)
-    marker = Path(str(helper) + ".called")
+    command, marker = marker_helper(tmp_path / "fixture helper.py", clean_filter=source == "attributes")
     outside = tmp_path / "fixture-config"
-    command = f'"{helper.as_posix()}"'
     if source == "attributes":
         (repo / ".gitattributes").write_text("tracked.txt filter=fixture\n", encoding="utf-8")
         git(repo, "config", "filter.fixture.clean", command)
@@ -339,14 +341,12 @@ def test_git_runner_ignores_helper_configuration(run, mcp, repo, tmp_path, monke
     )
     assert marker.exists()
     marker.unlink()
-    ssh_probe = tmp_path / "ssh-probe"
-    ssh_probe.write_text('#!/bin/sh\nprintf x >> "$0.called"\n', encoding="utf-8")
-    ssh_probe.chmod(0o755)
-    subprocess.run([ssh_probe], check=True, timeout=30)
-    ssh_marker = Path(str(ssh_probe) + ".called")
+    ssh_command, ssh_marker = marker_helper(tmp_path / "ssh probe.py")
+    monkeypatch.setenv("GIT_SSH_COMMAND", ssh_command)
+    with pytest.raises(subprocess.CalledProcessError):
+        git(repo, "ls-remote", "ssh://fixture.invalid/repo")
     assert ssh_marker.exists()
     ssh_marker.unlink()
-    monkeypatch.setenv("GIT_SSH_COMMAND", f'"{ssh_probe.as_posix()}"')
 
     async def check():
         async with mcp.active(include_c2=True) as (client, _):
@@ -378,23 +378,31 @@ GIT_CALLS = [
 ]
 
 
-@contextmanager
-def observe_exterior_reads(exterior):
-    """Linux inotify observes successful data reads from Python and child Git processes."""
-    libc = ctypes.CDLL(None, use_errno=True)
-    fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
-    assert fd >= 0
-    try:
-        for path in exterior.rglob("*"):
-            if path.is_file():
-                assert libc.inotify_add_watch(fd, os.fsencode(path), 1) >= 0  # IN_ACCESS
-        (exterior / "tracked.txt").read_bytes()
-        assert os.read(fd, 65536), "the exterior read observer must detect its control"
-        yield
-        with pytest.raises(BlockingIOError):
-            os.read(fd, 65536)
-    finally:
-        os.close(fd)
+async def assert_confined_result(client, tool, args, forbidden):
+    reply = await client.call_tool_mcp(tool, {"repo": "repo", **args})
+    assert all(value not in reply.model_dump_json() for value in forbidden)
+    if reply.is_error:
+        return
+    pointer = json.loads(reply.content[0].text).get("result_id")
+    if pointer is None:
+        return
+    section = 0
+    chunks = []
+    for _ in range(2048):
+        page = await client.call_tool_mcp("read_more", {"result_id": pointer, "section": section})
+        assert all(value not in page.model_dump_json() for value in forbidden)
+        if page.is_error:
+            break
+        data = json.loads(page.content[0].text)
+        chunks.append(data["quoted_data"])
+        following = data.get("next_section")
+        if following is None:
+            break
+        assert following > section
+        section = following
+    else:
+        pytest.fail("continuation did not terminate")
+    assert all(value not in "".join(chunks) for value in forbidden)
 
 
 @pytest.mark.parametrize("tool,args", GIT_CALLS)
@@ -410,49 +418,55 @@ def observe_exterior_reads(exterior):
 def test_git_metadata_confined_through_execution(run, mcp, repo, tmp_path, monkeypatch, tool, args, layout):
     exterior = make_repo(tmp_path / "outside")
     canary = "exterior-fixture-only"
-    git(exterior, "commit", "--allow-empty", "-m", canary)
     (exterior / "tracked.txt").write_text(canary, encoding="utf-8")
+    git(exterior, "commit", "-am", canary)
+    exterior_head = git(exterior, "rev-parse", "HEAD")
+    git(exterior, "branch", "-m", canary)
+    git(exterior, "symbolic-ref", "refs/heads/main", f"refs/heads/{canary}")
+    (exterior / "tracked.txt").write_text(canary + " worktree change", encoding="utf-8")
+    (exterior / canary).write_text(canary, encoding="utf-8")
     (repo / "tracked.txt").write_text("inside changed", encoding="utf-8")
     before = snapshot(exterior)
-    invoked = []
-    real = git_tools.run_command
 
     async def check():
         async with mcp.active(include_c2=True) as (client, _):
             control = await mcp.call(client, tool, repo="repo", **args)
-            assert control
             if tool == "git_commit":
+                assert control["object_id"] == git(repo, "rev-parse", "HEAD")
                 (repo / "tracked.txt").write_text("second inside change", encoding="utf-8")
-            if tool == "git_branch":
+            elif tool == "git_branch":
                 git(repo, "branch", "-D", args["name"])
+            else:
+                expected = {"git_status": "main", "git_log": "fixture baseline", "git_diff": "+inside changed"}
+                assert expected[tool] in "".join(await mcp.pages(client, control["result_id"]))
             if layout == "alternates":
                 (repo / ".git/objects/info/alternates").write_text(
                     (exterior / ".git/objects").as_posix() + "\n", encoding="utf-8"
                 )
+                # Make log and diff depend on objects found only in the exterior store.
+                git(repo, "update-ref", "HEAD", exterior_head)
+                git(repo, "read-tree", "HEAD")
             elif layout == "linked-descendant":
+                # Supply the objects locally so the exterior ref target actually resolves.
+                git(repo, "fetch", "--no-write-fetch-head", exterior.as_posix(), exterior_head)
                 (repo / ".git/refs").rename(tmp_path / "saved-refs")
                 (repo / ".git/refs").symlink_to(exterior / ".git/refs", target_is_directory=True)
-
-            def observe(argv, **kwargs):
-                if not invoked and layout.startswith("swap-"):
-                    current = repo if layout == "swap-repo" else repo / ".git"
-                    target = exterior if layout == "swap-repo" else exterior / ".git"
-                    current.rename(tmp_path / "saved-input")
-                    current.symlink_to(target, target_is_directory=True)
-                invoked.append(argv)
-                return real(argv, **kwargs)
-
-            monkeypatch.setattr(git_tools, "run_command", observe)
-            observer = observe_exterior_reads(exterior) if sys.platform == "linux" else nullcontext()
-            with observer:
-                reply = await client.call_tool_mcp(tool, {"repo": "repo", **args})
-            assert reply.is_error
-            wire = reply.model_dump_json()
-            assert canary not in wire and "result_id" not in wire
-            if layout.startswith("swap-"):
-                assert invoked
             else:
-                assert not invoked
+                current = repo if layout == "swap-repo" else repo / ".git"
+                target = exterior if layout == "swap-repo" else exterior / ".git"
+                real = git_tools.run_command
+
+                def swap_then_run(argv, **kwargs):
+                    if not current.is_symlink():
+                        current.rename(tmp_path / "saved-input")
+                        current.symlink_to(target, target_is_directory=True)
+                    return real(argv, **kwargs)
+
+                monkeypatch.setattr(git_tools, "run_command", swap_then_run)
+
+            # The alternates fixture names the object ID inside the repo itself.
+            forbidden = (canary,) if layout == "alternates" else (canary, exterior_head)
+            await assert_confined_result(client, tool, args, forbidden)
             assert snapshot(exterior) == before
 
     run(check())

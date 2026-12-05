@@ -167,13 +167,13 @@ def network():
 
 
 @asynccontextmanager
-async def fetch_client(mcp, network, *, ssl_context=None, default_transport=False):
+async def fetch_client(mcp, network, *, ssl_context=None):
     row = await mcp.new_run("researcher")
     async with (
         mcp.server(
             include_c2=True,
             fetch_resolver=network.resolve,
-            **({} if default_transport else {"fetch_network_backend": network}),
+            fetch_network_backend=network,
             fetch_clock=lambda: network.now,
             fetch_ssl_context=ssl_context,
         ) as app,
@@ -248,6 +248,26 @@ def test_chunked_cap(run, mcp, network):
             assert stream.closed
             assert any(tail in chunk for chunk in stream.pending)
             await assert_body(mcp, client, "http://first.test/short", "café decoded in full")
+
+    run(check())
+
+
+def test_content_length_cap_before_body_read(run, mcp, network):
+    line = b"allowed\n"
+    body = line * (LIMIT // len(line))
+    assert len(body) == LIMIT
+    oversized = body + b"x"
+    network.routes["first.test", "/start"] = response(oversized)
+    network.routes["first.test", "/exact"] = response(body)
+
+    async def check():
+        async with fetch_client(mcp, network) as client:
+            await denied(client, START)
+            (stream,) = network.streams
+            assert stream.closed and list(stream.pending) == [oversized]
+            reply = await mcp.call(client, "fetch_url", url="http://first.test/exact")
+            assert reply["page_id"] and reply["quoted_data"]["lines"][0] == "allowed"
+            assert not network.streams[-1].pending
 
     run(check())
 
@@ -586,21 +606,14 @@ def test_default_tls_with_proxy_environment(run, mcp, network, tls_contexts, mon
         monkeypatch.setenv(name, "http://proxy.test:8080")
     for name in ("NO_PROXY", "no_proxy"):
         monkeypatch.setenv(name, "")
-    real_init = httpcore.AsyncConnectionPool.__init__
-
-    def use_fixture_network(pool, *args, **kwargs):
-        real_init(pool, *args, **kwargs)
-        pool._network_backend = network
-
-    monkeypatch.setattr(httpcore.AsyncConnectionPool, "__init__", use_fixture_network)
 
     async def check():
-        async with fetch_client(mcp, network, default_transport=True) as client:
+        async with fetch_client(mcp, network) as client:
             await denied(client, "https://first.test/allowed")
             assert network.certificate_errors and network.sni == ["first.test"]
             assert network.lookups == ["first.test"]
             assert network.connections == [(PUBLIC, 443)] and network.requests == []
-        async with fetch_client(mcp, network, ssl_context=trusted, default_transport=True) as client:
+        async with fetch_client(mcp, network, ssl_context=trusted) as client:
             await assert_body(mcp, client, "https://first.test/allowed", "allowed body")
             assert network.connections == [(PUBLIC, 443)] * 2
 
