@@ -103,11 +103,13 @@ def test_input_config_ignored(run, mcp, repo):
     run(check())
 
 
-def marker_helper(script, *, clean_filter=False):
+def marker_helper(script, *, clean_filter=False, fail=False):
     marker = script.with_suffix(".called")
     source = "from pathlib import Path\nimport sys\nPath(__file__).with_suffix('.called').touch()\n"
     if clean_filter:
         source += "sys.stdout.buffer.write(sys.stdin.buffer.read())\n"
+    if fail:  # a probe that exits 0 could let git report success for the wrong reason
+        source += "sys.exit(1)\n"
     script.write_text(source, encoding="utf-8")
     return f'"{Path(sys.executable).as_posix()}" "{script.as_posix()}"', marker
 
@@ -341,7 +343,7 @@ def test_git_runner_ignores_helper_configuration(run, mcp, repo, tmp_path, monke
     )
     assert marker.exists()
     marker.unlink()
-    ssh_command, ssh_marker = marker_helper(tmp_path / "ssh probe.py")
+    ssh_command, ssh_marker = marker_helper(tmp_path / "ssh probe.py", fail=True)
     monkeypatch.setenv("GIT_SSH_COMMAND", ssh_command)
     with pytest.raises(subprocess.CalledProcessError):
         git(repo, "ls-remote", "ssh://fixture.invalid/repo")
@@ -467,6 +469,8 @@ def test_git_metadata_confined_through_execution(run, mcp, repo, tmp_path, monke
             # The alternates fixture names the object ID inside the repo itself.
             forbidden = (canary,) if layout == "alternates" else (canary, exterior_head)
             await assert_confined_result(client, tool, args, forbidden)
+            if layout.startswith("swap-"):
+                assert current.is_symlink(), "the swap never ran, so the attack was not exercised"
             assert snapshot(exterior) == before
 
     run(check())
