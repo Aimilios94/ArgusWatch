@@ -21,3 +21,5 @@ Status: `active` (not measured yet), `better`, `no gain`, `worse`, `reverted`. `
 ## HARNESS CHANGES log
 
 One line per change: name: before → after; how it helps; how it's measured.
+
+- 2026-12-05 Limit-stop STATUS: limit, reset, next step → plus session ID and "idle since <UTC>"; Dot can verify and resume the same session; Dot's resumes done/missed/failed in `dot.md`.
