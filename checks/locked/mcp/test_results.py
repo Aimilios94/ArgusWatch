@@ -148,7 +148,7 @@ def test_read_more_is_capped(run, mcp, single_line):
     original = "".join(f'outside line {index:04d} café "quoted"\n' for index in range(500))
     if single_line:
         original = original.replace("\n", "")
-    (mcp.root / "long.txt").write_text(original, encoding="utf-8")
+    (mcp.root / "long.txt").write_bytes(original.encode("utf-8"))
 
     async def check():
         async with mcp.active() as (client, _):
