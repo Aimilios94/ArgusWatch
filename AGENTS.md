@@ -6,6 +6,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 ## Stack
 - Python 3.12, pinned with uv. The PC's default `python` is 3.14, so always run through `uv run`.
 - FastAPI, PostgreSQL + pgvector, Redis + arq, Docker Compose (from week 1).
+- Database code (week 2): SQLAlchemy 2 Core (async) + asyncpg; Alembic migrations in `backend/app/db/migrations/` (a new table = a new migration file; a merged migration never changes).
 - Docker: `docker-compose.yml` (project `arguswatch`): postgres (pgvector, pg17), redis 8, cli-auth-init, worker. Worker image in `docker/worker/`; rebuild it only on purpose (`docker compose build worker`), since agy is unpinned.
 - Tests: pytest. Lint and format: ruff.
 - Frontend (week 4): React + Vite PWA; its tools are decided then.
