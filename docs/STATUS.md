@@ -24,6 +24,10 @@ Updated 2026-12-05.
 - Known guard-hook gaps, left as is: UNC admin share or `subst` drive paths; worktree commands accept only `C:/Worktrees/…`; `ARGUS_WORKTREES` if set in Claude Code's own environment; the hook can't enforce mkdir-just-before-git-mv.
 - Later fix: the guard hook reads the word "Vibe" in a commit message as a `vibe` command (workaround: `git commit -F <file>`); fix with the Task 0 hook patch.
 - Later fix: `ruff format --check` flags 4 old unformatted files: `scripts/nightly_review.py` (Claude can fix), `checks/locked/nightly/test_nightly_review.py` (via `checks/proposed/` + `git mv -f` after OK), `.claude/hooks/guard_paths.py` and `.claude/helpers/github_mcp_headers.py` (fenced: patch + the user's Copy-Item).
+- Later fix: the guard hook also reads "Vibe" inside a heredoc or a `grep` pattern as a `vibe` command (same Task 0 hook patch).
+- Later fix (user, 5 Dec): nightly model findings capped at medium; high only from the fixed checks (the 4 Dec report had 10 model "high" findings, none real).
+- Later fix (user, 5 Dec): a Windows "open this .py file with?" dialog popped up during the 5 Dec session. The session's own commands all ran Python through `uv run`; still to check: the hook's `python` call, the Vibe runs, the hidden nightly launcher. Rule to add: always `uv run python`, never a `.py` path as the command.
+- Task 0a (user, 5 Dec): the user accepts OpenAI consumer terms for private ArgusWatch code (training off on the ChatGPT account, no Codex Cloud environments, ~30-day retention, legal holds possible). The Task 0 PR writes the provider terms row, updates safety rule 15 and adds a DECISIONS row.
 
 ## Waiting for the user
 - Check tonight's `runs/nightly/last_run.log` for the first hidden run.
