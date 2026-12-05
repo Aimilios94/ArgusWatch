@@ -15,8 +15,8 @@ dropping (the user's yes, HARNESS CHANGES); a paused Dot check must name a watch
 that alarm fires the check goes back to Dot.
 
 Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76"; Codex % "5h 1→56, W 0→25"; Fix rounds "c1 2, c2 1" or a
-number; My minutes a number; Starting overhead a number ("12,000" ok). "n/a" means not applicable (e.g. no Codex in
-the run). Any other cell, empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
+number; My minutes a number (0 if none); Starting overhead a number ("12,000" ok). "n/a" is allowed only in Codex %
+and Fix rounds (a run without Codex). Any other cell, n/a elsewhere and empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
 logged in alarms.md as "skipped-cell"), so a format slip can't silently hide an alarm.
 """
 
@@ -77,6 +77,7 @@ def fix_rounds(cell: str) -> list[tuple[str, int]]:
 
 _FIX_PARTS = re.compile(r"[\w-]+\s+\d+(?:\s*,\s*[\w-]+\s+\d+)*")
 NOT_APPLICABLE = "n/a"
+NOT_APPLICABLE_COLUMNS = ("Codex %", "Fix rounds")  # runs without Codex; elsewhere n/a is SKIPPED (0 minutes = "0")
 
 
 def _valid(column: str, cell: str) -> bool:
@@ -102,7 +103,8 @@ def skipped_cells(root: Path) -> list[tuple[str, str]]:
             name = f"{row.get('Date', '?')} {row.get(name_column, '?')}"
             for column in columns:
                 cell = _column(row, column).strip()
-                if cell.lower() != NOT_APPLICABLE and not _valid(column, cell):
+                allowed = column in NOT_APPLICABLE_COLUMNS and cell.lower() == NOT_APPLICABLE
+                if not allowed and not _valid(column, cell):
                     found.append((f"{name}/{column}", cell))
     return found
 

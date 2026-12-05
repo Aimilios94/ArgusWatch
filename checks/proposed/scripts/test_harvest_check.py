@@ -7,7 +7,8 @@ runs in a row), promotion (a process.md row marked worse, not reverted). Each (a
 print as "ALARM <id>: ..." and are appended to alarms.md. An alarm fired at least twice with over half its fires
 logged as false in dot.md prints "REVIEW <id>: ..." once. A paused check in dot.md whose watch alarm doesn't exist
 prints "ERROR ..."; one whose watch alarm fires now prints "BACK TO DOT: ...". A cell the alarms read that isn't in
-the agreed format (empty or half-parsable included; "n/a" is allowed) is skipped, never guessed, and reported once per
+the agreed format (empty or half-parsable included; "n/a" is allowed only in Codex % and Fix rounds, a run without
+Codex; n/a in Claude %, My minutes or starting tokens counts as skipped) is skipped, never guessed, and reported once per
 cell in one "SKIPPED <count> ..." line naming "<run>/<column>", logged in alarms.md as "skipped-cell".
 """
 
@@ -174,9 +175,18 @@ def test_a_half_parsable_cell_is_skipped(tmp_path):
     assert alarms(lines) == [] and "r1/Fix rounds" in skipped(lines)[0]
 
 
-def test_not_applicable_is_not_skipped(tmp_path):
-    root = project(tmp_path, rows=run_row("r1", codex="n/a", fixes="n/a"))
+def test_not_applicable_only_for_runs_without_codex(tmp_path):
+    root = project(tmp_path, rows=run_row("r1", codex="n/a", fixes="n/a", minutes="0"))
     assert hc.check(root, "2026-12-06") == []
+
+
+def test_not_applicable_elsewhere_is_skipped(tmp_path):
+    rows = run_row("r1", claude="n/a", minutes="n/a")
+    root = project(tmp_path, rows=rows, sessions="| 2026-12-05 | s1 | n/a | context |\n")
+    (line,) = skipped(hc.check(root, "2026-12-06"))
+    assert line.startswith("SKIPPED 3 ")
+    for subject in ("r1/Claude %", "r1/My minutes", "s1/Starting overhead"):
+        assert subject in line
 
 
 def test_session_tokens_cell_is_checked(tmp_path):
