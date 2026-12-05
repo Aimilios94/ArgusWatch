@@ -7,12 +7,13 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from secrets import token_urlsafe
 
+from fastmcp.exceptions import ToolError
 from fastmcp.tools.base import ToolResult
 
 from backend.app.hooks.result_limit import RESULT_LIMIT, check_result, unavailable, wire_json
 
 from .auth import RunClaims
-from .limits import MAX_CONTINUATIONS_PER_RUN
+from .limits import MAX_CONTINUATION_BYTES, MAX_CONTINUATIONS_PER_RUN, MAX_RUN_CONTINUATION_BYTES
 
 calling_run: ContextVar[RunClaims] = ContextVar("mcp_calling_run")
 
@@ -26,46 +27,55 @@ class Continuation:
     text: str
     role: str
     expires_at: int
+    size_bytes: int
+
+
+class ResultTooLarge(ToolError):
+    def reply(self) -> ToolResult:
+        return ToolResult(content="Result too large.", is_error=True)
 
 
 class Results:
     def __init__(self, clock: Callable[[], int]):
         self.clock = clock
         self.runs: dict[str, OrderedDict[str, Continuation]] = {}
-        self.next_expiry: int | None = None
 
     def _expire(self):
         now = self.clock()
-        if self.next_expiry is None or now < self.next_expiry:
-            return
-        self.next_expiry = None
         for run_id, entries in list(self.runs.items()):
             for key, entry in list(entries.items()):
                 if entry.expires_at <= now:
                     del entries[key]
-                else:
-                    self._track_expiry(entry.expires_at)
             if not entries:
                 del self.runs[run_id]
-
-    def _track_expiry(self, expiry: int):
-        if self.next_expiry is None or expiry < self.next_expiry:
-            self.next_expiry = expiry
 
     def save(self, text: str) -> str:
         self._expire()
         run = calling_run.get()
+        # Each character needs at least one UTF-8 byte. Avoid encoding huge results.
+        if len(text) > MAX_CONTINUATION_BYTES:
+            raise ResultTooLarge
+        size_bytes = len(text.encode("utf-8"))
+        if size_bytes > MAX_CONTINUATION_BYTES:
+            raise ResultTooLarge
         entries = self.runs.setdefault(run.run_id, OrderedDict())
         key = token_urlsafe(24)
-        entries[key] = Continuation(text, run.role, run.expires_at)
-        self._track_expiry(run.expires_at)
-        if len(entries) > MAX_CONTINUATIONS_PER_RUN:
-            entries.popitem(last=False)
+        entries[key] = Continuation(text, run.role, run.expires_at, size_bytes)
+        total_bytes = sum(entry.size_bytes for entry in entries.values())
+        while len(entries) > MAX_CONTINUATIONS_PER_RUN or total_bytes > MAX_RUN_CONTINUATION_BYTES:
+            _, oldest = entries.popitem(last=False)
+            total_bytes -= oldest.size_bytes
         return key
 
     def checked(self, result: ToolResult) -> ToolResult:
+        def save_overflow(overflow: ToolResult) -> str:
+            return self.save(wire_json(overflow))
+
         try:
-            return check_result(result, save_overflow=lambda overflow: self.save(wire_json(overflow)))
+            try:
+                return check_result(result, save_overflow=save_overflow)
+            except ResultTooLarge as exc:
+                return check_result(exc.reply(), save_overflow=save_overflow)
         except Exception:  # noqa: BLE001 - a failed checker must block the result
             return unavailable()
 

@@ -21,3 +21,9 @@ The stateless HTTP endpoint is `/mcp`. The bearer binds each request to an activ
 ## read_more
 
 Pass the returned ID to `read_more(result_id=…)`. Each response carries `quoted_data`. If it includes `next_section`, pass that value as `section` on the next call. The serialized MCP result fits within 4,000 characters, including JSON escaping. A pointer belongs to the issuing run and role, expires with its bearer, and can be evicted when the run exceeds 100 stored results.
+
+- Each continuation can store up to 1 MiB of UTF-8 text.
+- Each run can store up to 8 MiB across its continuations. The oldest entries are evicted first.
+- A continuation over 1 MiB returns the tool error `Result too large.` and no `result_id`.
+- The 4,000-character limit counts the MCP tool result (`CallToolResult`); the JSON-RPC wrapper around it adds a fixed ~40 characters.
+- `read_file` returns the file's raw text: line endings (CRLF or LF) stay as they are on disk.

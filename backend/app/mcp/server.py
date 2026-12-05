@@ -18,7 +18,7 @@ from backend.app.runs.store import RunAccessStore
 
 from .auth import ROLES, RunVerifier
 from .file_tools import FileTools
-from .results import Results, calling_run
+from .results import Results, ResultTooLarge, calling_run
 
 _CHECKOUT = Path(__file__).resolve().parents[3]
 _TOOLS = frozenset(
@@ -89,6 +89,8 @@ class RoleMiddleware(Middleware):
         try:
             try:
                 result = await call_next(context)
+            except ResultTooLarge as exc:
+                result = exc.reply()
             except Exception:  # noqa: BLE001 - tool failures must not reveal arguments
                 # Validation errors can include the caller's entire argument or a path.
                 result = ToolResult(content="Tool call refused.", is_error=True)
