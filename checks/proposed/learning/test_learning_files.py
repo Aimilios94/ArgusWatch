@@ -1,12 +1,13 @@
 """Contract: the learning harvest files (PLAN v2 points 23-27).
 
-docs/learning/{findings,skill-candidates,role-notes,routing,process,approvals,seeds,mcp}.md and docs/USAGE.md exist
+docs/learning/{findings,skill-candidates,role-notes,routing,process,approvals,seeds,mcp,dot}.md and docs/USAGE.md exist
 and stay at most 150 lines; docs/learning/expertise/{codex,reviewer}.md stay at most 40 lines and 3,000 characters.
 USAGE.md has one table with the agreed columns (including "My minutes"); process.md has a "HARNESS CHANGES log"
 section; approvals.md logs recommendation, decision and outcome; findings.md records who caught each bug.
 seeds.md has one row per seeded plan component (component, plan, seeded by, collected in, since, data) with at least
 the ten starting components; mcp.md has the per-session columns (calls and errors per tool, fence refusals, cut
-results and read_more use, unused tools).
+results and read_more use, unused tools); dot.md has the self-report columns and both revert rules (shrink Dot's
+review checklist; back to manual resumes).
 """
 
 from pathlib import Path
@@ -24,6 +25,7 @@ HARVEST = [
     "approvals.md",
     "seeds.md",
     "mcp.md",
+    "dot.md",
 ]
 SEEDED = [
     "Evals",
@@ -36,6 +38,7 @@ SEEDED = [
     "Auto-approve",
     "Role cards",
     "Compliance",
+    "Dot",
 ]
 EXPERTISE = ["codex.md", "reviewer.md"]
 USAGE_COLUMNS = [
@@ -103,6 +106,15 @@ def test_seed_map_rows():
     for component in SEEDED:
         assert any(line.split("|")[1].strip().startswith(component) for line in rows), component
     assert all(len(line.split("|")) == 8 for line in rows), "every row needs all six cells"
+
+
+def test_dot_self_reports():
+    path = LEARNING / "dot.md"
+    row = header(path, "Review date")
+    for column in ("Suggestions made / accepted", "Resumes done / missed / failed", "Relays", "Mistakes"):
+        assert column in row, column
+    text = path.read_text(encoding="utf-8")
+    assert "shrink Dot's review checklist" in text and "manual resumes" in text
 
 
 def test_mcp_summary_columns():

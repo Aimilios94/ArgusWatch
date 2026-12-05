@@ -15,4 +15,5 @@ Written by the builder; cap: 150 lines.
 | Orchestrator comparison | Phase 3, item 31 | runs per orchestrator: fix rounds per model, usage, result | `docs/USAGE.md` | 5 Dec 2026 | no rows yet |
 | Auto-approve | not in PLAN yet (low-risk relays after the MVP, v2 point 1) | recommendation, decision, outcome per question | `docs/learning/approvals.md` | 5 Dec 2026 | yes |
 | Role cards | MVP (agent team) | per-role behaviour and limits | `docs/learning/role-notes.md` | 5 Dec 2026 | yes |
+| Dot (remote hands, later the app's restricted API) | Build workflow v2, points 1, 14 | Dot's self-reports: suggestions accepted, resumes, relays, mistakes | `docs/learning/dot.md` | first 5-day review | no data yet |
 | Compliance and watchers | Phase 4, items 35, 39 | rule breaks and bug types; nightly findings | `docs/learning/findings.md`, `runs/nightly/` reports | nightly 3 Dec 2026; findings 5 Dec 2026 | yes |
