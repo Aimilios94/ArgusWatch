@@ -1,0 +1,15 @@
+# Skill candidates
+
+Procedures repeated often enough to become a skill or script.
+Written by Claude Code; `/end-session` bumps counts (at most 3 lines per session).
+At a count of 3 the status is "draft due"; a draft needs the user's approval. Cap: 150 lines.
+
+| Procedure | Count | Status |
+|-----------|-------|--------|
+| Vibe review run (worktree, prompt file, output dir, cleanup) | 8 | draft due |
+| Codex run in the codex container (flags, report, usage) | 6 | draft due |
+| Clone sync both ways (fetch + merge --ff-only) | 6 | draft due |
+| Proposed to lock (script copy, diff, Vibe, git mv -f, commit) | 4 | draft due |
+| Container + Windows gate | 5 | replaced by `scripts/gate` (item 4) |
+| STATUS resume-point commit | 8 | draft due |
+| Host-safety scan | 1 | watching |

@@ -1,0 +1,20 @@
+# Process
+
+Changes to how we build, and whether they worked.
+Written by Claude Code; `/end-session` adds at most 3 lines per session.
+Cap: 150 lines.
+
+## Promotions
+
+| Date | Name | Before → after | Expected effect | Measure (after 3–5 runs) | Status |
+|------|------|----------------|-----------------|--------------------------|--------|
+| 2026-12-05 | Test container for Codex feedback | Codex had no test feedback → throwaway container | Codex sees real failures, 2 fix rounds at most | Fix rounds per part | active |
+| 2026-12-05 | Windows after Vibe | Windows any time → only after Vibe's diff review | Unreviewed code never runs on the host | Count of pre-Vibe host runs (target 0) | active |
+| 2026-12-05 | Fix rounds on astra medium | high → medium | Less Codex usage, same pass rate | Codex % per fix round | active |
+| 2026-12-05 | Commit after every step + limit stops | End-of-task commits → every step; STATUS names limit + reset | No lost work at a limit | Lost work / clean resumes | active |
+| 2026-12-05 | Gate on Windows and Linux with skip parity | One system → both | No test runs nowhere | Tests skipped on both systems (target 0) | active |
+| 2026-12-05 | Claude model per step | Opus for everything → Opus plans, Sonnet routine, Haiku probes | Less Claude usage | Claude % per run | active |
+
+## HARNESS CHANGES log
+
+One line per change: name: before → after; how it helps; how it's measured.

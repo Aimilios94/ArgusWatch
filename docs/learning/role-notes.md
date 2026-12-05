@@ -1,0 +1,25 @@
+# Role notes
+
+What each role is good and bad at, learned from real runs.
+Written by Claude Code; `/end-session` adds at most 3 lines per session.
+Cap: 150 lines.
+
+## Codex (coder)
+- No sockets in the sandbox.
+- astra high used about half the 5-hour window on c1 and hit the limit 5 min into c2.
+- Reports list skipped items honestly.
+- Does not touch tests.
+
+## Vibe (reviewer)
+- $0 per review.
+- Strong on resource limits and contract mismatches.
+- 2 false positives on 5 Dec (library API, test fixture): give fixture context.
+- Works best with the diff inline and "do not read files".
+
+## Claude (planner, gate)
+- The guard hook blocks shell text naming fenced paths: run scripts by name and commit with `-F`.
+- A Sonnet gate subagent costs about 50k tokens.
+
+## Dot
+- Checks STATUS every 30 min during a build.
+- Resumes 5 min after a limit reset.

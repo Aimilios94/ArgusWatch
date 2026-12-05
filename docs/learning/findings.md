@@ -1,0 +1,30 @@
+# Findings log
+
+Real bugs and false positives found while building ArgusWatch, one row each.
+Written by Claude Code (`/end-session` adds at most 3 rows per session).
+Cap: 150 lines.
+
+| # | Date | Bug | Type | Caught by | Fix |
+|---|------|-----|------|-----------|-----|
+| 1 | 2026-12-05 | Locked-folder `mkdir` allow rule can't override a deny rule | config/permissions | Claude (Haiku probe) | Narrowed deny patterns `checks/locked/*/*` + `**/*.*` |
+| 2 | 2026-12-05 | Forged-cookie test broke after fastmcp pulled in httpx2 (Starlette TestClient prefers it) | dependency side effect | Claude, check gate | Test sends raw cookie headers (locked) |
+| 3 | 2026-12-05 | Spec review: "fastmcp has no `meta=` / `send_discover`" was wrong | false positive (library API) | Claude, checked installed signatures | Finding rejected |
+| 4 | 2026-12-05 | Codex `workspace-write` sandbox refuses every socket, async tests stall | environment | Claude probe | Throwaway test container `scripts/linux_tests.sh` |
+| 5 | 2026-12-05 | Coder card over the locked 2,000-char limit after a rules edit | size limit | Locked test `test_repo_context` | Card trimmed to 1,965 |
+| 6 | 2026-12-05 | Two Windows runs imported unreviewed Codex code on the host | process/safety | Claude (self-report) | Windows only after Vibe; host-safety check clean |
+| 7 | 2026-12-05 | fastmcp reads `.env` from the working folder by default (`FASTMCP_ENV_FILE`) | secret exposure via library default | Claude host-safety scan | Already guarded: `FASTMCP_ENV_FILE=os.devnull` |
+| 8 | 2026-12-05 | No byte cap on stored `read_more` continuations (~20 GiB per run) | resource exhaustion | Vibe diff review (medium) | 1 MiB per result, 8 MiB per run, "Result too large." |
+| 9 | 2026-12-05 | Result limit counted before the JSON-RPC wrapper | spec mismatch | Vibe (medium) | Accepted low: locked contract counts the CallToolResult; documented |
+| 10 | 2026-12-05 | CRLF to LF conversion changed files on read then write; a locked test relied on Windows newline translation | platform behaviour / fixture | Vibe (low) + Claude | Raw text kept; fixture uses `write_bytes` |
+| 11 | 2026-12-05 | Proposed ended-run request guard would break locked `test_ended_run` | fix conflicts with contract | Codex (fix round 2) | Left as is |
+| 12 | 2026-12-05 | Kelvin-sign spelling test skipped on both Windows and Linux, never ran | test never runs (skip parity) | Claude, Windows gate | Test makes the folder real; mutation check proves it |
+| 13 | 2026-12-05 | Ruff I001 in 6 locked tests once `backend.app.mcp` existed | lint drift | Claude, lint gate | Import order fixed (locked) |
+| 14 | 2026-12-05 | Kelvin test's folder flagged as persistent litter | false positive (missed `tmp_path` fixture) | Claude | Finding rejected |
+| 15 | 2026-12-05 | Gaps in spec and tests written on sol (default effort) | test gaps | Codex astra high gap pass | Fix rounds on the tests before locking |
+
+## Catch rate by reviewer (5 Dec)
+
+- Vibe: real 3 (#8, #9, #10), false 2 (#3, #14).
+- Claude gate and scans: real 7 (#1, #2, #4, #6, #7, #12, #13; #10 shared), false 0.
+- Codex: real 2 (#11, #15).
+- Locked tests: real 1 (#5).
