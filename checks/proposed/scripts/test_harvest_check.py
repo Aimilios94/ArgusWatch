@@ -6,7 +6,9 @@ earlier runs), fix-rounds (a part over 2), start-tokens (a session over START_TO
 runs in a row), promotion (a process.md row marked worse, not reverted). Each (alarm, subject) shows once: new ones
 print as "ALARM <id>: ..." and are appended to alarms.md. An alarm fired at least twice with over half its fires
 logged as false in dot.md prints "REVIEW <id>: ..." once. A paused check in dot.md whose watch alarm doesn't exist
-prints "ERROR ..."; one whose watch alarm fires now prints "BACK TO DOT: ...". Unparsable cells are skipped.
+prints "ERROR ..."; one whose watch alarm fires now prints "BACK TO DOT: ...". A cell the alarms read that isn't in
+the agreed format (empty or half-parsable included; "n/a" is allowed) is skipped, never guessed, and reported once per
+cell in one "SKIPPED <count> ..." line naming "<run>/<column>", logged in alarms.md as "skipped-cell".
 """
 
 import importlib.util
@@ -144,6 +146,40 @@ def test_paused_check_goes_back_to_dot_when_its_alarm_fires(tmp_path):
     assert "BACK TO DOT: check 'Fix-round review' (its watch alarm 'fix-rounds' fired)" in hc.check(root, "2026-12-06")
 
 
-def test_unparsable_cells_are_skipped(tmp_path):
-    rows = run_row("r1", claude="not measured", codex="?", fixes="n/a", minutes="about ten")
-    assert hc.check(project(tmp_path, rows=rows), "2026-12-06") == []
+def skipped(lines):
+    return [line for line in lines if line.startswith("SKIPPED ")]
+
+
+def test_unparsable_cells_are_skipped_and_reported(tmp_path):
+    rows = run_row("r1", claude="not measured", codex="?", fixes="3 rounds", minutes="about ten")
+    lines = hc.check(project(tmp_path, rows=rows), "2026-12-06")
+    assert alarms(lines) == []
+    (line,) = skipped(lines)
+    assert line.startswith("SKIPPED 4 ")
+    for column in ("Claude %", "Codex %", "Fix rounds", "My minutes"):
+        assert f"r1/{column}" in line
+
+
+def test_skipped_cells_are_reported_once_and_logged(tmp_path):
+    root = project(tmp_path, rows=run_row("r1", minutes=""))
+    assert len(skipped(hc.check(root, "2026-12-06"))) == 1
+    assert skipped(hc.check(root, "2026-12-07")) == []
+    log = (root / "docs" / "learning" / "alarms.md").read_text(encoding="utf-8")
+    assert log.count("| skipped-cell |") == 1
+
+
+def test_a_half_parsable_cell_is_skipped(tmp_path):
+    root = project(tmp_path, rows=run_row("r1", fixes="c1 3, c2 x"))
+    lines = hc.check(root, "2026-12-06")
+    assert alarms(lines) == [] and "r1/Fix rounds" in skipped(lines)[0]
+
+
+def test_not_applicable_is_not_skipped(tmp_path):
+    root = project(tmp_path, rows=run_row("r1", codex="n/a", fixes="n/a"))
+    assert hc.check(root, "2026-12-06") == []
+
+
+def test_session_tokens_cell_is_checked(tmp_path):
+    root = project(tmp_path, sessions="| 2026-12-05 | s1 | about 30k | context |\n")
+    lines = hc.check(root, "2026-12-06")
+    assert alarms(lines) == [] and "s1/Starting overhead" in skipped(lines)[0]

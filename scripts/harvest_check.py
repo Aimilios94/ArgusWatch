@@ -15,7 +15,9 @@ dropping (the user's yes, HARNESS CHANGES); a paused Dot check must name a watch
 that alarm fires the check goes back to Dot.
 
 Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76"; Codex % "5h 1→56, W 0→25"; Fix rounds "c1 2, c2 1" or a
-number; My minutes a number. Unparsable cells are skipped, never guessed.
+number; My minutes a number; Starting overhead a number ("12,000" ok). "n/a" means not applicable (e.g. no Codex in
+the run). Any other cell, empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
+logged in alarms.md as "skipped-cell"), so a format slip can't silently hide an alarm.
 """
 
 import argparse
@@ -73,6 +75,38 @@ def fix_rounds(cell: str) -> list[tuple[str, int]]:
     return [(part, int(count)) for part, count in re.findall(r"([\w-]+)\s+(\d+)", cell or "")]
 
 
+_FIX_PARTS = re.compile(r"[\w-]+\s+\d+(?:\s*,\s*[\w-]+\s+\d+)*")
+NOT_APPLICABLE = "n/a"
+
+
+def _valid(column: str, cell: str) -> bool:
+    if column == "Claude %":
+        return delta(cell, "S") is not None
+    if column == "Codex %":
+        return delta(cell, "5h") is not None
+    if column == "Fix rounds":
+        return number(cell) is not None or _FIX_PARTS.fullmatch(cell.strip()) is not None
+    if column == "Starting overhead":
+        return number(cell.replace(",", "")) is not None
+    return number(cell) is not None  # My minutes
+
+
+def skipped_cells(root: Path) -> list[tuple[str, str]]:
+    """(subject, cell) for every USAGE.md cell the alarms read but can't parse; subject is "<run>/<column>"."""
+    usage_text = _read(root / "docs" / "USAGE.md")
+    tables = [(table(usage_text, "Date"), "Run", ("Claude %", "Codex %", "Fix rounds", "My minutes"))]
+    tables.append((_sessions(usage_text), "Session", ("Starting overhead",)))
+    found = []
+    for rows, name_column, columns in tables:
+        for row in rows:
+            name = f"{row.get('Date', '?')} {row.get(name_column, '?')}"
+            for column in columns:
+                cell = _column(row, column).strip()
+                if cell.lower() != NOT_APPLICABLE and not _valid(column, cell):
+                    found.append((f"{name}/{column}", cell))
+    return found
+
+
 def find_alarms(root: Path) -> list[tuple[str, str, str]]:
     """(alarm, subject, message) for every alarm condition in the current files."""
     found = []
@@ -87,7 +121,10 @@ def find_alarms(root: Path) -> list[tuple[str, str, str]]:
             if baseline > 0 and value > USAGE_FACTOR * baseline:
                 found.append((alarm, run, f"{run}: {label} usage {value:g} vs median {baseline:g} of earlier runs"))
     for row in runs:
-        for part, count in fix_rounds(row.get("Fix rounds", "")):
+        cell = row.get("Fix rounds", "")
+        if not _valid("Fix rounds", cell):
+            continue  # reported by skipped_cells, never half-read
+        for part, count in fix_rounds(cell):
             if count > MAX_FIX_ROUNDS:
                 run = row.get("Run", "?")
                 found.append(("fix-rounds", f"{run}/{part}", f"{run}: {part} needed {count} fix rounds"))
@@ -137,6 +174,14 @@ def check(root: Path, today: str, *, write: bool = True) -> list[str]:
         fired_now.add(alarm)
         out.append(f"ALARM {alarm}: {message}")
         new_rows.append(f"| {today} | {alarm} | {subject} | {message} |")
+
+    skipped = [(subject, cell) for subject, cell in skipped_cells(root) if ("skipped-cell", subject) not in seen]
+    if skipped:
+        listed = "; ".join(f"{subject} '{cell}'" for subject, cell in skipped)
+        out.append(f"SKIPPED {len(skipped)} USAGE.md cell(s) not in the agreed format (no alarm checked): {listed}")
+        for subject, cell in skipped:
+            seen.add(("skipped-cell", subject))
+            new_rows.append(f"| {today} | skipped-cell | {subject} | '{cell}' not in the agreed format |")
 
     fired = {}
     for alarm, _ in seen:
