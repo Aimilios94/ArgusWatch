@@ -8,7 +8,11 @@ Updated 2026-12-05 (end of the Task 0 session).
 - Clone `C:\Worktrees\ArgusWatch-codex` on `master` (7a66db9), no remote. Merged `chore/*` branches deleted.
 
 ## Where things are
-- Branch `feat/task0-codex-setup`, PR #18 open, waiting for the user's merge.
+- 5 Dec, 17:05 UTC: PR #18 merged. Branch `feat/mcp-server` (PR (c), item 6, pilot 2), local only, not pushed. Run folder `runs/2026-12-05T1531_mcp-server/` (spec, test reports, gap review; gitignored).
+- Done on the branch: codex image safe.directory, fastmcp 4.2.7 + joserfc; narrowed locked-folder deny rules (the mkdir works); 3 locked-test fixes; item 6 answers, Codex and Claude model rules, the Windows + Linux gate (PLAN v2 points 19-20, "Testing and evals", DECISIONS); item 6 tests locked in `checks/locked/mcp/` (ca63dd5).
+- Gate now: Windows 439 passed, Linux 425 passed + 14 Windows-only skips; `checks/locked/mcp` fails at import until the server exists.
+- In progress: c1 (Codex `gpt-6.2-astra` high, workspace-write in `C:\Worktrees\ArgusWatch-codex`), scheduled for 17:49 UTC after the Codex 5-hour limit reset at 17:48 UTC.
+- Resume (if a limit stopped the build): if the clone has uncommitted c1 work, commit it there as WIP; read `/tmp/c1_report.md` in the codex container if it exists; then gate (Windows + Linux), commit, Vibe diff review, then c2 (git, fetch_url; astra high), c3 (run tools; sol medium), USAGE.md change, run summary, push + PR with the user's OK.
 
 ## Next step
 1. PR (c) MCP server, pilot 2: update the clone to master (`git -C C:/Worktrees/ArgusWatch-codex fetch C:/Projects/ArgusWatch master`), build its `.venv` before each Codex run (no network in the sandbox), set git `safe.directory` for `/worktrees/codex` in the codex image; Codex writes the item 6 spec (read-only), then codes item 6 (workspace-write); Vibe reviews spec and diff; Claude runs the check gate.
