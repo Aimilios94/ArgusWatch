@@ -23,3 +23,4 @@ Status: `active` (not measured yet), `better`, `no gain`, `worse`, `reverted`. `
 One line per change: name: before → after; how it helps; how it's measured.
 
 - 2026-12-05 Limit-stop STATUS: limit, reset, next step → plus session ID and "idle since <UTC>"; Dot can verify and resume the same session; Dot's resumes done/missed/failed in `dot.md`.
+- 2026-12-05 Test container /tmp: `--tmpfs /tmp` (noexec) → `--tmpfs /tmp:exec`; locked tests that run a git hook from tmp_path can pass on Linux (still no network, read-only root, no capabilities); gate failures caused by the container (target 0).

@@ -26,7 +26,7 @@ if [ -e "$CLONE/.env" ]; then
 fi
 MSYS_NO_PATHCONV=1 docker run --rm \
   --network none \
-  --read-only --tmpfs /tmp --tmpfs /home/agent:uid=1000,gid=1000 \
+  --read-only --tmpfs /tmp:exec --tmpfs /home/agent:uid=1000,gid=1000 \
   --cap-drop ALL --security-opt no-new-privileges \
   --user 1000:1000 \
   --entrypoint "/worktrees/codex/$VENV/bin/python" \
