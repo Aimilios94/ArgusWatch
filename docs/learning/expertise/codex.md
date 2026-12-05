@@ -20,6 +20,7 @@ CAP: at most 40 lines and 3,000 characters.
 - Never read `.env`. Don't commit.
 - Small modules.
 - Fixed error texts that never echo input.
+- Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
 
 ## Sandbox quirks
 - No network, every socket refused, so async tests stall: run only sync tests; the gate sends failures.

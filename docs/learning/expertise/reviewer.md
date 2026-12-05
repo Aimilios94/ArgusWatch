@@ -13,6 +13,7 @@ CAP: at most 40 lines and 3,000 characters.
 8. A fix that conflicts with a locked test.
 9. Size limits on context files (cards at most 2,000 chars).
 10. Lint drift when a new package appears.
+11. Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
 
 ## Before flagging
 - Check the fixture (e.g. pytest `tmp_path`) before calling something persistent.
