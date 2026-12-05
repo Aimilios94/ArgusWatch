@@ -20,7 +20,10 @@ MASK="C:/Projects/ArgusWatch/docker/worker/env-mask"
 # Hide a checkout's .env behind the empty mask; a checkout without one (worktrees) needs no mask, and a read-only
 # mount can't take a new mount point.
 MASKV=""
-if [ -e "$CLONE/.env" ]; then MASKV="$MASK:/worktrees/codex/.env:ro"; fi
+if [ -e "$CLONE/.env" ]; then
+  [ -f "$MASK" ] || { echo "linux_tests.sh: env mask missing at $MASK; refusing to mount the checkout" >&2; exit 2; }
+  MASKV="$MASK:/worktrees/codex/.env:ro"
+fi
 MSYS_NO_PATHCONV=1 docker run --rm \
   --network none \
   --read-only --tmpfs /tmp --tmpfs /home/agent:uid=1000,gid=1000 \

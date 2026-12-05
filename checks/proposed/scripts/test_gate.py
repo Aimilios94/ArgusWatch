@@ -5,9 +5,13 @@ counts(results) -> (passed, failed, skipped); scope_violations(changed, globs); 
 parity_violations(win, linux) -> tests skipped on both systems; gate_result(failed, linux_only) -> PASS / FAIL /
 PARTIAL; summary_line(result, parts) -> one line "GATE <result> k=v ..."; failures_markdown(sections, outputs)
 -> capped markdown. A Linux-only gate is never PASS.
+run_problems(text, returncode) -> reasons a pytest run can't be trusted: exit code outside {0, 1}, no final summary
+line, or result lines that disagree with that summary (counted per line, so a teardown ERROR after PASSED is fine).
+ruff(checkout, files) -> problems; a ruff that did not run is a problem, never "ok".
 """
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -39,6 +43,60 @@ def test_parse_pytest_statuses():
         "checks/locked/mcp/test_git.py": "ERROR",
     }
     assert gate.counts(results) == (2, 3, 1)
+
+
+def test_printed_text_is_not_a_result():
+    text = "checks/locked/a/test_x.py::test_one PASSED\nsome::thing PASSED because of x\n"
+    assert gate.parse_pytest(text) == {}
+
+
+def test_teardown_error_wins_over_pass():
+    text = "t.py::test_a PASSED  [ 50%]\nt.py::test_a ERROR  [ 50%]\n"
+    assert gate.parse_pytest(text) == {"t.py::test_a": "ERROR"}
+
+
+FINISHED = """\
+t.py::test_a PASSED  [ 33%]
+t.py::test_b FAILED  [ 66%]
+t.py::test_c SKIPPED (why)  [100%]
+=========== 1 failed, 1 passed, 1 skipped, 2 deselected in 3.21s ===========
+"""
+
+
+def test_finished_run_is_trusted():
+    assert gate.run_problems(FINISHED, 1) == []
+    assert gate.pytest_summary(FINISHED) == {"failed": 1, "passed": 1, "skipped": 1, "deselected": 2}
+
+
+@pytest.mark.parametrize("code", [2, 3, 4, 5, None, -9])
+def test_bad_exit_code_is_a_problem(code):
+    assert gate.run_problems(FINISHED, code)
+
+
+def test_interrupted_run_without_summary_is_a_problem():
+    text = "t.py::test_a PASSED  [ 50%]\nKeyboardInterrupt\n"
+    assert any("summary" in problem for problem in gate.run_problems(text, 1))
+
+
+def test_counts_must_match_the_summary():
+    text = FINISHED.replace("1 failed, 1 passed", "1 failed, 2 passed")
+    assert any("passed" in problem for problem in gate.run_problems(text, 1))
+
+
+def test_teardown_error_keeps_the_summary_consistent():
+    text = "t.py::test_a PASSED  [ 50%]\nt.py::test_a ERROR  [ 50%]\n===== 1 passed, 1 error in 0.10s =====\n"
+    assert gate.run_problems(text, 1) == []
+
+
+def test_missing_ruff_is_never_ok(tmp_path, monkeypatch):
+    (tmp_path / "x.py").write_text("x = 1\n", encoding="utf-8")
+
+    def broken(*args, **kwargs):
+        return subprocess.CompletedProcess(args, 1, stdout="", stderr="No module named ruff")
+
+    monkeypatch.setattr(gate.subprocess, "run", broken)
+    problems = gate.ruff(tmp_path, ["x.py"])
+    assert problems and "did not run" in problems[0]
 
 
 def test_scope():

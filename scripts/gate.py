@@ -28,19 +28,59 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOCKED = "checks/locked/"
 MAX_FAILURE_LINES = 400
-_RESULT = re.compile(r"^(?P<id>\S.*?::.*?) (?P<status>PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\b")
+# A `pytest -v` result line: "<id> STATUS[ (reason)]   [ NN%]".
+_RESULT = re.compile(
+    r"^(?P<id>\S.*?::.*?) (?P<status>PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)(?: \(.*\))?\s+\[\s*\d+%\]$"
+)
 _COLLECT_ERROR = re.compile(r"^ERROR (?P<id>\S+)(?: - .*)?$")
+_SUMMARY = re.compile(r"^=+ (?P<body>.*\d+ \w+.*) in [\d.]+s(?: \([\d:]+\))? =+$")
+_SUMMARY_PART = re.compile(r"(\d+) (passed|failed|skipped|errors?|xfailed|xpassed|deselected|warnings?)")
+_RANK = {"PASSED": 0, "XFAIL": 0, "SKIPPED": 1, "FAILED": 2, "ERROR": 2, "XPASS": 2}
 
 
 def parse_pytest(text: str) -> dict[str, str]:
-    """Map test id -> status from `pytest -v` output; collection errors count as ERROR."""
+    """Map test id -> worst status from `pytest -v` output (a teardown ERROR after PASSED wins); collection errors
+    count as ERROR."""
     results: dict[str, str] = {}
     for line in text.splitlines():
         if match := _RESULT.match(line):
-            results.setdefault(match["id"], match["status"])
+            test, status = match["id"], match["status"]
+            if test not in results or _RANK[status] > _RANK[results[test]]:
+                results[test] = status
         elif (match := _COLLECT_ERROR.match(line)) and "::" not in match["id"]:
             results[match["id"]] = "ERROR"
     return results
+
+
+def pytest_summary(text: str) -> dict[str, int] | None:
+    """Counts from pytest's final "=== N passed, ... in Xs ===" line, or None if there is none."""
+    lines = [match["body"] for line in text.splitlines() if (match := _SUMMARY.match(line.strip()))]
+    if not lines:
+        return None
+    found = {
+        word.rstrip("s") if word.startswith(("error", "warning")) else word: int(number)
+        for number, word in _SUMMARY_PART.findall(lines[-1])
+    }
+    return found
+
+
+def run_problems(text: str, returncode: int | None) -> list[str]:
+    """Why a pytest run can't be trusted: bad exit code, no summary line, or result lines that disagree with it."""
+    problems = []
+    if returncode not in (0, 1):
+        problems.append(f"pytest exit code {returncode} (interrupted, internal error or no tests)")
+    summary = pytest_summary(text)
+    if summary is None:
+        problems.append("no pytest summary line (the run did not finish)")
+        return problems
+    raw = [match["status"] for line in text.splitlines() if (match := _RESULT.match(line))]
+    parsed = {"passed": raw.count("PASSED"), "failed": raw.count("FAILED"), "skipped": raw.count("SKIPPED")}
+    for word, number in parsed.items():
+        if summary.get(word, 0) != number:
+            problems.append(f"parsed {number} {word}, pytest reported {summary.get(word, 0)}")
+    if returncode == 0 and (summary.get("failed") or summary.get("error")):
+        problems.append("exit code 0 with failures reported")
+    return problems
 
 
 def counts(results: dict[str, str]) -> tuple[int, int, int]:
@@ -120,7 +160,7 @@ def _linux_venv(checkout: Path) -> str:
     return ".venv-linux" if _is_linux_venv(checkout / ".venv-linux") else ".venv"
 
 
-def run_windows(checkout: Path, out: Path, pytest_args: list[str]) -> str:
+def run_windows(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, int]:
     command = ["uv", "run", "--frozen", "pytest", "-v", "-rfE", "--tb=short", "-p", "no:cacheprovider"]
     proc = subprocess.run(
         [*command, "--continue-on-collection-errors", *pytest_args],
@@ -130,14 +170,15 @@ def run_windows(checkout: Path, out: Path, pytest_args: list[str]) -> str:
         check=False,
     )
     out.write_text(proc.stdout + proc.stderr, encoding="utf-8")
-    return out.read_text(encoding="utf-8")
+    return out.read_text(encoding="utf-8"), proc.returncode
 
 
-def run_linux(checkout: Path, out: Path, pytest_args: list[str]) -> str:
+def run_linux(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, int]:
+    out.unlink(missing_ok=True)
     env = {**os.environ, "ARGUS_CHECKOUT": checkout.as_posix(), "ARGUS_VENV": _linux_venv(checkout)}
     args = ["-v", "-rfE", "--tb=short", "--continue-on-collection-errors", *pytest_args]
-    subprocess.run(["sh", str(ROOT / "scripts" / "linux_tests.sh"), out.as_posix(), *args], env=env, check=False)
-    return out.read_text(encoding="utf-8") if out.exists() else ""
+    proc = subprocess.run(["sh", str(ROOT / "scripts" / "linux_tests.sh"), out.as_posix(), *args], env=env, check=False)
+    return (out.read_text(encoding="utf-8") if out.exists() else ""), proc.returncode
 
 
 def ruff(checkout: Path, files: list[str]) -> list[str]:
@@ -149,8 +190,12 @@ def ruff(checkout: Path, files: list[str]) -> list[str]:
         proc = subprocess.run(
             [sys.executable, "-m", "ruff", *command, *python], cwd=checkout, capture_output=True, text=True, check=False
         )
-        if proc.returncode:
-            problems += [line for line in proc.stdout.splitlines() if line.strip()][:50]
+        found = [line for line in proc.stdout.splitlines() if line.strip()]
+        if proc.returncode not in (0, 1) or (proc.returncode and not found):
+            # ruff missing or crashed: never read that as "ok".
+            problems.append(f"ruff {command[0]} did not run (exit {proc.returncode}): {proc.stderr.strip()[:200]}")
+        elif proc.returncode:
+            problems += found[:50]
     return problems
 
 
@@ -184,18 +229,31 @@ def main(argv: list[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=2) as pool:
         linux_job = pool.submit(run_linux, checkout, run / "gate_linux.txt", pytest_args)
         win_job = None if args.linux_only else pool.submit(run_windows, checkout, run / "gate_win.txt", pytest_args)
-        linux_text = linux_job.result()
-        win_text = win_job.result() if win_job else ""
+        linux_text, linux_code = linux_job.result()
+        win_text, win_code = win_job.result() if win_job else ("", 0)
     linux = parse_pytest(linux_text)
     win = parse_pytest(win_text) if win_job else {}
     parity = [] if args.linux_only else parity_violations(win, linux)
+    linux_run = run_problems(linux_text, linux_code)
+    win_run = run_problems(win_text, win_code) if win_job else []
 
     def failing(results: dict[str, str]) -> list[str]:
         return sorted(test for test, status in results.items() if status in ("FAILED", "ERROR", "XPASS"))
 
     no_linux = not linux
     no_win = bool(win_job) and not win
-    failed = bool(scope or locked or lint or parity or failing(linux) or failing(win) or no_linux or no_win)
+    failed = bool(
+        scope
+        or locked
+        or lint
+        or parity
+        or failing(linux)
+        or failing(win)
+        or no_linux
+        or no_win
+        or linux_run
+        or win_run
+    )
     result = gate_result(failed, args.linux_only)
     parts = {
         "win": "/".join(map(str, counts(win))) if win_job else "skipped",
@@ -212,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
         "Out of scope": scope,
         "Locked files changed without approval": locked,
         "Ruff": lint,
+        "Windows run": win_run,
+        "Linux run": linux_run,
     }
     if no_linux:
         sections["Linux"] = ["no test output (container did not run?)"]

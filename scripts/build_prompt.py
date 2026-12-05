@@ -9,8 +9,9 @@ reviewer  -> docs/learning/expertise/reviewer.md   (anonymous)
 judge     -> docs/learning/expertise/reviewer.md   (anonymous)
 
 Anonymous prompts replace model and tool names with "Model A", "Model B", ... (one letter per family, in order of
-first appearance) in the brief and in every --attach file, and save the letter key to --key (keep it in the run
-folder; never put it in a prompt). --code files (diffs, source) are copied verbatim: renaming identifiers such as
+first appearance) in the guide, the brief and every --attach file, including hyphenated, slashed, dotted and plural
+spellings, and save the letter key to --key (keep it in the run folder; never put it in a prompt). The build fails if
+any name is left in those parts. --code files (diffs, source) are copied verbatim: renaming identifiers such as
 `.claude` would change the code under review.
 """
 
@@ -35,11 +36,29 @@ FAMILIES = {
     "codex": [r"codex", r"chatgpt", r"openai", r"gpt-[\w.\-]*\w", r"gpt", r"astra", r"sol"],
     "vibe": [r"mistral vibe", r"vibe", r"mistral", r"devstral"],
 }
+# Any non-letter/digit is a boundary, so hyphenated, slashed and dotted spellings (`mistral-vibe`, `.claude`) and
+# plurals or possessives are replaced too. Anonymous prompts are prose; code goes in verbatim through --code.
 _PATTERN = re.compile(
-    r"(?<![\w.\-/\\])("
+    r"(?<![A-Za-z0-9])("
     + "|".join(f"(?P<{family}>{'|'.join(names)})" for family, names in FAMILIES.items())
-    + r")(?![\w\-/\\]|\.\w)",
+    + r")s?(?![A-Za-z0-9])",
     re.IGNORECASE,
+)
+# The leak check is broader than the replacer: any of these as a substring fails the build.
+_LEAK_WORDS = (
+    "claude",
+    "anthropic",
+    "opus",
+    "sonnet",
+    "haiku",
+    "codex",
+    "chatgpt",
+    "openai",
+    "gpt-",
+    "astra",
+    "vibe",
+    "mistral",
+    "devstral",
 )
 
 
@@ -70,7 +89,9 @@ def anonymize(text: str, key: dict[str, str]) -> str:
 
 
 def leaks(text: str) -> list[str]:
-    return sorted({match.group(0).lower() for match in _PATTERN.finditer(text)})
+    lowered = text.lower()
+    found = {word for word in _LEAK_WORDS if word in lowered}
+    return sorted(found | {match.group(0).lower() for match in _PATTERN.finditer(text)})
 
 
 def build(role: str, brief: str, attach: list[str], code: list[str]) -> tuple[str, dict[str, str]]:

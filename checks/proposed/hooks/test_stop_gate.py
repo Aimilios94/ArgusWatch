@@ -3,9 +3,11 @@
 stdin: Claude Code's Stop input (JSON) with `last_assistant_message` and `stop_hook_active`. A final message that
 claims finished work ("ready to merge", "ready for review", "PR is ready", "task done", "all done", "done and
 verified", any case) is blocked with stdout {"decision": "block", "reason": ...} unless runs/gate/last.json says
-PASS on a clean tree for HEAD (or for an older commit after which only docs/STATUS.md, docs/LESSONS.md,
-docs/USAGE.md or docs/learning/* changed) and docs/STATUS.md is committed. Never blocks while stop_hook_active.
-The project folder is $CLAUDE_PROJECT_DIR. STOP_GATE_HOOK overrides the hook path (for testing a staged copy).
+PASS on a clean tree of this same checkout (`checkout` field) for HEAD (or for an older commit after which only
+docs/STATUS.md, docs/LESSONS.md, docs/USAGE.md or the six docs/learning/*.md harvest files changed; the expertise
+guides are not bookkeeping) and nothing is uncommitted (runs/ ignored). Never blocks while stop_hook_active;
+unreadable input is allowed. The project folder is $CLAUDE_PROJECT_DIR. STOP_GATE_HOOK overrides the hook path (for
+testing a staged copy).
 """
 
 import json
@@ -40,10 +42,15 @@ def repo(tmp_path):
     return repo
 
 
-def gate(repo, result="PASS", *, head=None, dirty=False):
+def gate(repo, result="PASS", *, head=None, dirty=False, checkout=None):
     state = repo / "runs" / "gate"
     state.mkdir(parents=True, exist_ok=True)
-    payload = {"result": result, "head": head or git(repo, "rev-parse", "HEAD"), "dirty": dirty}
+    payload = {
+        "result": result,
+        "head": head or git(repo, "rev-parse", "HEAD"),
+        "dirty": dirty,
+        "checkout": (checkout or repo).as_posix(),
+    }
     (state / "last.json").write_text(json.dumps(payload), encoding="utf-8")
 
 
@@ -140,3 +147,40 @@ def test_unknown_gate_commit_blocks(repo):
 
 def test_never_blocks_twice(repo):
     assert stop(repo, active=True) is None
+
+
+@pytest.mark.parametrize("change", ["modified", "untracked"])
+def test_changes_after_a_clean_gate_block(repo, change):
+    gate(repo)
+    if change == "modified":
+        (repo / "app.py").write_text("x = 3\n", encoding="utf-8")
+    else:
+        (repo / "new.py").write_text("y = 1\n", encoding="utf-8")
+    assert blocked(stop(repo))
+
+
+def test_gate_runs_folder_is_not_a_change(repo):
+    gate(repo)
+    (repo / "runs" / "gate" / "gate_failures.md").write_text("# none\n", encoding="utf-8")
+    assert stop(repo) is None
+
+
+def test_gate_from_another_checkout_blocks(repo, tmp_path):
+    gate(repo, checkout=tmp_path / "other-checkout")
+    reply = stop(repo)
+    assert blocked(reply) and "checkout" in reply["reason"]
+
+
+def test_expertise_guides_are_not_bookkeeping(repo):
+    gate(repo)
+    commit(repo, "docs/learning/expertise/codex.md", "changed guide\n")
+    assert blocked(stop(repo))
+
+
+@pytest.mark.parametrize("raw", ["not json", "[1, 2]", ""])
+def test_unreadable_input_is_allowed(repo, raw):
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(repo)}
+    proc = subprocess.run(
+        [sys.executable, str(HOOK)], input=raw, capture_output=True, text=True, env=env, timeout=60, check=False
+    )
+    assert proc.returncode == 0 and not proc.stdout.strip()
