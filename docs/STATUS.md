@@ -27,6 +27,8 @@ Updated 2026-12-05.
 - Later fix: the guard hook also reads "Vibe" inside a heredoc or a `grep` pattern as a `vibe` command (same Task 0 hook patch).
 - Later fix (user, 5 Dec): nightly model findings capped at medium; high only from the fixed checks (the 4 Dec report had 10 model "high" findings, none real).
 - Later fix (user, 5 Dec): a Windows "open this .py file with?" dialog popped up during the 5 Dec session. The session's own commands all ran Python through `uv run`; still to check: the hook's `python` call, the Vibe runs, the hidden nightly launcher. Rule to add: always `uv run python`, never a `.py` path as the command.
+- Later fix (user, 5 Dec): the locked-folder `mkdir` that PR #11 allows was refused by the session's permission check (the user made `checks/locked/auth` and `runs` by hand); add an allow rule to `.claude/settings.json` (fenced: patch + the user's Copy-Item) so it works without the user next time.
+- Later fix: ruff's cache hid an import-sort error in a proposed test until it moved to `checks/locked/`; the check gate should run `ruff check --no-cache`.
 - Task 0a (user, 5 Dec): the user accepts OpenAI consumer terms for private ArgusWatch code (training off on the ChatGPT account, no Codex Cloud environments, ~30-day retention, legal holds possible). The Task 0 PR writes the provider terms row, updates safety rule 15 and adds a DECISIONS row.
 
 ## Waiting for the user
