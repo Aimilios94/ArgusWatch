@@ -18,6 +18,14 @@ Status: `active` (not measured yet), `better`, `no gain`, `worse`, `reverted`. `
 | 2026-12-05 | Gate on Windows and Linux with skip parity | One system → both | No test runs nowhere | Tests skipped on both systems (target 0) | active |
 | 2026-12-05 | Claude model per step | Opus for everything → Opus plans, Sonnet routine, Haiku probes | Less Claude usage | Claude % per run | active |
 
+## Loop-rule exceptions
+
+Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-day review checks whether they repeat.
+
+| Date | Loop | Limit → used | Why | Outcome |
+|------|------|--------------|-----|---------|
+| 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Pending |
+
 ## HARNESS CHANGES log
 
 One line per change: name: before → after; how it helps; how it's measured.
