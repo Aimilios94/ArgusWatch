@@ -3,6 +3,9 @@
 In the main checkout and in a worktree under C:/Worktrees, Write/Edit may change .claude/commands/**.
 Every other path in .claude/ (settings.json, settings.local.json, hooks/, helpers/), .vibe/ and
 checks/locked/ stays blocked; the shell still may only read, diff or git add .claude/ (commands too).
+The deny rules for checks/locked/ cover every file in it but not a new first-level subfolder itself
+(5 Dec): Claude Code checks `mkdir`'s path against Edit deny rules, so `checks/locked/**` refused the one
+`mkdir checks/locked/<name>` the hook allows, and an allow rule can't override a deny.
 The hook runs as Claude Code runs it, against a throwaway project and worktree root
 (CLAUDE_PROJECT_DIR, ARGUS_WORKTREES), so nothing real is touched; works in a git-archive copy.
 """
@@ -102,11 +105,13 @@ def test_deny_rules_keep_hooks_settings_and_locked_and_leave_commands_open():
     deny = set(json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]["deny"])
     for tool in ("Edit", "Write"):
         for rule in (
-            "/checks/locked/**",
+            "/checks/locked/*/*",  # anything inside a subfolder: files, nested folders, names with no dot
+            "/checks/locked/**/*.*",  # every file with an extension, at any depth
             "/.claude/settings.json",
             "/.claude/hooks/**",
             "/.vibe/**",
-            "//c/Worktrees/*/checks/locked/**",
+            "//c/Worktrees/*/checks/locked/*/*",
+            "//c/Worktrees/*/checks/locked/**/*.*",
             "//c/Worktrees/*/.claude/settings.json",
             "//c/Worktrees/*/.claude/settings.local.json",
             "//c/Worktrees/*/.claude/hooks/**",
@@ -119,5 +124,7 @@ def test_deny_rules_keep_hooks_settings_and_locked_and_leave_commands_open():
             "/.claude/commands/**",
             "//c/Worktrees/*/.claude/**",
             "//c/Worktrees/*/.claude/commands/**",
+            "/checks/locked/**",  # would refuse the hook's one allowed `mkdir checks/locked/<name>`
+            "//c/Worktrees/*/checks/locked/**",
         ):
             assert f"{tool}({broad})" not in deny

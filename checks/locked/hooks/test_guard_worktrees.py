@@ -198,7 +198,8 @@ def test_settings_deny_the_worktree_fence_folders():
     deny = json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]["deny"]
     for tool in ("Edit", "Write"):
         for rule in (
-            "checks/locked/**",
+            "checks/locked/*/*",
+            "checks/locked/**/*.*",
             ".claude/settings.json",
             ".claude/settings.local.json",
             ".claude/hooks/**",
@@ -206,3 +207,5 @@ def test_settings_deny_the_worktree_fence_folders():
             ".vibe/**",
         ):
             assert f"{tool}(//c/Worktrees/*/{rule})" in deny
+        # Not the broad checks/locked/**: it would refuse the hook's one allowed mkdir of a new subfolder (5 Dec).
+        assert f"{tool}(//c/Worktrees/*/checks/locked/**)" not in deny
