@@ -29,6 +29,8 @@ End of a build session. Do these steps in order.
    - `approvals.md`: each approval question this session: recommendation, decision, outcome (update earlier outcomes).
    - `expertise/codex.md` after each Codex run, `expertise/reviewer.md` when `findings.md` got a new bug type (40 lines / 3,000 characters each).
    - `process.md`: each promotion (expected effect; measured after 3–5 runs; revert if no gain) and each HARNESS CHANGES line (step 7).
+   - `seeds.md`: a row for every plan item added this session (which build data seeds it, where it is collected, since when); update the Data cell when a component gets its first data.
+   - `mcp.md` (from week 3, when agents use the MCP server): one row per session from the MCP call log: calls and errors per tool, fence refusals, cut results and `read_more` calls, unused tools. Counts and tool names only. Changes to tools or limits are proposals (tests and the user's yes), never edits here.
    - `docs/USAGE.md`: one row per finished run. Ask the user once for "My minutes" (a rough number: approvals, copies, checks) and their Claude and Codex %; add this session's starting token overhead (from `/start-session`) to the sessions table.
 5. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
 6. **Commit and push.**

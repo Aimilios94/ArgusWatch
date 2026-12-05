@@ -4,8 +4,8 @@ stdin: Claude Code's Stop input (JSON) with `last_assistant_message` and `stop_h
 claims finished work ("ready to merge", "ready for review", "PR is ready", "task done", "all done", "done and
 verified", any case) is blocked with stdout {"decision": "block", "reason": ...} unless runs/gate/last.json says
 PASS on a clean tree of this same checkout (`checkout` field) for HEAD (or for an older commit after which only
-docs/STATUS.md, docs/LESSONS.md, docs/USAGE.md or the six docs/learning/*.md harvest files changed; the expertise
-guides are not bookkeeping) and nothing is uncommitted (runs/ ignored). Never blocks while stop_hook_active;
+docs/STATUS.md, docs/LESSONS.md, docs/USAGE.md or the eight docs/learning/*.md harvest files, seeds.md and mcp.md
+included, changed; the expertise guides are not bookkeeping) and nothing is uncommitted (runs/ ignored). Never blocks while stop_hook_active;
 unreadable input is allowed. The project folder is $CLAUDE_PROJECT_DIR. STOP_GATE_HOOK overrides the hook path (for
 testing a staged copy).
 """
@@ -129,6 +129,8 @@ def test_bookkeeping_commits_after_the_gate_allow(repo):
     gate(repo)
     commit(repo, "docs/STATUS.md", "after the gate\n")
     commit(repo, "docs/learning/findings.md", "row\n")
+    commit(repo, "docs/learning/seeds.md", "row\n")
+    commit(repo, "docs/learning/mcp.md", "row\n")
     commit(repo, "docs/USAGE.md", "row\n")
     assert stop(repo) is None
 

@@ -1,0 +1,18 @@
+# Seed map
+
+Which build data seeds each future plan component, where it is collected and since when.
+Every new plan item adds its row (AGENTS rule 15); Dot's 5-day review flags rows with "no data yet".
+Written by the builder; cap: 150 lines.
+
+| Component | Plan | Seeded by | Collected in | Since | Data |
+|-----------|------|-----------|--------------|-------|------|
+| Evals, golden set | Phase 3, items 27–28 | real bugs with the tests that caught them | `docs/learning/findings.md`, `checks/locked/` | locked tests week 1; findings 5 Dec 2026 | yes |
+| Model router | Phase 2, item 19 | model and effort per task type; cost and fix rounds per run | `docs/learning/routing.md`, `docs/USAGE.md` | 5 Dec 2026 | routing yes; USAGE no rows yet |
+| Hermes skills | Phase 6, item 53 | repeated procedures and their counts | `docs/learning/skill-candidates.md` | 5 Dec 2026 | yes |
+| Context Optimizer | Phase 6 | session start tokens; expertise guides; MCP use | `docs/USAGE.md` (sessions), `docs/learning/expertise/`, `docs/learning/mcp.md` | 5 Dec 2026 (MCP from week 3) | no data yet |
+| Minos | Phase 6 | reviewer checklist from real bug types; recommendations vs decisions | `docs/learning/expertise/reviewer.md`, `docs/learning/approvals.md` | 5 Dec 2026 | yes |
+| MCP tools | MVP item 6 | calls, errors, fence refusals, cut results, `read_more` use, unused tools | `docs/learning/mcp.md` | week 3 | no data yet |
+| Orchestrator comparison | Phase 3, item 31 | runs per orchestrator: fix rounds per model, usage, result | `docs/USAGE.md` | 5 Dec 2026 | no rows yet |
+| Auto-approve | not in PLAN yet (low-risk relays after the MVP, v2 point 1) | recommendation, decision, outcome per question | `docs/learning/approvals.md` | 5 Dec 2026 | yes |
+| Role cards | MVP (agent team) | per-role behaviour and limits | `docs/learning/role-notes.md` | 5 Dec 2026 | yes |
+| Compliance and watchers | Phase 4, items 35, 39 | rule breaks and bug types; nightly findings | `docs/learning/findings.md`, `runs/nightly/` reports | nightly 3 Dec 2026; findings 5 Dec 2026 | yes |

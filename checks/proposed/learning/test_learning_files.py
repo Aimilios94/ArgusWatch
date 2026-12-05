@@ -1,9 +1,12 @@
-"""Contract: the learning harvest files (PLAN v2 points 23-26).
+"""Contract: the learning harvest files (PLAN v2 points 23-27).
 
-docs/learning/{findings,skill-candidates,role-notes,routing,process,approvals}.md and docs/USAGE.md exist and stay
-at most 150 lines; docs/learning/expertise/{codex,reviewer}.md stay at most 40 lines and 3,000 characters. USAGE.md
-has one table with the agreed columns (including "My minutes"); process.md has a "HARNESS CHANGES log" section;
-approvals.md logs recommendation, decision and outcome; findings.md records who caught each bug.
+docs/learning/{findings,skill-candidates,role-notes,routing,process,approvals,seeds,mcp}.md and docs/USAGE.md exist
+and stay at most 150 lines; docs/learning/expertise/{codex,reviewer}.md stay at most 40 lines and 3,000 characters.
+USAGE.md has one table with the agreed columns (including "My minutes"); process.md has a "HARNESS CHANGES log"
+section; approvals.md logs recommendation, decision and outcome; findings.md records who caught each bug.
+seeds.md has one row per seeded plan component (component, plan, seeded by, collected in, since, data) with at least
+the ten starting components; mcp.md has the per-session columns (calls and errors per tool, fence refusals, cut
+results and read_more use, unused tools).
 """
 
 from pathlib import Path
@@ -12,7 +15,28 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 LEARNING = ROOT / "docs" / "learning"
-HARVEST = ["findings.md", "skill-candidates.md", "role-notes.md", "routing.md", "process.md", "approvals.md"]
+HARVEST = [
+    "findings.md",
+    "skill-candidates.md",
+    "role-notes.md",
+    "routing.md",
+    "process.md",
+    "approvals.md",
+    "seeds.md",
+    "mcp.md",
+]
+SEEDED = [
+    "Evals",
+    "Model router",
+    "Hermes",
+    "Context Optimizer",
+    "Minos",
+    "MCP tools",
+    "Orchestrator comparison",
+    "Auto-approve",
+    "Role cards",
+    "Compliance",
+]
 EXPERTISE = ["codex.md", "reviewer.md"]
 USAGE_COLUMNS = [
     "Date",
@@ -68,3 +92,20 @@ def test_approvals_log():
 
 def test_harness_changes_log():
     assert any(line.startswith("## HARNESS CHANGES log") for line in lines(LEARNING / "process.md"))
+
+
+def test_seed_map_rows():
+    path = LEARNING / "seeds.md"
+    row = header(path, "Component")
+    for column in ("Component", "Plan", "Seeded by", "Collected in", "Since", "Data"):
+        assert column in row, column
+    rows = [line for line in lines(path) if line.startswith("|") and not line.startswith(("| Component", "|---"))]
+    for component in SEEDED:
+        assert any(line.split("|")[1].strip().startswith(component) for line in rows), component
+    assert all(len(line.split("|")) == 8 for line in rows), "every row needs all six cells"
+
+
+def test_mcp_summary_columns():
+    row = header(LEARNING / "mcp.md", "Date")
+    for column in ("Calls / errors per tool", "Fence refusals", "Cut results / read_more", "Unused tools"):
+        assert column in row, column
