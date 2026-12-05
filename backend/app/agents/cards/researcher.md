@@ -1,3 +1,11 @@
+---
+tools:
+- fetch_url
+- read_more
+- save_note
+- log_action
+---
+
 # Role card: Researcher
 
 In the app: `agy` (Antigravity CLI, free Google account) in the worker container. Slow: about 74 s per answer.

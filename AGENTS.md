@@ -43,6 +43,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 7. Decision helpers (e.g. Jev) are never MCP tools.
 
 ## Pointers
+- MCP server and tool reference → `backend/app/mcp/` and `docs/mcp-tools.md`
 - Where the build stands → `docs/STATUS.md` (sessions start with `/start-session` and end with `/end-session`)
 - This week's approved plan → `docs/plans/`
 - Safety rules → `docs/PLAN.md` "Safety rules for every agent"

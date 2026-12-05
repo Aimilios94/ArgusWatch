@@ -1,3 +1,20 @@
+---
+tools:
+- list_dir
+- read_file
+- write_file
+- search_files
+- read_more
+- save_note
+- log_action
+- ask_human
+- git_status
+- git_diff
+- git_log
+- git_branch
+- git_commit
+---
+
 # Role card: Coder
 
 During the build (since 5 Dec 2026): the Codex CLI in its own `codex` container writes the code, from MVP item 6 (pilot 2), sandboxed, in `C:\Worktrees\ArgusWatch-codex` (`/worktrees/codex` in that container); until it qualifies, and for item 7's Claude-only baseline, Claude Code writes it. In the app: `claude` for now; `vibe` once its headless mode can write with its denylist applied (then `claude` when `vibe` orchestrates).

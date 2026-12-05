@@ -1,3 +1,15 @@
+---
+tools:
+- list_dir
+- read_file
+- search_files
+- read_more
+- log_action
+- git_status
+- git_diff
+- git_log
+---
+
 # Role card: Reviewer
 
 During the build (since 5 Dec 2026): Vibe is the main diff reviewer; Claude Code runs the fixed checks (1–6), reads Vibe's findings and fixes only what fails, with no full line-by-line review of its own. In the app: the Coder check gate (MVP item 9, code checks only). Not Minos (Phase 6).
