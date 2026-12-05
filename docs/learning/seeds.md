@@ -11,7 +11,7 @@ Written by the builder; cap: 150 lines.
 | Hermes skills | Phase 6, item 53 | repeated procedures and their counts | `docs/learning/skill-candidates.md` | 5 Dec 2026 | yes |
 | Context Optimizer | Phase 6 | session start tokens; expertise guides; MCP use | `docs/USAGE.md` (sessions), `docs/learning/expertise/`, `docs/learning/mcp.md` | 5 Dec 2026 (MCP from week 3) | no data yet |
 | Minos | Phase 6 | reviewer checklist from real bug types; recommendations vs decisions | `docs/learning/expertise/reviewer.md`, `docs/learning/approvals.md` | 5 Dec 2026 | yes |
-| MCP tools | MVP item 6 | calls, errors, fence refusals, cut results, `read_more` use, unused tools | `docs/learning/mcp.md` | week 3 | no data yet |
+| MCP tools | MVP item 6 | calls, errors, fence refusals, cut results, `read_more` use, git call time, unused tools | `docs/learning/mcp.md` | week 3 | no data yet |
 | Orchestrator comparison | Phase 3, item 31 | runs per orchestrator: fix rounds per model, usage, result | `docs/USAGE.md` | 5 Dec 2026 | no rows yet |
 | Auto-approve | not in PLAN yet (low-risk relays after the MVP, v2 point 1) | recommendation, decision, outcome per question | `docs/learning/approvals.md` | 5 Dec 2026 | yes |
 | Role cards | MVP (agent team) | per-role behaviour and limits | `docs/learning/role-notes.md` | 5 Dec 2026 | yes |
