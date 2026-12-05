@@ -43,11 +43,12 @@ from backend.app.runs.store import MemoryRunStore
 
 # FastMCP otherwise consults a local dotenv file while initializing its settings.
 with patch.dict(os.environ, {"FASTMCP_ENV_FILE": os.devnull, "FASTMCP_TELEMETRY_MODE": "off"}):
-    from backend.app.mcp import auth
-    from backend.app.mcp.server import create_app
     from fastmcp import Client
     from fastmcp.client.transports import FastMCPTransport, StreamableHttpTransport
     from fastmcp.server.auth.auth import AccessToken
+
+    from backend.app.mcp import auth
+    from backend.app.mcp.server import create_app
 
 IDENTITY = ContextVar("mcp_test_identity", default=None)
 

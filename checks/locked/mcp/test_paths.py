@@ -16,9 +16,10 @@ import sys
 from pathlib import Path
 
 import pytest
+from fastmcp.exceptions import ToolError
+
 from backend.app.mcp import path_fence
 from backend.app.mcp.path_fence import PathDenied, open_fenced, resolve_path, write_fenced
-from fastmcp.exceptions import ToolError
 
 LINUX = pytest.mark.skipif(sys.platform != "linux", reason="requires Linux link or descriptor semantics")
 
@@ -265,9 +266,10 @@ def test_platform_equivalent_protected_spelling(run, mcp):
     parent.mkdir(parents=True)
     variant = "checks/locKed"
     alias = mcp.root / variant
-    if not alias.exists() or not alias.samefile(parent):
-        pytest.skip("volume distinguishes this Unicode spelling")
-    sentinel = parent / "fixture.txt"
+    # Where the volume keeps this spelling apart (NTFS, ext4) it becomes a real folder; where it folds, it is
+    # the same folder. The fence must refuse it either way: protected names match after Unicode case folding.
+    alias.mkdir(exist_ok=True)
+    sentinel = alias / "fixture.txt"
     sentinel.write_text("needle protected fixture", encoding="utf-8")
 
     async def check():

@@ -18,9 +18,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from backend.app.mcp import git_tools
 from fastmcp.exceptions import ToolError
 from mcp import MCPError
+
+from backend.app.mcp import git_tools
 
 LINUX = pytest.mark.skipif(sys.platform != "linux", reason="requires Linux links or POSIX executable permissions")
 

@@ -20,8 +20,9 @@ import re
 from contextlib import contextmanager
 
 import pytest
-from backend.app.mcp import file_tools, limits
 from fastmcp.exceptions import ToolError
+
+from backend.app.mcp import file_tools, limits
 
 MIB = 1024 * 1024
 

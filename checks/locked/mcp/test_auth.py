@@ -24,12 +24,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-from backend.app.mcp import auth, file_tools, limits
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth.providers.jwt import JWTVerifier
 from joserfc import jwt
 from joserfc.jwk import OctKey
 from mcp import MCPError
+
+from backend.app.mcp import auth, file_tools, limits
 
 ROLES = ("orchestrator", "coder", "reviewer", "researcher")
 MAP = "arguswatch://docs/MAP.md"
