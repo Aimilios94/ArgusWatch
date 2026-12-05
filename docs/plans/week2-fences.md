@@ -147,7 +147,7 @@ Every library API is checked in Context7 before the code uses it. PRs, in order:
 13. The Codex clone has no push credentials and no `.env`; Claude fetches its branch and pushes.
 
 ## Item 6 answers (5 Dec 2026, the spec's open questions; spec in `runs/2026-12-05T1531_mcp-server/spec.md`)
-Codex writes the item 6 tests in their own run; the code comes in two runs, c1 and c2, in one PR. The run store is an interface with an in-memory fake here; Postgres comes in PR (d).
+Codex writes the item 6 tests in their own run; the code comes in three runs in one PR: c1 (server core, token and role filter, resources, path fence, file tools, `read_more`, result limit) and c2 (git tools, `fetch_url`) on `gpt-6.2-astra` at high effort, c3 (`save_note`, `log_action`, `ask_human`) on `gpt-6.2-sol` at medium (PLAN v2 point 19). Because the spec and tests were written on `gpt-6.2-sol` at low effort, one read-only `gpt-6.2-astra` high pass looks for gaps in both before Vibe reviews the tests. The run store is an interface with an in-memory fake here; Postgres comes in PR (d).
 1. Run and role: one role per token-bearing run; active = status `running` and no end time; a task with several roles gets one run per role.
 2. Token: a standard JWT, HS256, checked by fastmcp's `JWTVerifier` (`joserfc`, a direct dependency); claims role, run id and expiry; `MCP_TOKEN_SECRET` at least 32 random bytes; expiry no later than the run's deadline; stateless JSON at `/mcp`.
 3. Paths: `.env` and `.env.*` refused, `.env.example` readable and writable (names only); symlinks in input paths, files with several hard links, Windows drive and UNC paths and `~` refused; contained absolute POSIX paths accepted; protected names matched case-insensitively.
