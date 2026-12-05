@@ -24,7 +24,6 @@ def db_url() -> str:
 
 def test_login_flow_on_postgres(db_url, config, clock, new_authenticator):
     from backend.app.db.migrate import upgrade
-
     from backend.app.safety.auth import AuthError, AuthService, PgAuthStore
 
     upgrade(db_url)
