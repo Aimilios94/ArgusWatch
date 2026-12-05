@@ -1,4 +1,4 @@
-# MCP file tools
+# MCP tools
 
 The stateless HTTP endpoint is `/mcp`. The bearer binds each request to an active run and its assigned role. Tool lists and direct calls use the trusted role card. Paths start at the projects root. Contained absolute POSIX paths also work on Linux. All four file tools refuse links, protected directories and environment files. For `.env.example`, reads and searches expose assignment names and writes accept empty assignments.
 
@@ -8,7 +8,7 @@ The stateless HTTP endpoint is `/mcp`. The bearer binds each request to an activ
 
 ## read_file
 
-`read_file(path="project/README.md")` returns the relative path, on-disk `size_bytes` and a `result_id` for the text. Continuations use LF line endings on every platform. Files must contain valid UTF-8 and fit within 1 MiB.
+`read_file(path="project/README.md")` returns the relative path, on-disk `size_bytes` and a `result_id` for the text. Files must contain valid UTF-8 and fit within 1 MiB.
 
 ## write_file
 
@@ -27,3 +27,32 @@ Pass the returned ID to `read_more(result_id=…)`. Each response carries `quote
 - A continuation over 1 MiB returns the tool error `Result too large.` and no `result_id`.
 - The 4,000-character limit counts the MCP tool result (`CallToolResult`); the JSON-RPC wrapper around it adds a fixed ~40 characters.
 - `read_file` returns the file's raw text: line endings (CRLF or LF) stay as they are on disk.
+
+## git_status
+
+`git_status(repo="project")` returns the branch in `quoted_data`, the number of visible changed files, and a `result_id` for the status listing. Git tools require an ordinary repository with its own local `.git` directory. Each command has a 30-second timeout and a combined 1 MiB stdout and stderr limit.
+
+- The 256 MiB snapshot cap covers everything one Git call copies into the snapshot, including repository metadata, config, and working-tree files. A larger snapshot returns `Repository too large.`.
+- Each Git call has a 60-second wall-clock budget, including file copies and all Git commands.
+
+## git_diff
+
+`git_diff(repo="project", staged=false)` returns `change_count` for visible files and a `result_id` for the patch. Set `staged` to true for index changes. Both views exclude protected paths and environment templates.
+
+## git_log
+
+`git_log(repo="project", limit=10)` returns `commit_count` and a `result_id` for commit IDs and subjects. The history limit accepts 1 through 100 inclusive.
+
+## git_branch
+
+`git_branch(repo="project", name="feat/example")` creates a new ref at HEAD. The response includes `created` and the ref name in `quoted_data`. The current checkout stays in place.
+
+## git_commit
+
+`git_commit(repo="project", message="Update notes", paths=["notes.txt"])` stages and commits the named files and returns `object_id`. Paths are literal and relative to the repository. Directory selections are refused. Git applies ignore rules to new files and preserves unrelated staged changes. Commits use the ArgusWatch identity with repository hooks and helpers disabled.
+
+A commit accepts up to 8,000 message characters and 100 paths, both inclusive.
+
+## fetch_url
+
+`fetch_url(url="https://example.org/")` returns a quoted title and up to five preview lines. Pass `page_id` to `read_more` for the full extracted text. Each hop checks every DNS answer and opens a fresh connection to one verified public IP. HTTPS verifies the certificate against the URL hostname. HTTP and HTTPS on ports 80 and 443 are supported. The request allows five redirects and ten seconds total. HTML and plain text may use identity or gzip encoding, with independent 1 MiB limits before and after decompression.

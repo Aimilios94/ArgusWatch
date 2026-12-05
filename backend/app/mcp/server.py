@@ -17,7 +17,9 @@ from backend.app.runs.folders import RunFolders
 from backend.app.runs.store import RunAccessStore
 
 from .auth import ROLES, RunVerifier
+from .fetch import Fetch
 from .file_tools import FileTools
+from .git_tools import GitTools, RepositoryTooLarge
 from .results import Results, ResultTooLarge, calling_run
 
 _CHECKOUT = Path(__file__).resolve().parents[3]
@@ -89,7 +91,7 @@ class RoleMiddleware(Middleware):
         try:
             try:
                 result = await call_next(context)
-            except ResultTooLarge as exc:
+            except (ResultTooLarge, RepositoryTooLarge) as exc:
                 result = exc.reply()
             except Exception:  # noqa: BLE001 - tool failures must not reveal arguments
                 # Validation errors can include the caller's entire argument or a path.
@@ -156,6 +158,11 @@ def create_app(
     server._mcp_server.middleware.append(_preserve_tool_envelope)
     for handler in (files.list_dir, files.read_file, files.write_file, files.search_files, results.read_more):
         server.tool(handler, output_schema=None)
+    if include_c2:
+        git = GitTools(files.root, results)
+        fetch = Fetch(results, fetch_resolver, fetch_network_backend, fetch_clock, fetch_ssl_context)
+        for handler in (git.git_status, git.git_diff, git.git_log, git.git_branch, git.git_commit, fetch.fetch_url):
+            server.tool(handler, output_schema=None)
     for uri, document in documents.items():
         server.add_resource(
             TextResource(uri=uri, name=uri.rsplit("/", 1)[-1], text=document, mime_type="text/markdown")
