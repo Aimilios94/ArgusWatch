@@ -4,10 +4,27 @@ At each 5-day review Dot writes a short "Dot self-report"; the builder copies it
 (Dot is read-only in the repo). Facts only, no secrets or log excerpts. Cap: 150 lines.
 
 Revert rules:
-- low acceptance of Dot's suggestions (under half accepted over two reviews) → shrink Dot's review checklist;
-- a failed or missed resume → back to manual resumes until the user re-approves Dot's resumes.
+- low acceptance: under half of Dot's suggestions accepted over 3 reviews in a row → shrink Dot's review checklist;
+- 2 missed or failed resumes → back to manual resumes until the user re-approves Dot's resumes.
+
+Dropping a check from Dot's review needs the user's yes and shows in HARNESS CHANGES. A dropped check is never
+unwatched: `scripts/harvest_check.py` gets a watch alarm for its area first, and if that alarm fires the check goes
+back to Dot. Paused checks are listed below and reconsidered at every 4th review. Data collection never stops.
 
 | Review date | Suggestions made / accepted | Resumes done / missed / failed | Relays | Mistakes |
 |-------------|-----------------------------|--------------------------------|--------|----------|
 
 No reports yet: the first comes with Dot's first 5-day review.
+
+## False alarms
+
+Alarms from `docs/learning/alarms.md` that turned out false (Dot or the builder logs them). Over half false for an
+alarm → loosen or drop it (the user's yes, HARNESS CHANGES).
+
+| Date | Alarm | Subject | Why false |
+|------|-------|---------|-----------|
+
+## Paused checks
+
+| Check | Paused on | Watch alarm | Reconsider at |
+|-------|-----------|-------------|---------------|

@@ -1,0 +1,188 @@
+"""Harvest alarms for /end-session: zero tokens, reads only docs/USAGE.md and docs/learning/.
+
+    uv run python scripts/harvest_check.py [--root PATH] [--date YYYY-MM-DD] [--dry-run]
+
+Alarms (each fires once per subject; new ones are appended to docs/learning/alarms.md, which Dot reads too, and
+printed for WAITING FOR YOU):
+  usage-claude   a run's Claude session usage is over 1.5x the median of the previous (up to 5) runs
+  usage-codex    the same for Codex's 5-hour usage
+  fix-rounds     a part needed more than 2 fix rounds
+  start-tokens   a session started with more than START_TOKEN_CAP tokens
+  my-minutes     the user's minutes went up two runs in a row
+  promotion      a promotion in process.md is marked worse and is not reverted
+Also: an alarm whose fires are over half false (false alarms are logged in dot.md) is flagged for loosening or
+dropping (the user's yes, HARNESS CHANGES); a paused Dot check must name a watch alarm that exists here, and when
+that alarm fires the check goes back to Dot.
+
+Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76"; Codex % "5h 1→56, W 0→25"; Fix rounds "c1 2, c2 1" or a
+number; My minutes a number. Unparsable cells are skipped, never guessed.
+"""
+
+import argparse
+import re
+import statistics
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ALARMS = ("usage-claude", "usage-codex", "fix-rounds", "start-tokens", "my-minutes", "promotion")
+USAGE_FACTOR = 1.5  # "up more than 50%"
+BASELINE_RUNS = 5
+MAX_FIX_ROUNDS = 2
+START_TOKEN_CAP = 40_000  # default set by the builder on 5 Dec 2026; the user may change it
+MIN_FIRES_FOR_FALSE_RATE = 2
+
+
+def table(text: str, first_column: str) -> list[dict[str, str]]:
+    """Rows of the first markdown table whose header starts with `first_column`, as {header: cell}."""
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if line.startswith("|") and cells and cells[0] == first_column:
+            rows = []
+            for row in lines[index + 2 :]:
+                if not row.startswith("|"):
+                    break
+                values = [cell.strip() for cell in row.strip().strip("|").split("|")]
+                rows.append(dict(zip(cells, values + [""] * (len(cells) - len(values)), strict=False)))
+            return rows
+    return []
+
+
+def _column(row: dict[str, str], prefix: str) -> str:
+    return next((value for key, value in row.items() if key.startswith(prefix)), "")
+
+
+def delta(cell: str, label: str) -> float | None:
+    """The used amount for `label` in a cell like "S 2→14, W 72→76" (label "S" -> 12)."""
+    match = re.search(rf"(?<![A-Za-z0-9]){re.escape(label)}\s*(\d+(?:\.\d+)?)\s*(?:→|->)\s*(\d+(?:\.\d+)?)", cell)
+    if not match:
+        return None
+    return float(match[2]) - float(match[1])
+
+
+def number(cell: str) -> float | None:
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*", cell or "")
+    return float(match[1]) if match else None
+
+
+def fix_rounds(cell: str) -> list[tuple[str, int]]:
+    if (single := number(cell)) is not None:
+        return [("run", int(single))]
+    return [(part, int(count)) for part, count in re.findall(r"([\w-]+)\s+(\d+)", cell or "")]
+
+
+def find_alarms(root: Path) -> list[tuple[str, str, str]]:
+    """(alarm, subject, message) for every alarm condition in the current files."""
+    found = []
+    usage_text = _read(root / "docs" / "USAGE.md")
+    runs = table(usage_text, "Date")
+    for alarm, column, label in (("usage-claude", "Claude %", "S"), ("usage-codex", "Codex %", "5h")):
+        used = [(row.get("Run", "?"), delta(_column(row, column), label)) for row in runs]
+        used = [(run, value) for run, value in used if value is not None]
+        for index in range(1, len(used)):
+            run, value = used[index]
+            baseline = statistics.median(v for _, v in used[max(0, index - BASELINE_RUNS) : index])
+            if baseline > 0 and value > USAGE_FACTOR * baseline:
+                found.append((alarm, run, f"{run}: {label} usage {value:g} vs median {baseline:g} of earlier runs"))
+    for row in runs:
+        for part, count in fix_rounds(row.get("Fix rounds", "")):
+            if count > MAX_FIX_ROUNDS:
+                run = row.get("Run", "?")
+                found.append(("fix-rounds", f"{run}/{part}", f"{run}: {part} needed {count} fix rounds"))
+    minutes = [(row.get("Run", "?"), number(row.get("My minutes", ""))) for row in runs]
+    minutes = [(run, value) for run, value in minutes if value is not None]
+    for index in range(2, len(minutes)):
+        (_, a), (_, b), (run, c) = minutes[index - 2 : index + 1]
+        if a < b < c:
+            found.append(("my-minutes", run, f"{run}: your minutes went up twice in a row ({a:g} → {b:g} → {c:g})"))
+    for row in _sessions(usage_text):
+        tokens = number(row.get("Starting overhead (tokens)", "").replace(",", ""))
+        if tokens is not None and tokens > START_TOKEN_CAP:
+            session = f"{row.get('Date', '?')} {row.get('Session', '')}".strip()
+            found.append(("start-tokens", session, f"{session}: started at {tokens:g} tokens (cap {START_TOKEN_CAP})"))
+    for row in table(_read(root / "docs" / "learning" / "process.md"), "Date"):
+        status = row.get("Status", "").lower()
+        if "worse" in status and "revert" not in status:
+            name = row.get("Name", "?")
+            found.append(("promotion", name, f"promotion '{name}' made things worse and is not reverted"))
+    return found
+
+
+def _sessions(usage_text: str) -> list[dict[str, str]]:
+    marker = usage_text.find("## Sessions")
+    return table(usage_text[marker:], "Date") if marker != -1 else []
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def check(root: Path, today: str, *, write: bool = True) -> list[str]:
+    learning = root / "docs" / "learning"
+    alarms_file = learning / "alarms.md"
+    logged = table(_read(alarms_file), "Date")
+    seen = {(row.get("Alarm", ""), row.get("Subject", "")) for row in logged}
+    dot = _read(learning / "dot.md")
+    false_rows = table(dot[dot.find("## False alarms") :], "Date") if "## False alarms" in dot else []
+    paused = table(dot[dot.find("## Paused checks") :], "Check") if "## Paused checks" in dot else []
+
+    out, new_rows = [], []
+    fired_now = set()
+    for alarm, subject, message in find_alarms(root):
+        if (alarm, subject) in seen:
+            continue
+        seen.add((alarm, subject))
+        fired_now.add(alarm)
+        out.append(f"ALARM {alarm}: {message}")
+        new_rows.append(f"| {today} | {alarm} | {subject} | {message} |")
+
+    fired = {}
+    for alarm, _ in seen:
+        fired[alarm] = fired.get(alarm, 0) + 1
+    for alarm in ALARMS:
+        false = sum(1 for row in false_rows if row.get("Alarm") == alarm)
+        key = ("false-rate", alarm)
+        if fired.get(alarm, 0) >= MIN_FIRES_FOR_FALSE_RATE and false * 2 > fired[alarm] and key not in seen:
+            seen.add(key)
+            message = f"{false} of {fired[alarm]} '{alarm}' alarms were false: loosen or drop it (your yes)"
+            out.append(f"REVIEW {alarm}: {message}")
+            new_rows.append(f"| {today} | false-rate | {alarm} | {message} |")
+
+    for row in paused:
+        check_name, watch = row.get("Check", "?"), row.get("Watch alarm", "")
+        if watch not in ALARMS:
+            out.append(f"ERROR paused check '{check_name}': watch alarm '{watch}' does not exist; add it first")
+        elif watch in fired_now:
+            out.append(f"BACK TO DOT: check '{check_name}' (its watch alarm '{watch}' fired)")
+
+    if write and new_rows:
+        text = _read(alarms_file) or _ALARMS_HEADER
+        alarms_file.write_text(text.rstrip("\n") + "\n" + "\n".join(new_rows) + "\n", encoding="utf-8")
+    return out
+
+
+_ALARMS_HEADER = """# Harvest alarms
+
+Written by scripts/harvest_check.py at each /end-session; each alarm appears once. Dot reads this file.
+Cap: 150 lines.
+
+| Date | Alarm | Subject | Message |
+|------|-------|---------|---------|
+"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--date", default=datetime.now(UTC).date().isoformat())
+    parser.add_argument("--dry-run", action="store_true", help="print, don't append to alarms.md")
+    args = parser.parse_args(argv)
+    lines = check(args.root, args.date, write=not args.dry_run)
+    print("\n".join(lines) if lines else "harvest_check: no new alarms")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

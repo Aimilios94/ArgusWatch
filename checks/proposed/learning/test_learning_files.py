@@ -1,13 +1,15 @@
 """Contract: the learning harvest files (PLAN v2 points 23-27).
 
-docs/learning/{findings,skill-candidates,role-notes,routing,process,approvals,seeds,mcp,dot}.md and docs/USAGE.md exist
+docs/learning/{findings,skill-candidates,role-notes,routing,process,approvals,seeds,mcp,dot,alarms}.md and docs/USAGE.md
+exist
 and stay at most 150 lines; docs/learning/expertise/{codex,reviewer}.md stay at most 40 lines and 3,000 characters.
 USAGE.md has one table with the agreed columns (including "My minutes"); process.md has a "HARNESS CHANGES log"
 section; approvals.md logs recommendation, decision and outcome; findings.md records who caught each bug.
 seeds.md has one row per seeded plan component (component, plan, seeded by, collected in, since, data) with at least
 the ten starting components; mcp.md has the per-session columns (calls and errors per tool, fence refusals, cut
 results and read_more use, unused tools); dot.md has the self-report columns and both revert rules (shrink Dot's
-review checklist; back to manual resumes).
+review checklist; back to manual resumes) plus the "False alarms" and "Paused checks" tables that
+scripts/harvest_check.py reads; alarms.md has the alarm log table.
 """
 
 from pathlib import Path
@@ -26,6 +28,7 @@ HARVEST = [
     "seeds.md",
     "mcp.md",
     "dot.md",
+    "alarms.md",
 ]
 SEEDED = [
     "Evals",
@@ -115,6 +118,15 @@ def test_dot_self_reports():
         assert column in row, column
     text = path.read_text(encoding="utf-8")
     assert "shrink Dot's review checklist" in text and "manual resumes" in text
+    assert "## False alarms" in text and "## Paused checks" in text
+    assert "| Date | Alarm | Subject | Why false |" in text
+    assert "| Check | Paused on | Watch alarm | Reconsider at |" in text
+
+
+def test_alarm_log():
+    row = header(LEARNING / "alarms.md", "Date")
+    for column in ("Date", "Alarm", "Subject", "Message"):
+        assert column in row, column
 
 
 def test_mcp_summary_columns():

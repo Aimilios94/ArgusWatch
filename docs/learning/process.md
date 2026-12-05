@@ -6,6 +6,9 @@ Cap: 150 lines.
 
 ## Promotions
 
+Status: `active` (not measured yet), `better`, `no gain`, `worse`, `reverted`. `scripts/harvest_check.py` alarms on
+`worse` until the row says `reverted`.
+
 | Date | Name | Before → after | Expected effect | Measure (after 3–5 runs) | Status |
 |------|------|----------------|-----------------|--------------------------|--------|
 | 2026-12-05 | Test container for Codex feedback | Codex had no test feedback → throwaway container | Codex sees real failures, 2 fix rounds at most | Fix rounds per part | active |
