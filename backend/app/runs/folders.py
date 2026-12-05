@@ -42,11 +42,13 @@ def clean_slug(slug: str) -> str:
 
 
 def _write_atomic(path: Path, text: str) -> None:
-    """Write via a temp file in the same folder, then replace: a crash never leaves half a file."""
+    """Write via a temp file in the same folder, synced to disk, then replace: a crash never leaves half a file."""
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)

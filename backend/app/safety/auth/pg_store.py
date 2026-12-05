@@ -25,6 +25,8 @@ from backend.app.db.tables import (
 )
 
 PASSKEY_FIELDS = ("credential_id", "public_key", "sign_count", "transports", "label", "created", "last_used")
+# Held until the transaction ends; every passkey write takes it, so they run one at a time.
+PASSKEY_LOCK = sa.select(sa.func.pg_advisory_xact_lock(0x41524755))  # "ARGU"
 
 
 class PgAuthStore:
@@ -105,8 +107,19 @@ class PgAuthStore:
     async def get_passkey(self, credential_id: str) -> dict | None:
         return await self._one(sa.select(passkey).where(passkey.c.credential_id == credential_id))
 
+    async def add_first_passkey(self, new: dict) -> bool:
+        """Adds the passkey only if none exists; the advisory lock makes two racing first enrolments queue."""
+        async with self._engine.begin() as conn:
+            await conn.execute(PASSKEY_LOCK)
+            if (await conn.execute(sa.select(passkey.c.credential_id).limit(1))).first() is not None:
+                return False
+            await conn.execute(sa.insert(passkey).values({k: new[k] for k in PASSKEY_FIELDS}))
+            return True
+
     async def replace_passkeys(self, new: dict) -> None:
-        await self._run(sa.delete(passkey), sa.insert(passkey).values({k: new[k] for k in PASSKEY_FIELDS}))
+        await self._run(
+            PASSKEY_LOCK, sa.delete(passkey), sa.insert(passkey).values({k: new[k] for k in PASSKEY_FIELDS})
+        )
 
     async def update_sign_count(self, credential_id: str, sign_count: int, at: dt.datetime) -> None:
         await self._run(

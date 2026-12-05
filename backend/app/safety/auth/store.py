@@ -23,6 +23,7 @@ class AuthStore(Protocol):
 
     async def list_passkeys(self) -> list[dict]: ...
     async def get_passkey(self, credential_id: str) -> dict | None: ...
+    async def add_first_passkey(self, passkey: dict) -> bool: ...
     async def replace_passkeys(self, passkey: dict) -> None: ...
     async def update_sign_count(self, credential_id: str, sign_count: int, at: dt.datetime) -> None: ...
 
@@ -112,6 +113,13 @@ class MemoryAuthStore:
     async def get_passkey(self, credential_id: str) -> dict | None:
         row = self._t["passkey"].get(credential_id)
         return dict(row) if row else None
+
+    async def add_first_passkey(self, passkey: dict) -> bool:
+        """Adds the passkey only if none exists yet (no await in between, so it is atomic here)."""
+        if self._t["passkey"]:
+            return False
+        self._t["passkey"] = {passkey["credential_id"]: dict(passkey)}
+        return True
 
     async def replace_passkeys(self, passkey: dict) -> None:
         self._t["passkey"] = {passkey["credential_id"]: dict(passkey)}

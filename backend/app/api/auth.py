@@ -72,7 +72,10 @@ def build_router(service: AuthService) -> APIRouter:
         return {"ok": True}
 
     @router.post("/fresh/options")
-    async def fresh_options():
+    async def fresh_options(request: Request):
+        value = request.cookies.get(COOKIE_NAME)
+        if not value or not await service.session_valid(value):
+            raise HTTPException(status_code=401, detail="no session")
         return await service.fresh_options()
 
     @router.post("/fresh")

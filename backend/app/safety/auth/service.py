@@ -195,7 +195,9 @@ class AuthService:
         passkey = await self._verify_registration(credential, "register")
         if not await self.store.use_pc_token(token_hash, self.clock()):
             raise await self._fail("pc_token", "pc_token", "PC token already used")
-        await self.store.replace_passkeys(passkey)
+        if not await self.store.add_first_passkey(passkey):  # atomic: two racing first enrolments, one wins
+            await self.record("register", "refused", "a passkey already exists")
+            raise AuthError("a passkey already exists")
         codes = await self._issue_recovery_codes()
         await self.record("register", "ok")
         return codes
@@ -268,8 +270,10 @@ class AuthService:
         """Accepts a fresh check made in the last `fresh_seconds` in this live session, once."""
         row = await self.store.take_fresh(_hash(fresh_token))
         if row is None or row["expires"] <= self.clock() or row["session"] != _hash(session):
+            await self.record("fresh", "refused", "fresh token unknown, expired, used or of another session")
             raise AuthError("no fresh check")
         if not await self.session_valid(session):
+            await self.record("fresh", "refused", "no session")
             raise AuthError("no session")
 
     async def new_recovery_codes(self, session: str, fresh_token: str) -> list[str]:
