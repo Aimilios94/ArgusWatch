@@ -37,8 +37,9 @@ def make_repo(path):
     git(path, "init", "-b", "main")
     git(path, "config", "user.name", "MCP Fixture")
     git(path, "config", "user.email", "mcp-fixture@example.test")
-    (path / "tracked.txt").write_text("initial line\n", encoding="utf-8")
-    (path / "other.txt").write_text("initial other\n", encoding="utf-8")
+    # LF on every system, so no file depends on the host's core.autocrlf.
+    (path / "tracked.txt").write_text("initial line\n", encoding="utf-8", newline="\n")
+    (path / "other.txt").write_text("initial other\n", encoding="utf-8", newline="\n")
     git(path, "add", "tracked.txt", "other.txt")
     git(path, "-c", "core.hooksPath=" + str(path / ".git" / "disabled-hooks"), "commit", "-m", "fixture baseline")
     return path
@@ -111,7 +112,7 @@ def marker_helper(script, *, clean_filter=False, fail=False):
         source += "sys.stdout.buffer.write(sys.stdin.buffer.read())\n"
     if fail:  # a probe that exits 0 could let git report success for the wrong reason
         source += "sys.exit(1)\n"
-    script.write_text(source, encoding="utf-8")
+    script.write_text(source, encoding="utf-8", newline="\n")
     return f'"{Path(sys.executable).as_posix()}" "{script.as_posix()}"', marker
 
 
@@ -126,7 +127,7 @@ def test_input_hook_ignored(run, mcp, repo, tmp_path):
     git(repo, "commit", "--allow-empty", "-m", "hook control")
     assert marker.exists()
     marker.unlink()
-    (repo / "tracked.txt").write_text("changed\n", encoding="utf-8")
+    (repo / "tracked.txt").write_text("changed\n", encoding="utf-8", newline="\n")
 
     async def check():
         async with mcp.active(include_c2=True) as (client, _):
@@ -155,7 +156,7 @@ def test_exterior_git_metadata_denied(run, mcp, repo, tmp_path, commands):
     outside = make_repo(tmp_path / "outside")
     linked = mcp.root / "linked"
     linked.mkdir()
-    (linked / ".git").write_text(f"gitdir: {(outside / '.git').as_posix()}\n", encoding="utf-8")
+    (linked / ".git").write_text(f"gitdir: {(outside / '.git').as_posix()}\n", encoding="utf-8", newline="\n")
 
     async def check():
         async with mcp.active(include_c2=True) as (client, _):
@@ -169,8 +170,8 @@ def test_exterior_git_metadata_denied(run, mcp, repo, tmp_path, commands):
 
 
 def test_commit_writes_only_git_dir(run, mcp, repo):
-    (repo / "tracked.txt").write_text("selected café\n", encoding="utf-8")
-    (repo / "other.txt").write_text("staged but unselected\n", encoding="utf-8")
+    (repo / "tracked.txt").write_text("selected café\n", encoding="utf-8", newline="\n")
+    (repo / "other.txt").write_text("staged but unselected\n", encoding="utf-8", newline="\n")
     git(repo, "add", "other.txt")
     before = snapshot(mcp.root)
     old_head = git(repo, "rev-parse", "HEAD")
@@ -192,7 +193,7 @@ def test_commit_writes_only_git_dir(run, mcp, repo):
 
 
 def test_branch_leaves_worktree_untouched(run, mcp, repo):
-    (repo / "untracked.txt").write_text("work in progress", encoding="utf-8")
+    (repo / "untracked.txt").write_text("work in progress", encoding="utf-8", newline="\n")
     before = snapshot(repo, without_git=True)
     head = git(repo, "rev-parse", "HEAD")
 
@@ -210,7 +211,7 @@ def test_branch_leaves_worktree_untouched(run, mcp, repo):
 def test_diff_helper_never_runs(run, mcp, repo, tmp_path):
     command, marker = marker_helper(tmp_path / "diff helper.py")
     git(repo, "config", "diff.external", command)
-    (repo / "tracked.txt").write_text("changed line\n", encoding="utf-8")
+    (repo / "tracked.txt").write_text("changed line\n", encoding="utf-8", newline="\n")
     git(repo, "diff")
     assert marker.exists()
     marker.unlink()
@@ -228,15 +229,15 @@ def test_diff_helper_never_runs(run, mcp, repo, tmp_path):
     "path", ["../outside.txt", "checks/locked/fenced.txt", "checks", pytest.param("link.txt", marks=LINUX)]
 )
 def test_commit_rejects_unfenced_paths(run, mcp, repo, path):
-    (mcp.root / "outside.txt").write_text("outside repo", encoding="utf-8")
+    (mcp.root / "outside.txt").write_text("outside repo", encoding="utf-8", newline="\n")
     locked = repo / "checks" / "locked"
     locked.mkdir(parents=True)
-    (locked.parent / "allowed.txt").write_text("ordinary descendant", encoding="utf-8")
-    (locked / "fenced.txt").write_text("fenced", encoding="utf-8")
-    (repo / "tracked.txt").write_text("allowed change\n", encoding="utf-8")
+    (locked.parent / "allowed.txt").write_text("ordinary descendant", encoding="utf-8", newline="\n")
+    (locked / "fenced.txt").write_text("fenced", encoding="utf-8", newline="\n")
+    (repo / "tracked.txt").write_text("allowed change\n", encoding="utf-8", newline="\n")
     if path == "link.txt":
         (repo / path).symlink_to(mcp.root / "outside.txt")
-    (repo / "other.txt").write_text("staged before refusal", encoding="utf-8")
+    (repo / "other.txt").write_text("staged before refusal", encoding="utf-8", newline="\n")
     git(repo, "add", "other.txt")
     before = snapshot(repo)
 
@@ -260,7 +261,7 @@ def test_commit_rejects_unfenced_paths(run, mcp, repo, path):
     ("tool", "expected"), [("git_status", "main"), ("git_log", "fixture baseline"), ("git_diff", "+read-only check")]
 )
 def test_read_only_git_keeps_git_bytes(run, mcp, repo, tool, expected):
-    (repo / "tracked.txt").write_text("read-only check\n", encoding="utf-8")
+    (repo / "tracked.txt").write_text("read-only check\n", encoding="utf-8", newline="\n")
     # Same bytes, stale cached stat information. Give ordinary Git a byte-identical
     # alternate index for this same worktree so inode differences cannot explain the refresh.
     clean = repo / "other.txt"
@@ -293,7 +294,7 @@ def test_git_commands_have_30_second_limit(run, mcp, repo, commands):
         async with mcp.active(include_c2=True) as (client, _):
             assert "main" in await git_output(mcp, client, "git_status")
             await mcp.call(client, "git_branch", repo="repo", name="limited")
-            (repo / "tracked.txt").write_text("limited change\n", encoding="utf-8")
+            (repo / "tracked.txt").write_text("limited change\n", encoding="utf-8", newline="\n")
             await mcp.call(client, "git_commit", repo="repo", message="limited", paths=["tracked.txt"])
             assert commands
             assert all(0 < options["timeout"] <= 30 and not options.get("shell") for _, options in commands)
@@ -304,7 +305,7 @@ def test_git_commands_have_30_second_limit(run, mcp, repo, commands):
 def test_commit_literal_pathspec(run, mcp, repo):
     chosen, adjacent = "item[1].txt", "item1.txt"
     for name in (chosen, adjacent):
-        (repo / name).write_text(name, encoding="utf-8")
+        (repo / name).write_text(name, encoding="utf-8", newline="\n")
     git(repo, "add", "--", adjacent)
 
     async def check():
@@ -321,7 +322,7 @@ def test_git_runner_ignores_helper_configuration(run, mcp, repo, tmp_path, monke
     command, marker = marker_helper(tmp_path / "fixture helper.py", clean_filter=source == "attributes")
     outside = tmp_path / "fixture-config"
     if source == "attributes":
-        (repo / ".gitattributes").write_text("tracked.txt filter=fixture\n", encoding="utf-8")
+        (repo / ".gitattributes").write_text("tracked.txt filter=fixture\n", encoding="utf-8", newline="\n")
         git(repo, "config", "filter.fixture.clean", command)
     elif source == "conditional-include":
         git(repo, "config", "-f", str(outside), "core.fsmonitor", command)
@@ -333,7 +334,7 @@ def test_git_runner_ignores_helper_configuration(run, mcp, repo, tmp_path, monke
         monkeypatch.setenv("GIT_CONFIG_KEY_1", "safe.directory")
         monkeypatch.setenv("GIT_CONFIG_VALUE_1", "*")
         assert "*" in git(repo, "config", "--get-all", "safe.directory").splitlines()
-    (repo / "tracked.txt").write_text("allowed modification\n", encoding="utf-8")
+    (repo / "tracked.txt").write_text("allowed modification\n", encoding="utf-8", newline="\n")
     # Use a disposable index so the fixture really exercises the configured helper.
     subprocess.run(
         ["git", "-C", str(repo), "add", "tracked.txt"],
@@ -421,14 +422,14 @@ async def assert_confined_result(client, tool, args, forbidden):
 def test_git_metadata_confined_through_execution(run, mcp, repo, tmp_path, monkeypatch, tool, args, layout):
     exterior = make_repo(tmp_path / "outside")
     canary = "exterior-fixture-only"
-    (exterior / "tracked.txt").write_text(canary, encoding="utf-8")
+    (exterior / "tracked.txt").write_text(canary, encoding="utf-8", newline="\n")
     git(exterior, "commit", "-am", canary)
     exterior_head = git(exterior, "rev-parse", "HEAD")
     git(exterior, "branch", "-m", canary)
     git(exterior, "symbolic-ref", "refs/heads/main", f"refs/heads/{canary}")
-    (exterior / "tracked.txt").write_text(canary + " worktree change", encoding="utf-8")
-    (exterior / canary).write_text(canary, encoding="utf-8")
-    (repo / "tracked.txt").write_text("inside changed", encoding="utf-8")
+    (exterior / "tracked.txt").write_text(canary + " worktree change", encoding="utf-8", newline="\n")
+    (exterior / canary).write_text(canary, encoding="utf-8", newline="\n")
+    (repo / "tracked.txt").write_text("inside changed", encoding="utf-8", newline="\n")
     before = snapshot(exterior)
 
     async def check():
@@ -436,15 +437,15 @@ def test_git_metadata_confined_through_execution(run, mcp, repo, tmp_path, monke
             control = await mcp.call(client, tool, repo="repo", **args)
             if tool == "git_commit":
                 assert control["object_id"] == git(repo, "rev-parse", "HEAD")
-                (repo / "tracked.txt").write_text("second inside change", encoding="utf-8")
+                (repo / "tracked.txt").write_text("second inside change", encoding="utf-8", newline="\n")
             elif tool == "git_branch":
                 git(repo, "branch", "-D", args["name"])
             else:
                 expected = {"git_status": "main", "git_log": "fixture baseline", "git_diff": "+inside changed"}
                 assert expected[tool] in "".join(await mcp.pages(client, control["result_id"]))
             if layout == "alternates":
-                (repo / ".git/objects/info/alternates").write_text(
-                    (exterior / ".git/objects").as_posix() + "\n", encoding="utf-8"
+                (repo / ".git/objects/info/alternates").write_text(  # LF: git reads a CR as part of the path
+                    (exterior / ".git/objects").as_posix() + "\n", encoding="utf-8", newline="\n"
                 )
                 # Make log and diff depend on objects found only in the exterior store.
                 git(repo, "update-ref", "HEAD", exterior_head)
@@ -480,12 +481,14 @@ def test_git_metadata_confined_through_execution(run, mcp, repo, tmp_path, monke
 @pytest.mark.parametrize("staged", [False, True])
 def test_git_diff_redacts_protected_changes(run, mcp, repo, staged):
     protected = repo / ".env.local"
-    protected.write_text("BASELINE=fixture-before\n", encoding="utf-8")
+    protected.write_text("BASELINE=fixture-before\n", encoding="utf-8", newline="\n")
     git(repo, "add", "-f", protected.name)
     git(repo, "commit", "-m", "synthetic fixture")
     canary = "private-fixture-change"
-    protected.write_text("CHANGED=" + canary + "\n", encoding="utf-8")
-    (repo / "tracked.txt").write_text("".join(f"visible change {i:04d}\n" for i in range(500)), encoding="utf-8")
+    protected.write_text("CHANGED=" + canary + "\n", encoding="utf-8", newline="\n")
+    (repo / "tracked.txt").write_text(
+        "".join(f"visible change {i:04d}\n" for i in range(500)), encoding="utf-8", newline="\n"
+    )
     if staged:
         git(repo, "add", "-u")
     raw = git(repo, "diff", *(["--cached"] if staged else []))
@@ -510,7 +513,7 @@ def test_git_diff_redacts_protected_changes(run, mcp, repo, staged):
 def test_small_diff_summary_and_quoted_continuation(run, mcp, repo):
     """git_diff returns change_count and result_id. read_file returns size_bytes, path and result_id."""
     canary = "short-private-diff-fixture"
-    (repo / "tracked.txt").write_text(canary + "\n", encoding="utf-8")
+    (repo / "tracked.txt").write_text(canary + "\n", encoding="utf-8", newline="\n")
 
     async def check():
         async with mcp.active(include_c2=True) as (client, _):
