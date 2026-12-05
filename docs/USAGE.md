@@ -8,3 +8,10 @@ Cap: 150 lines.
 |------|-----|------|-----------------|--------------------------------------------|----------------------|------------|--------------|------------|--------|
 
 First row: PR (c) MCP server, at its end.
+
+## Sessions
+
+One row per session: the starting token overhead noted by /start-session (the user's `/context` total, or "est." from the auto-loaded files).
+
+| Date | Session | Starting overhead (tokens) | Source |
+|------|---------|----------------------------|--------|

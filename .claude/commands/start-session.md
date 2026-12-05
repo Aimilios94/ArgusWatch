@@ -9,6 +9,7 @@ Start of a build session. AGENTS.md is already loaded; don't read it again.
    - your memory for this project (the `arguswatch-*` files in your memory folder)
    - `git log -10 --oneline --decorate`, plus `git status --short` and the current branch
    - the newest report in `runs/nightly/` (by file name; skip `last_run.log`). If it is from last night, note each finding.
+   - Note this session's starting token overhead for `/end-session`: the user's `/context` total if they give it, otherwise an estimate of the auto-loaded files (characters of `CLAUDE.md`, `AGENTS.md`, `MEMORY.md` and `docs/STATUS.md`, divided by 4), marked "est.".
 2. Open `docs/PLAN.md`, `DECISIONS.md` or `MAP.md` only for the sections the next step needs, not whole files.
 3. Reply in a few lines:
    - where we stand (branch, open PRs, what was last done)

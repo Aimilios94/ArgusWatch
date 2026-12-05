@@ -22,18 +22,28 @@ End of a build session. Do these steps in order.
    - Never secrets, keys, full logs or private file contents.
    - Merge a lesson into an existing line instead of repeating it. Keep the file under 60 lines; past that, list the oldest lines under WAITING FOR YOU for the user to prune.
    - No new lesson: leave the file unchanged.
-4. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
-5. **Commit and push.**
+4. **Learning harvest** (`docs/learning/`, PLAN v2 point 23). Capped: at most 3 new lines per file per session; every file stays under 150 lines (past that, list the oldest lines under WAITING FOR YOU for pruning). Names and short facts only; never secrets or log excerpts.
+   - `findings.md`: each real bug or false positive this session: bug, type, who caught it, fix.
+   - `skill-candidates.md`: count repeated procedures; at 3, mark "draft due" (a draft needs the user's OK).
+   - `role-notes.md`, `routing.md`: only what changed (a model or effort that worked or didn't).
+   - `approvals.md`: each approval question this session: recommendation, decision, outcome (update earlier outcomes).
+   - `expertise/codex.md` after each Codex run, `expertise/reviewer.md` when `findings.md` got a new bug type (40 lines / 3,000 characters each).
+   - `process.md`: each promotion (expected effect; measured after 3–5 runs; revert if no gain) and each HARNESS CHANGES line (step 7).
+   - `docs/USAGE.md`: one row per finished run. Ask the user once for "My minutes" (a rough number: approvals, copies, checks) and their Claude and Codex %; add this session's starting token overhead (from `/start-session`) to the sessions table.
+5. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
+6. **Commit and push.**
    - Commit on the current feature branch, never on `master`. Write the message to a file and use `git commit -F <file>`.
    - If the session is on a feature branch with an open PR, commit the end-session changes on that branch and push them to the same PR before it is merged. Never push to master; if on master, make a new branch.
    - Ask the user before pushing, unless they already said to push in this session.
-6. **Reply with this summary only, a few words per line:**
+7. **Reply with this summary only, a few words per line.** Add the HARNESS CHANGES section only if the harness changed this session (a new or changed rule, hook, script, expertise file, skill, promotion from Dot's review, model or effort change, or a revert); one line each, names only, and log the same lines in `docs/learning/process.md`:
 
 ```
 THIS SESSION
 - <done item>
 FIXED (mismatches found)
 - <item> (or "none")
+HARNESS CHANGES
+- <name>: <before> → <after>; <how it helps>; <how it's measured>
 NEXT STEPS
 1. <name>: <one-line what happens next>
 WAITING FOR YOU
