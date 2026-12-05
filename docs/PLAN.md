@@ -378,7 +378,7 @@ ArgusWatch/
       hooks/          every check in one place (before task, before and after tool call, after code change, before approval, after task); a crashed check blocks the action
       safety/         allow-lists, budgets, approvals, audit, kill switch
       runs/           run folders and stable ids
-      db/             models and migrations
+      db/             tables and Alembic migrations (a new table = a new migration; a merged one never changes)
     aiakos/           added in Phase 5, with its own CLI
     tests/  unit/  integration/  e2e/
     eval/   datasets/  results/  judge/
