@@ -7,6 +7,11 @@ Blocks the tool call (exit 2) when it:
 - runs Vibe without --worktree, or with --auto-approve / --yolo (they skip Vibe's denylist).
   Vibe is found by name (vibe, vibe-*, mistral-vibe), full or quoted path, or inside wrappers
   (cmd /c, powershell -c, bash -c, env, Start-Process, ...); each Vibe call is checked on its own;
+- runs Codex with --dangerously-bypass-approvals-and-sandbox, --yolo or the danger-full-access
+  sandbox mode, in any spelling (`-s`, `--sandbox=`, `-c sandbox_mode=…`), found like Vibe;
+  Text that only mentions Vibe or Codex is not a call: a search, print or git command (its quoted
+  text included, unless it holds `$(` or a backtick), and a quoted heredoc fed to one of them.
+  Command separators inside quotes don't split a command;
 - defines or uses a git alias that could run a program (`git -c alias.…`, `-c key=!…`,
   `git config … alias.… !…`);
 - changes the fence files (.claude/, .vibe/) from the shell: only reading, diffing and
@@ -107,8 +112,17 @@ VIBE_TOKEN_RE = re.compile(
 VIBE_INFO_RE = re.compile(r"""^["']?\s+(?:-v|--version|-h|--help|help|config)(?=$|[\s"'])""", re.IGNORECASE)
 VIBE_BYPASS_RE = re.compile(r"(?<![\w-])(--auto-approve|--yolo)(?![\w-])")
 VIBE_WORKTREE_RE = re.compile(r"(?<![\w-])--worktree(?![\w-])")
-# Command separators, including a lone & (runs the next command in bash and cmd).
-SEGMENT_SPLIT_RE = re.compile(r";|&&|\|\||\||&|\n")
+# A Codex program token: codex (.exe/.cmd/.js or not), with or without a path or quotes.
+CODEX_TOKEN_RE = re.compile(
+    r"""(?:^|(?<=[\s"'(=&`]))(?:[^\s"';&|`]*[\\/])?codex(?:\.exe|\.cmd|\.js)?(?=$|[\s"')`])""",
+    re.IGNORECASE,
+)
+CODEX_BYPASS_RE = re.compile(
+    r"(?<![\w-])(?:--dangerously-bypass-approvals-and-sandbox|--yolo)(?![\w-])|danger-full-access",
+    re.IGNORECASE,
+)
+# A heredoc start: <<WORD, <<-WORD, <<'WORD' or <<"WORD" (a quoted word: the body is not expanded).
+HEREDOC_RE = re.compile(r"""<<-?\s*(['"]?)([\w.-]+)\1""")
 # git aliases that can run any program: -c alias.x=..., -c key=!..., git config ... alias.x ... !
 GIT_ALIAS_RE = re.compile(
     r"""\bgit\b[^;&|\n]*?(?:\s-c\s*["']?alias\.|\s-c\s*["']?[\w.-]+=["']?!|\sconfig\b[^;&|\n]*\balias\.[^;&|\n]*!)""",
@@ -121,6 +135,89 @@ MENTION_ONLY_RE = re.compile(
     re.IGNORECASE,
 )
 SUBCOMMAND_RE = re.compile(r"\$\(|`|\(")
+SEPARATORS = ("&&", "||", ";", "|", "&", "\n")  # including a lone & (runs the next command in bash and cmd)
+
+
+def split_segments(cmd: str) -> list[str]:
+    """The command's parts, split at separators outside quotes. A heredoc body is skipped when it
+    can't run anything: fed to a mention-only command, and quoted or free of `$(` and backticks.
+    Any other body is split into lines and checked like commands."""
+    segments, buf, quote, i = [], [], "", 0
+    pending: list[tuple[str, bool, str]] = []  # (end word, quoted, the segment that opened it)
+    while i < len(cmd):
+        ch = cmd[i]
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = ""
+            elif ch == "\\" and quote == '"' and i + 1 < len(cmd):
+                buf.append(cmd[i + 1])
+                i += 1
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            buf.append(ch)
+            i += 1
+            continue
+        sep = next((s for s in SEPARATORS if cmd.startswith(s, i)), "")
+        if not sep:
+            buf.append(ch)
+            i += 1
+            continue
+        segment = "".join(buf)
+        segments.append(segment)
+        buf = []
+        if sep != "\n":
+            for m in HEREDOC_RE.finditer(segment):
+                pending.append((m.group(2), bool(m.group(1)), segment))
+            i += len(sep)
+            continue
+        for m in HEREDOC_RE.finditer(segment):
+            pending.append((m.group(2), bool(m.group(1)), segment))
+        i += 1
+        while pending:  # heredoc bodies start on the next line
+            word, quoted, opener = pending.pop(0)
+            end = cmd.find("\n", i)
+            body_lines = []
+            while True:
+                line = cmd[i:] if end < 0 else cmd[i:end]
+                i = len(cmd) if end < 0 else end + 1
+                if line.strip() == word or end < 0 and not line:
+                    break
+                body_lines.append(line)
+                if end < 0:
+                    break
+                end = cmd.find("\n", i)
+            body = "\n".join(body_lines)
+            inert = mention_only(opener.lstrip()) and (quoted or not re.search(r"\$\(|`", body))
+            if not inert:
+                segments.extend(body_lines)
+    segments.append("".join(buf))
+    return segments
+
+
+def active_text(segment: str) -> str:
+    """The parts of a segment the shell would still run: no single-quoted text, and only `$(` and
+    backticks from double-quoted text."""
+    out, quote = [], ""
+    for i, ch in enumerate(segment):
+        if quote:
+            if ch == quote:
+                quote = ""
+            elif quote == '"' and (ch == "`" or segment.startswith("$(", i)):
+                out.append(ch if ch == "`" else "$(")
+            continue
+        if ch in "'\"":
+            quote = ch
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
+def mention_only(segment: str) -> bool:
+    """A search, print or git command that can't start another program."""
+    return bool(MENTION_ONLY_RE.match(segment)) and not SUBCOMMAND_RE.search(active_text(segment.lstrip(" (")))
 
 
 def block(reason: str) -> None:
@@ -210,11 +307,18 @@ def is_env(path: str) -> bool:
     return Path(path).name.lower() == ".env"
 
 
+def check_codex(segment: str) -> None:
+    tokens = list(CODEX_TOKEN_RE.finditer(segment))
+    if tokens and CODEX_BYPASS_RE.search(segment[tokens[0].end():]):
+        block("Codex may not run with --dangerously-bypass-approvals-and-sandbox, --yolo or danger-full-access")
+
+
 def check_vibe(cmd: str) -> None:
-    for segment in SEGMENT_SPLIT_RE.split(cmd):
+    for segment in split_segments(cmd):
         # Mention-only, unless something inside could still run a command: $( ), backticks, ( ).
-        if MENTION_ONLY_RE.match(segment) and not SUBCOMMAND_RE.search(segment.lstrip(" (")):
+        if mention_only(segment):
             continue
+        check_codex(segment)
         tokens = list(VIBE_TOKEN_RE.finditer(segment))
         for i, token in enumerate(tokens):
             end = tokens[i + 1].start() if i + 1 < len(tokens) else len(segment)

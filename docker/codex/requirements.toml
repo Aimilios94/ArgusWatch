@@ -1,0 +1,22 @@
+# Codex managed requirements (Task 0, 5 Dec 2026). Root-owned at /etc/codex/requirements.toml;
+# they outrank ~/.codex/config.toml, project config and command-line flags.
+
+# Never danger-full-access: the sandbox stays on for every run.
+allowed_sandbox_modes = ["read-only", "workspace-write"]
+
+# The login lives in auth.json under CODEX_HOME (the cli-auth volume), not a keyring.
+cli_auth_credentials_store = "file"
+check_for_update_on_startup = false
+
+# No web search: outside text reaches Codex only through the task.
+allowed_web_search_modes = ["disabled"]
+
+# MCP allowlist: empty, so every MCP server and plugin server is off. MVP item 6 adds the app's
+# own server here as [mcp_servers.arguswatch] with its URL.
+mcp_servers = {}
+
+# No command run by Codex may read a .env file, or Codex's own login (auth.json in CODEX_HOME):
+# a sandboxed command can read everything else in the container, which holds nothing private.
+# Not .env.* : .env.example holds names only, and the build edits it.
+[permissions.filesystem]
+deny_read = ["/worktrees/**/.env", "/home/agent/.codex/auth.json"]

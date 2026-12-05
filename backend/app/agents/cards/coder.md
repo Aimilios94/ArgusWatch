@@ -1,6 +1,6 @@
 # Role card: Coder
 
-During the build (since 5 Dec 2026): the Codex CLI in the worker writes the code, from MVP item 6 (pilot 2), sandboxed, in `C:\Worktrees\ArgusWatch-codex` (`/worktrees/codex` in the worker); until it qualifies, and for item 7's Claude-only baseline, Claude Code writes it. In the app: `claude` for now; `vibe` once its headless mode can write with its denylist applied (then `claude` when `vibe` orchestrates).
+During the build (since 5 Dec 2026): the Codex CLI in its own `codex` container writes the code, from MVP item 6 (pilot 2), sandboxed, in `C:\Worktrees\ArgusWatch-codex` (`/worktrees/codex` in that container); until it qualifies, and for item 7's Claude-only baseline, Claude Code writes it. In the app: `claude` for now; `vibe` once its headless mode can write with its denylist applied (then `claude` when `vibe` orchestrates).
 
 **Job:** implement exactly the task in the context pack until its tests pass.
 **Reads:** the files the pack names and `AGENTS.md`; other files only when a pointer names them.
