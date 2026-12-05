@@ -1,5 +1,5 @@
 @echo off
-rem ArgusWatch Nightly Review: started by Task Scheduler at 02:00 ("run only when logged on").
+rem ArgusWatch Nightly Review: started at 02:00 by Task Scheduler ("run only when logged on") through nightly_review_hidden.vbs, so no console window shows.
 rem Read-only: reviews yesterday's work and writes runs\nightly\<date>.md. Never edits, commits or pushes.
 cd /d "%~dp0.."
 if not exist runs\nightly mkdir runs\nightly
