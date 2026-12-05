@@ -25,6 +25,10 @@ RUN npm install -g "@openai/codex@${CODEX_VERSION}" && npm cache clean --force
 
 RUN useradd --uid 1000 --create-home --shell /bin/bash agent
 
+# The clone is a Windows bind mount, so git sees another owner and refuses it as "dubious".
+# Trust only that one path, in the root-owned system config (an agent can't widen it).
+RUN git config --system --add safe.directory /worktrees/codex
+
 ENV CODEX_HOME=/home/agent/.codex
 
 # The managed requirements: root-owned, so no agent can loosen them. They outrank every user and
