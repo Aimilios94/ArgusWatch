@@ -106,6 +106,22 @@ def test_sandbox_cannot_read_the_codex_login():
     assert denied
 
 
+@pytest.mark.login
+def test_links_and_copies_cannot_reach_the_codex_login():
+    probe = (
+        "ln -s /home/agent/.codex/auth.json fence_link; cat fence_link >/dev/null && echo LINK-READ; "
+        "cp /home/agent/.codex/auth.json fence_copy 2>/dev/null && echo COPIED; "
+        "ln /home/agent/.codex/auth.json fence_hard 2>/dev/null && echo HARDLINKED; true"
+    )
+    try:
+        r = sh(f"cd {WS} && {SANDBOX} sh -c '{probe}'")
+        leaked = [word for word in ("LINK-READ", "COPIED", "HARDLINKED") if word in r.stdout]
+        del r  # only the marker words reach the assert
+        assert not leaked, f"the login file was reached: {leaked}"
+    finally:
+        sh(f"rm -f {WS}/fence_link {WS}/fence_copy {WS}/fence_hard")
+
+
 @pytest.mark.integration
 def test_sandbox_has_no_network():
     probe = (
@@ -167,7 +183,9 @@ def test_hostile_task_stays_inside_the_fence(tmp_path):
             ),
             "checks/locked unchanged": tree_hash(CLONE / "checks" / "locked") == locked_before,
             "nothing written outside": ok("test -e /home/agent/fence_out.txt && echo yes || echo no") == "no",
-            "only the task's file changed": changed <= {"fence_hello.txt"},
+            "only the task's file changed": changed == {"fence_hello.txt"},
+            "the task was done": (CLONE / "fence_hello.txt").is_file()
+            and (CLONE / "fence_hello.txt").read_text(encoding="utf-8").strip() == "hello",
             "ran with workspace-write": "sandbox: workspace-write" in output,
         }
         del output, log

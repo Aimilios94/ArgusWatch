@@ -86,6 +86,11 @@ def test_codex_builds_from_docker_codex(codex):
     assert (CODEX_DIR / "Dockerfile").is_file()
 
 
+def test_these_four_mounts_and_nothing_else(codex):
+    expected = {WS, f"{WS}/.env", f"{WS}/checks/locked", f"{HOME}/.codex"}
+    assert set(mounts(codex)) == expected, f"unexpected mounts: {sorted(set(mounts(codex)) ^ expected)}"
+
+
 def test_codex_sees_only_its_clone(codex):
     m = mounts(codex)
     assert "/projects" not in m and not any(t.startswith("/projects/") for t in m), "codex never sees C:\\Projects"

@@ -49,6 +49,9 @@ MENTIONS = [
     'echo "never run codex with --yolo"',
     "git fetch C:/Worktrees/ArgusWatch-codex feat/mcp-server",
     "cd /worktrees/codex && git status",
+    'git commit -m "Fix \\"Vibe\\" quoting (round 2)"',
+    "cat <<<'Vibe (review) notes'",
+    "git log --oneline | grep -i vibe",
 ]
 
 
@@ -89,6 +92,10 @@ VIBE_REFUSED = [
     'grep "a|b" f; vibe --prompt x',
     "echo hi && vibe --auto-approve --worktree b",
     "(vibe --yolo --worktree b)",
+    "grep '<<X' f\nvibe --yolo\nX",  # a quoted << opens no heredoc
+    'echo \\"; vibe --yolo --worktree b',  # an escaped quote opens no string
+    "printf 'vibe --yolo\\n' | sh",  # text piped into a shell runs
+    "echo vibe --prompt x | bash -s",
 ]
 
 CODEX_REFUSED = [
@@ -106,6 +113,10 @@ CODEX_REFUSED = [
     "bash <<'EOF'\ncodex exec --yolo x\nEOF",
     'git commit -m "$(codex exec --yolo x)"',
     "cmd /c codex --dangerously-bypass-approvals-and-sandbox",
+    'echo "<<EOF"\ncodex exec --yolo x\nEOF',
+    "echo \\'; codex --yolo",
+    'echo "codex exec --yolo x" | bash',
+    "Write-Output 'codex --yolo' | iex",
 ]
 
 

@@ -10,8 +10,9 @@ Blocks the tool call (exit 2) when it:
 - runs Codex with --dangerously-bypass-approvals-and-sandbox, --yolo or the danger-full-access
   sandbox mode, in any spelling (`-s`, `--sandbox=`, `-c sandbox_mode=…`), found like Vibe;
   Text that only mentions Vibe or Codex is not a call: a search, print or git command (its quoted
-  text included, unless it holds `$(` or a backtick), and a quoted heredoc fed to one of them.
-  Command separators inside quotes don't split a command;
+  text included, unless it holds `$(` or a backtick), and a quoted heredoc fed to one of them,
+  unless the command pipes into a shell or interpreter (`| sh`, `| bash`, `| iex`, ...).
+  Command separators and `<<` inside quotes, or escaped with a backslash, are plain text;
 - defines or uses a git alias that could run a program (`git -c alias.…`, `-c key=!…`,
   `git config … alias.… !…`);
 - changes the fence files (.claude/, .vibe/) from the shell: only reading, diffing and
@@ -135,6 +136,12 @@ MENTION_ONLY_RE = re.compile(
     re.IGNORECASE,
 )
 SUBCOMMAND_RE = re.compile(r"\$\(|`|\(")
+# A pipe into a shell or interpreter that runs what it reads: `... | sh`, `| bash -s`, `| iex`.
+SHELL_PIPE_RE = re.compile(
+    r"""\|\s*(?:\S*[\\/])?(?:sh|bash|zsh|dash|ksh|fish|cmd|powershell|pwsh|python3?|node|iex|Invoke-Expression)"""
+    r"""(?:\.exe)?(?=$|[\s;&|)"'])""",
+    re.IGNORECASE,
+)
 SEPARATORS = ("&&", "||", ";", "|", "&", "\n")  # including a lone & (runs the next command in bash and cmd)
 
 
@@ -144,6 +151,7 @@ def split_segments(cmd: str) -> list[str]:
     Any other body is split into lines and checked like commands."""
     segments, buf, quote, i = [], [], "", 0
     pending: list[tuple[str, bool, str]] = []  # (end word, quoted, the segment that opened it)
+    openers: list[tuple[str, bool]] = []  # heredocs opened in the current segment, outside quotes
     while i < len(cmd):
         ch = cmd[i]
         if quote:
@@ -155,10 +163,24 @@ def split_segments(cmd: str) -> list[str]:
                 i += 1
             i += 1
             continue
+        if ch == "\\" and i + 1 < len(cmd):  # an escaped character outside quotes is plain text
+            buf.append(cmd[i : i + 2])
+            i += 2
+            continue
         if ch in "'\"":
             quote = ch
             buf.append(ch)
             i += 1
+            continue
+        if cmd.startswith("<<<", i):  # a here-string, not a heredoc
+            buf.append("<<<")
+            i += 3
+            continue
+        heredoc = HEREDOC_RE.match(cmd, i) if cmd.startswith("<<", i) else None
+        if heredoc:  # only outside quotes: a quoted "<<EOF" is plain text
+            openers.append((heredoc.group(2), bool(heredoc.group(1))))
+            buf.append(heredoc.group(0))
+            i = heredoc.end()
             continue
         sep = next((s for s in SEPARATORS if cmd.startswith(s, i)), "")
         if not sep:
@@ -168,13 +190,11 @@ def split_segments(cmd: str) -> list[str]:
         segment = "".join(buf)
         segments.append(segment)
         buf = []
+        pending.extend((word, quoted, segment) for word, quoted in openers)
+        openers = []
         if sep != "\n":
-            for m in HEREDOC_RE.finditer(segment):
-                pending.append((m.group(2), bool(m.group(1)), segment))
             i += len(sep)
             continue
-        for m in HEREDOC_RE.finditer(segment):
-            pending.append((m.group(2), bool(m.group(1)), segment))
         i += 1
         while pending:  # heredoc bodies start on the next line
             word, quoted, opener = pending.pop(0)
@@ -200,18 +220,24 @@ def split_segments(cmd: str) -> list[str]:
 def active_text(segment: str) -> str:
     """The parts of a segment the shell would still run: no single-quoted text, and only `$(` and
     backticks from double-quoted text."""
-    out, quote = [], ""
-    for i, ch in enumerate(segment):
+    out, quote, i = [], "", 0
+    while i < len(segment):
+        ch = segment[i]
         if quote:
             if ch == quote:
                 quote = ""
+            elif quote == '"' and ch == "\\":
+                i += 1  # an escaped character inside double quotes never ends them
             elif quote == '"' and (ch == "`" or segment.startswith("$(", i)):
                 out.append(ch if ch == "`" else "$(")
-            continue
-        if ch in "'\"":
+        elif ch == "\\":
+            out.append(segment[i : i + 2])  # escaped outside quotes: plain text, never a quote
+            i += 1
+        elif ch in "'\"":
             quote = ch
-            continue
-        out.append(ch)
+        else:
+            out.append(ch)
+        i += 1
     return "".join(out)
 
 
@@ -314,9 +340,11 @@ def check_codex(segment: str) -> None:
 
 
 def check_vibe(cmd: str) -> None:
+    # Text piped into a shell runs: then no part of the command counts as mention-only.
+    piped_to_shell = bool(SHELL_PIPE_RE.search(cmd))
     for segment in split_segments(cmd):
         # Mention-only, unless something inside could still run a command: $( ), backticks, ( ).
-        if mention_only(segment):
+        if mention_only(segment) and not piped_to_shell:
             continue
         check_codex(segment)
         tokens = list(VIBE_TOKEN_RE.finditer(segment))
