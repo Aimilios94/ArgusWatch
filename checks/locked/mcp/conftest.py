@@ -195,7 +195,7 @@ class MCP:
             section = following
         pytest.fail("continuation did not terminate")
 
-    async def call(self, client, name, **arguments):
+    async def call(self, client, name, /, **arguments):  # positional-only: a tool argument may be called `name`
         result = await client.call_tool_mcp(name, arguments)
         assert not result.is_error
         assert len(result.content) == 1
