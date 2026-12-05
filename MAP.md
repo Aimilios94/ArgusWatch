@@ -9,12 +9,16 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `docs/STATUS.md`: where the build stands, the next step, what waits for the user. Written by /end-session, read by /start-session.
 - `docs/LESSONS.md`: one-line lessons from past sessions (date · what happened · what to do next time). Written by /end-session.
 - `docs/plans/`: one approved plan per build week (`week1-foundation.md`, `week2-fences.md`).
-- `pyproject.toml`: the Python project (uv, Python 3.12): dev tools, pytest markers, ruff settings. `uv.lock` pins them.
+- `pyproject.toml`: the Python project (uv, Python 3.12): runtime dependencies, dev tools, pytest markers, ruff settings. `uv.lock` pins them.
 - `docker-compose.yml`: the stack, project `arguswatch`: postgres, redis, cli-auth-init, worker. Secrets by name from `.env`.
 - `docker/postgres/`: `init/` SQL run once on a new database (creates the `vector` extension).
 - `docker/worker/`: the worker image (`Dockerfile`), its `entrypoint.sh` and `clean_settings.py` (clean CLI settings on every start), `managed-settings.json` (claude's root-owned policy: no claude.ai connectors, only the app's MCP server, fixed permission mode), and `env-mask` (the empty file over each repo's `.env`).
 - `backend/app/agents/cards/`: role cards (orchestrator, coder, researcher, reviewer).
-- `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review; `hooks/` for the guard hook (worktree fence, locked-folder mkdir, editable commands).
+- `backend/app/api/`: FastAPI routes; `auth.py` is the login routes and the `argus_session` cookie.
+- `backend/app/safety/auth/`: passkey login (MVP item 4): `service.py` (the rules), `store.py` (interface + in-memory store), `pg_store.py` (Postgres), `config.py`, and the PC commands `enrol.py` and `wipe.py` (`factory.py` builds the real service).
+- `backend/app/runs/`: run folders (MVP item 5): `folders.py` (ids, layout, summary template, state.json, checkpoints) and `store.py` (the rows behind them; in memory until the `api` service).
+- `backend/app/db/`: the database: `tables.py` (SQLAlchemy Core tables), `settings.py` (URL from the environment), `migrate.py` (`python -m backend.app.db.migrate`), `migrations/` (Alembic; new tables only by a new file in `versions/`).
+- `checks/locked/`: approved tests. Never write here. Week 1: `stack/`, `worker/`, `boot/`; `nightly/` for the night review; `hooks/` for the guard hook (worktree fence, locked-folder mkdir, editable commands); week 2: `auth/` (login), `runs/` (run folders).
 - `checks/proposed/`: tests waiting for the user's approval, one folder per feature.
 - `scripts/`: build helpers; `nightly_review.py` + `nightly_review.cmd` are the 02:00 read-only night review; `nightly_review_hidden.vbs` starts the .cmd with no console window.
 - `.claude/`: Claude Code project settings, the path guard hook, the GitHub MCP header helper, and `commands/` (/start-session, /end-session). Claude Code may edit `commands/`; settings, hooks and helpers are fenced.
