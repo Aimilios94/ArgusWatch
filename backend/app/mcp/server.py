@@ -11,6 +11,7 @@ from fastmcp.exceptions import AuthorizationError
 from fastmcp.resources.types import TextResource
 from fastmcp.server.middleware import Middleware
 from fastmcp.tools.base import ToolResult
+from mcp_types import SERVER_INFO_META_KEY
 
 from backend.app.runs.folders import RunFolders
 from backend.app.runs.store import RunAccessStore
@@ -55,6 +56,16 @@ def _card_tools(text: str) -> frozenset[str]:
 
 def _card_uri(role: str) -> str:
     return f"arguswatch://docs/cards/{role}.md"
+
+
+async def _preserve_tool_envelope(context, call_next):
+    result = await call_next(context)
+    if context.method == "tools/call" and (meta := result.get("_meta")):
+        # The SDK stamps modern replies after the FastMCP result-size check.
+        meta.pop(SERVER_INFO_META_KEY, None)
+        if not meta:
+            del result["_meta"]
+    return result
 
 
 class RoleMiddleware(Middleware):
@@ -140,6 +151,7 @@ def create_app(
         tasks=False,
         mask_error_details=True,
     )
+    server._mcp_server.middleware.append(_preserve_tool_envelope)
     for handler in (files.list_dir, files.read_file, files.write_file, files.search_files, results.read_more):
         server.tool(handler, output_schema=None)
     for uri, document in documents.items():

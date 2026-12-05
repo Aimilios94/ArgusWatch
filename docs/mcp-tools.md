@@ -8,7 +8,7 @@ The stateless HTTP endpoint is `/mcp`. The bearer binds each request to an activ
 
 ## read_file
 
-`read_file(path="project/README.md")` returns the relative path, `size_bytes` and a `result_id` for the text. Files must contain valid UTF-8 and fit within 1 MiB.
+`read_file(path="project/README.md")` returns the relative path, on-disk `size_bytes` and a `result_id` for the text. Continuations use LF line endings on every platform. Files must contain valid UTF-8 and fit within 1 MiB.
 
 ## write_file
 

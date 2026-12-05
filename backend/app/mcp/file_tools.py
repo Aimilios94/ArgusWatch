@@ -30,7 +30,7 @@ class FileTools:
                 data = file.read(cap + 1)
         if len(data) > cap:
             raise PathDenied()
-        text = data.decode("utf-8")
+        text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         if Path(raw).name.casefold() == ".env.example":
             text = env_names(text)
         return text, len(data)
