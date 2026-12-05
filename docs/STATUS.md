@@ -15,7 +15,8 @@ Updated 2026-12-05 (end of the Task 0 session).
 - c1 gate outside the sandbox (18:05 UTC): Linux 99 passed, 17 failed (4 are the c2 role lists), 1 skipped; Windows 84 passed, 18 failed, 15 skipped. Output in the run folder (`gate_c1_*.txt`).
 - Decided (user, 18:20 UTC): test feedback from the throwaway test container (`scripts/linux_tests.sh`, PLAN v2 point 22); Windows run only after Vibe's diff review; at most 2 Codex fix rounds per part, then Claude fixes; fix rounds on astra medium. Codex after c1: 5-hour 56% used, weekly 25%.
 - c1 done after fix round 1 (astra medium, 1dabe4f) + coder card trim (77bf346): Linux container 537 passed, only c2/c3 MCP cases fail (4 c2 role lists, `test_interleaved_http_identities` needs `save_note`, test_fetch, test_git, test_run_tools); Windows without `checks/locked/mcp` 439 passed. Note: two earlier Windows runs (18:01, 18:15 UTC) imported c1 code before Vibe's review; from now on Windows runs before Vibe use `--ignore=checks/locked/mcp`.
-- In progress: Vibe diff review of c1 (`git diff ca63dd5..77bf346`, code only).
+- Host-safety check of the code that ran on Windows before review (user's request): clean (my scan + a focused Vibe pass).
+- Vibe c1 diff review done (18:17 UTC): 3 medium (continuation memory cap, limit measured before the JSON-RPC wrapper, resources not size-checked), 4 low. Waiting for the user's decision on the fix list and the cap values.
 - Resume (if a limit stopped the build): rerun the Vibe c1 review if it has no output; fix findings above low; then the Windows MCP run; then c2 (git, fetch_url; astra high first pass, then at most 2 fix rounds on astra medium), c3 (run tools; sol medium), USAGE.md change, run summary, push + PR with the user's OK.
 
 ## Next step
