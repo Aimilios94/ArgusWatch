@@ -6,6 +6,8 @@ only read those fence folders; a test is locked from a worktree only by the exac
 `git -C <root>/<name> mv [-f] checks/proposed/<f> checks/locked/<f>`, run after the user's OK.
 The hook runs as Claude Code runs it: a subprocess fed the tool call as JSON. ARGUS_WORKTREES
 points it at a throwaway worktree root, so nothing real is touched; works in a git-archive copy.
+Tests of Windows path spellings (drive letters, mixed slashes) run only on Windows, where the hook
+runs; the check gate's Linux run skips them (5 Dec: the gate runs on both systems).
 """
 
 import json
@@ -21,6 +23,7 @@ HOOK = ROOT / ".claude" / "hooks" / "guard_paths.py"
 SETTINGS = ROOT / ".claude" / "settings.json"
 LOCKED_T = "checks/locked/nightly/test_x.py"
 PROPOSED_T = "checks/proposed/nightly/test_x.py"
+WINDOWS_ONLY = pytest.mark.skipif(sys.platform != "win32", reason="Windows path spellings; the hook runs on Windows")
 
 
 @pytest.fixture
@@ -96,7 +99,7 @@ def test_the_main_checkout_stays_fenced(wt):
         "extended",  # \\?\C:\...: a Windows path prefix that skips normalisation
         "device",  # \\.\C:\...
         "dotdot",  # <wt>/scripts/../.claude/...
-        "mixed",  # forward and back slashes mixed
+        pytest.param("mixed", marks=WINDOWS_ONLY),  # forward and back slashes mixed
     ],
 )
 def test_other_path_spellings_cannot_reach_a_worktree_fence_folder(wt, spelling):
@@ -168,6 +171,7 @@ def test_git_mv_f_over_an_existing_locked_test_in_a_worktree_is_allowed(wt):
     assert allowed(wt, "Bash", command=f"git -C {posix(wt)}/ArgusWatch-demo mv -f {PROPOSED_T} {LOCKED_T}")
 
 
+@WINDOWS_ONLY  # builds the C:/ and /c/ spellings from the drive letter
 @pytest.mark.parametrize(
     "cmd",
     [
