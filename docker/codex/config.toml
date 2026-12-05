@@ -1,0 +1,20 @@
+# Codex user config, copied over $CODEX_HOME/config.toml on every start (Task 0). Anything a
+# run left in the old file is gone. The managed requirements in /etc/codex enforce the limits;
+# this file sets the defaults inside them.
+sandbox_mode = "read-only"            # a coding run passes --sandbox workspace-write
+approval_policy = "never"             # `codex exec` can't ask; a command the sandbox blocks just fails
+cli_auth_credentials_store = "file"
+check_for_update_on_startup = false
+web_search = "disabled"
+
+[sandbox_workspace_write]
+network_access = false
+
+[history]
+persistence = "none"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false

@@ -42,7 +42,7 @@ services:
   cli-auth-init:
     image: busybox:1.37.0
     restart: unless-stopped
-    command: ["sh", "-c", "mkdir -p /cli-auth/claude /cli-auth/vibe && chown 1000:1000 /cli-auth/claude /cli-auth/vibe && touch /tmp/ready && exec sleep 2147483647"]
+    command: ["sh", "-c", "mkdir -p /cli-auth/claude /cli-auth/vibe /cli-auth/codex && chown 1000:1000 /cli-auth/claude /cli-auth/vibe /cli-auth/codex && touch /tmp/ready && exec sleep 2147483647"]
     volumes:
       - cli-auth:/cli-auth
     healthcheck:
@@ -83,6 +83,41 @@ services:
           memory: 8g
     healthcheck:
       # The entrypoint writes this file into the tmpfs home once the CLI settings are clean.
+      test: ["CMD", "test", "-f", "/home/agent/.ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+
+  # Codex CLI (Task 0, 5 Dec 2026): its own container, so the worker keeps its week 1 privileges.
+  # Only here does a seccomp profile (Docker's default plus the user-namespace calls) let Codex's
+  # sandbox (bubblewrap) run; no capability is added. It sees only the Codex clone, never C:\Projects.
+  codex:
+    build: ./docker/codex
+    image: arguswatch-codex:local
+    restart: unless-stopped
+    depends_on:
+      cli-auth-init:
+        condition: service_healthy
+    security_opt:
+      - seccomp=./docker/codex/seccomp-codex.json
+    tmpfs:
+      - /home/agent:uid=1000,gid=1000,mode=0700
+    volumes:
+      - C:/Worktrees/ArgusWatch-codex:/worktrees/codex
+      - ./docker/worker/env-mask:/worktrees/codex/.env:ro
+      - C:/Worktrees/ArgusWatch-codex/checks/locked:/worktrees/codex/checks/locked:ro
+      - type: volume
+        source: cli-auth
+        target: /home/agent/.codex
+        volume:
+          subpath: codex
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 4g
+    healthcheck:
       test: ["CMD", "test", "-f", "/home/agent/.ready"]
       interval: 10s
       timeout: 3s

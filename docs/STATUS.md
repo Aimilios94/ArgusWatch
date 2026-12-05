@@ -1,29 +1,28 @@
 # STATUS
 
-Updated 2026-12-05 (end of session).
+Updated 2026-12-05 (end of the Task 0 session).
 
 ## Done
-- Weeks 1 and the nightly, pilot 1, fences, approvals and relayed OKs: PRs #3–#13 merged. Week 2 plan: PR #15 merged (Task 0 before item 6; Codex codes, Vibe reviews, Claude gates).
-- PR #16 merged (5 Dec): MVP items 4–5. Passkey login (PC-token enrol, 30-day cookie, fresh check, recovery codes, re-enrol, wipe, lockout, `auth_event`), run folders, SQLAlchemy tables + Alembic 0001. 323 tests; 6 files locked in `checks/locked/{auth,runs}/`.
-- Nightly task starts hidden (`scripts/nightly_review_hidden.vbs`); first hidden run 6 Dec 02:00.
+- Weeks 1 and the nightly, pilot 1, fences, approvals, relayed OKs: PRs #3–#13 merged. Week 2 plan: PR #15. PR (a) login + run folders: PR #16. End of session 5 Dec (morning): PR #17.
+- PR #18 open (feat/task0-codex-setup), Task 0: Codex 0.174.0 in its own `codex` container (Docker's default seccomp + six namespace calls; mounts only `C:\Worktrees\ArgusWatch-codex` and the codex folder of cli-auth); root-owned requirements (read-only/workspace-write only, file login, no MCP, no web search, `.env` and `auth.json` unreadable); OpenAI terms row (build only, rule 15 unchanged); hook patch (Codex bypass flags, "Vibe" mentions, Vibe findings 1–3); 3 test files locked (`checks/locked/codex/`, `hooks/test_guard_cli_calls.py`); 439 tests; one hostile Codex run stayed inside the fence. The user is logged in to Codex in the container.
+- Clone `C:\Worktrees\ArgusWatch-codex` on `master` (7a66db9), no remote. Merged `chore/*` branches deleted.
 
 ## Where things are
-- `master` at PR #16; branch `chore/end-session-5dec` (this update). Worktree `C:\Worktrees\ArgusWatch-week2-login` can be removed.
+- Branch `feat/task0-codex-setup`, PR #18 open, waiting for the user's merge.
 
 ## Next step
-1. PR (b) Task 0: OpenAI terms row (the user's 5 Dec answer: consumer terms accepted for private code, training off, no Codex Cloud, ~30-day retention), safety rule 15, DECISIONS row; Codex CLI in the worker; fence test; hook patch.
-2. PR (c) MCP server (pilot 2: Codex writes the spec and codes item 6); PR (d) limits + `api` service, `PgRunStore`, the integration test in the container (item 7 repo lock = Claude-only baseline).
+1. PR (c) MCP server, pilot 2: update the clone to master (`git -C C:/Worktrees/ArgusWatch-codex fetch C:/Projects/ArgusWatch master`), build its `.venv` before each Codex run (no network in the sandbox), set git `safe.directory` for `/worktrees/codex` in the codex image; Codex writes the item 6 spec (read-only), then codes item 6 (workspace-write); Vibe reviews spec and diff; Claude runs the check gate.
+2. PR (d) limits + `api` service, `PgRunStore`, integration test in the container (item 7 = Claude-only baseline).
 
 ## Open questions
-- agy login method: week 3. A new folder under `C:\Projects` needs its own env-mask line.
-- Later: a model on/off flag on `Review`; known hook gaps (UNC/`subst` paths, `C:/Worktrees/…` only, `ARGUS_WORKTREES`, mkdir timing).
-- Hook patch (Task 0): "Vibe" in a commit message, heredoc or grep pattern is read as a `vibe` command (workaround `git commit -F`); allow rule for the locked-folder `mkdir` (refused by the permission check on 5 Dec; fenced: patch + Copy-Item).
+- Hook gap (low, Vibe re-check): a quoted or wrapped shell after a pipe (`| "sh"`, `| env sh`) keeps the mention-only exemption. Patch + Copy-Item later.
+- Locked-folder `mkdir` is refused by Claude Code's permission check (the user makes the folder by hand); an allow rule needs a settings change (fenced).
+- Week 3: a queue consumer in the codex container for coding runs; agy login method; a new folder under `C:\Projects` needs its own env-mask line.
 - Format: 4 old unformatted files (`scripts/nightly_review.py`; `checks/locked/nightly/test_nightly_review.py` via proposed + `git mv -f`; `.claude/hooks/guard_paths.py`, `.claude/helpers/github_mcp_headers.py` fenced).
-- Check gate: run `ruff check --no-cache` (the cache hid a lint error until a test moved to `checks/locked/`).
-- Nightly: cap model findings at medium; high only from fixed checks.
-- A Windows "open this .py with?" dialog appeared on 5 Dec; session commands all used `uv run`; still to check: the hook's `python` call, the Vibe runs, the hidden launcher.
-- PR #16 known limits: login lockout per path (not per client), run-folder writes from one process, `wipe` without the passkey lock, no directory fsync.
+- Nightly: cap model findings at medium; the 2026-12-04 report's findings 1–3 are accepted history (3 Dec, before the git mv rule), 4–13 model noise.
+- Windows "open this .py with?" dialog (5 Dec): still to check the hook's `python` call, the Vibe runs, the hidden launcher.
+- PR #16 known limits: login lockout per path, run-folder writes from one process, `wipe` without the passkey lock, no directory fsync.
 
 ## Waiting for the user
-- OK to push `chore/end-session-5dec` and open its PR.
+- Merge PR #18 on GitHub.
 - Check `runs/nightly/last_run.log` after the 6 Dec 02:00 hidden run.
