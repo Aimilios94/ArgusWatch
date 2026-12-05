@@ -25,7 +25,7 @@ During the build (since 5 Dec 2026): the Codex CLI in its own `codex` container 
 
 **Must**
 - Codex: `codex exec --sandbox workspace-write` in its clone only (the spec step uses `--sandbox read-only`). The clone has no push credentials and no `.env`; Claude Code fetches the branch and pushes.
-- Run `uv run pytest` and `uv run ruff check .` before reporting. Codex: its sandbox refuses all sockets, so it runs only lint and the tests its sandbox allows; the check gate runs the suite in a throwaway test container (`scripts/linux_tests.sh`: no network, no cli-auth, no `.env`, only the clone, read-only) and gives Codex the failures for the next round. At most 2 Codex fix rounds per part, then Claude Code fixes the rest.
+- Run `uv run pytest` and `uv run ruff check .` before reporting. Codex: only lint and the tests its sandbox allows; the gate's test container gives it the failures, at most 2 fix rounds per part (PLAN v2 point 22).
 - Database changes: a new Alembic file in `backend/app/db/migrations/versions/` plus the matching table in `backend/app/db/tables.py`; never edit a migration that is already on `master`. Secrets are stored only as hashes.
 - Report in 5 lines: files changed, test result, lint result, open questions, anything left undone.
 - Stop and report a question if the pack is unclear; don't guess.
