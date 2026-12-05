@@ -16,7 +16,7 @@ node_modules/
 dist/
 
 # Run data: local only, backed up separately (DECISIONS.md)
-runs/
+/runs/
 
 # Local tool state
 .claude/settings.local.json

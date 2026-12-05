@@ -3,13 +3,22 @@ name = "arguswatch"
 version = "0.1.0"
 description = "Personal AI command center: FastAPI backend, React PWA, agents in a Docker worker."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.1",
+    "httpx>=0.29.0",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn>=0.55.0",
+    "webauthn>=3.0.1",
+]
 
 [dependency-groups]
 dev = ["pytest>=8.3", "ruff>=0.8", "pyyaml>=6.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["checks/locked", "backend/tests"]
+pythonpath = ["."]
 addopts = "--strict-markers --import-mode=importlib -m 'not integration and not host and not reboot and not login'"
 markers = [
     "integration: needs the running stack",
