@@ -21,6 +21,7 @@ from .fetch import Fetch
 from .file_tools import FileTools
 from .git_tools import GitTools, RepositoryTooLarge
 from .results import Results, ResultTooLarge, calling_run
+from .run_tools import RunAuditMiddleware, RunTools
 
 _CHECKOUT = Path(__file__).resolve().parents[3]
 _TOOLS = frozenset(
@@ -137,8 +138,12 @@ def create_app(
     cards_root: Path | None = None,
     deliver_question: Callable[..., Awaitable[None]] | None = None,
 ):
+    if run_folders is None:
+        raise ValueError("Run storage is required.")
+
     verifier = RunVerifier(token_secret, run_store, clock)
     results = Results(clock)
+    runs = RunTools(run_folders, clock)
     files = FileTools(projects_root.resolve(strict=True), results)
     cards = cards_root or _CHECKOUT / "backend/app/agents/cards"
     documents = {f"arguswatch://docs/{name}": (_CHECKOUT / name).read_text("utf-8") for name in ("MAP.md", "AGENTS.md")}
@@ -148,10 +153,14 @@ def create_app(
         tools[role] = _card_tools(card)
         documents[_card_uri(role)] = card
 
+    middleware: list[Middleware] = [
+        RunAuditMiddleware(runs, _TOOLS),
+        RoleMiddleware(verifier, tools, documents.keys(), results),
+    ]
     server = FastMCP(
         "ArgusWatch",
         auth=verifier,
-        middleware=[RoleMiddleware(verifier, tools, documents.keys(), results)],
+        middleware=middleware,
         tasks=False,
         mask_error_details=True,
     )
@@ -162,6 +171,8 @@ def create_app(
         git = GitTools(files.root, results)
         fetch = Fetch(results, fetch_resolver, fetch_network_backend, fetch_clock, fetch_ssl_context)
         for handler in (git.git_status, git.git_diff, git.git_log, git.git_branch, git.git_commit, fetch.fetch_url):
+            server.tool(handler, output_schema=None)
+        for handler in (runs.save_note, runs.log_action, runs.ask_human):
             server.tool(handler, output_schema=None)
     for uri, document in documents.items():
         server.add_resource(

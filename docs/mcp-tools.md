@@ -56,3 +56,17 @@ A commit accepts up to 8,000 message characters and 100 paths, both inclusive.
 ## fetch_url
 
 `fetch_url(url="https://example.org/")` returns a quoted title and up to five preview lines. Pass `page_id` to `read_more` for the full extracted text. Each hop checks every DNS answer and opens a fresh connection to one verified public IP. HTTPS verifies the certificate against the URL hostname. HTTP and HTTPS on ports 80 and 443 are supported. The request allows five redirects and ten seconds total. HTML and plain text may use identity or gzip encoding, with independent 1 MiB limits before and after decompression.
+
+## save_note
+
+`save_note(text="Review complete")` appends a timestamped note to the verified role's entries in the run's `state.json` and returns `note_id`. Text may contain up to 8,000 characters.
+
+## log_action
+
+`log_action(action="Reviewed the plan", result="Ready")` records the action and result in the verified run's `steps.yaml` and returns `action_id`. Each field may contain up to 2,000 characters.
+
+## ask_human
+
+`ask_human(question="Which option should we use?")` saves a pending question in the verified run's `state.json` and returns `question_id` and status `pending`. Questions may contain up to 2,000 characters. Delivery comes in week 5.
+
+The MCP server requires run storage and refuses to start without it. Each authenticated MCP request adds an audit entry to `steps.yaml` with the verified role, operation and outcome (`ok` or `refused`). Audit entries omit bearer tokens and argument payloads.

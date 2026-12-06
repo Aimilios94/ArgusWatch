@@ -46,6 +46,21 @@ def mint_run_token(*, role: str, run_id: str, expires_at: int, secret: bytes) ->
     )
 
 
+def _token_claims(token: AccessToken | None) -> RunClaims | None:
+    if token is None:
+        return None
+    try:
+        values = token.claims
+        return RunClaims(values["role"], values["run_id"], values["exp"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def verified_claims() -> RunClaims | None:
+    """Read the identity accepted by the transport before per-operation authorization."""
+    return _token_claims(get_access_token())
+
+
 class RunVerifier(JWTVerifier):
     def __init__(self, secret: bytes, store: RunAccessStore, clock: Callable[[], int]):
         _check_secret(secret)
@@ -54,11 +69,10 @@ class RunVerifier(JWTVerifier):
         self.clock = clock
 
     async def _identity(self, token: AccessToken | None, *, active: bool) -> RunClaims | None:
-        if token is None:
-            return None
         try:
-            values = token.claims
-            claims = RunClaims(values["role"], values["run_id"], values["exp"])
+            claims = _token_claims(token)
+            if claims is None:
+                return None
             row = await self.store.get_run_access(claims.run_id)
             if row is None or row.deadline.utcoffset() is None:
                 return None
