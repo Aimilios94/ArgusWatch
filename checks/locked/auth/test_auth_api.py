@@ -59,8 +59,12 @@ def test_logout_ends_the_session_and_clears_the_cookie(client, phone):
 
 def test_a_forged_cookie_is_refused(client, phone):
     _login(client, phone)
-    client.cookies.set(COOKIE_NAME, "forged-session-value")
-    assert client.get("/auth/session").status_code == 401
+    real = client.cookies[COOKIE_NAME]
+    client.cookies.clear()
+    # Sent as a raw header, so the test doesn't depend on the client's cookie jar: httpx2 (Starlette's
+    # TestClient since fastmcp, 5 Dec) keeps a domain-less cookie beside the login's and sends the real one.
+    assert client.get("/auth/session", headers={"cookie": f"{COOKIE_NAME}={real}"}).status_code == 200
+    assert client.get("/auth/session", headers={"cookie": f"{COOKIE_NAME}=forged-session-value"}).status_code == 401
 
 
 def test_a_stolen_cookie_is_useless_after_logout(client, phone):

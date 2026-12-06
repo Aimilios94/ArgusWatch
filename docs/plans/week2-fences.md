@@ -146,6 +146,17 @@ Every library API is checked in Context7 before the code uses it. PRs, in order:
 12. Losing the phone and every recovery code: option B, a wipe command run on the PC. The wipe and enrol commands log to `auth_event`, need a typed confirmation, and are Level 4 for Dot (never).
 13. The Codex clone has no push credentials and no `.env`; Claude fetches its branch and pushes.
 
+## Item 6 answers (5 Dec 2026, the spec's open questions; spec in `runs/2026-12-05T1531_mcp-server/spec.md`)
+Codex writes the item 6 tests in their own run; the code comes in three runs in one PR: c1 (server core, token and role filter, resources, path fence, file tools, `read_more`, result limit) and c2 (git tools, `fetch_url`) on `gpt-6.2-astra` at high effort, c3 (`save_note`, `log_action`, `ask_human`) on `gpt-6.2-sol` at medium (PLAN v2 point 19). Because the spec and tests were written on `gpt-6.2-sol` at low effort, one read-only `gpt-6.2-astra` high pass looks for gaps in both before Vibe reviews the tests. The run store is an interface with an in-memory fake here; Postgres comes in PR (d).
+1. Run and role: one role per token-bearing run; active = status `running` and no end time; a task with several roles gets one run per role.
+2. Token: a standard JWT, HS256, checked by fastmcp's `JWTVerifier` (`joserfc`, a direct dependency); claims role, run id and expiry; `MCP_TOKEN_SECRET` at least 32 random bytes; expiry no later than the run's deadline; stateless JSON at `/mcp`.
+3. Paths: `.env` and `.env.*` refused, `.env.example` readable and writable (names only); symlinks in input paths, files with several hard links, Windows drive and UNC paths and `~` refused; contained absolute POSIX paths accepted; protected names matched case-insensitively.
+4. Git: only ordinary repos with their own `.git` folder; `git_branch` creates without checkout; `git_commit(repo, message, paths)` stages exactly the listed fenced paths, then commits; 30-second limit per git command.
+5. `fetch_url`: 1 MiB raw and 1 MiB decoded; at most 5 redirects; 10 seconds in total; HTML or plain text only; gzip or identity only; no HTTPS → HTTP redirect; ports 80 and 443 only; a fresh connection per hop.
+6. Results: the limit counts the final serialized payload; leftover text is tied to the run and role, expires with the run, oldest evicted at capacity. The Researcher gets only its own role card as a resource; the other roles get all six.
+7. Storage before Postgres: the run folder (notes and pending questions in `state.json`, actions in `steps.yaml`); c2 also logs every MCP call there.
+8. Search is literal text; files are UTF-8; `write_file` writes only into existing folders; each tool has size and work limits.
+
 ## Vibe's plan review (5 Dec 2026, 12 findings)
 Applied: the MCP token per run and role, checked against the active run (2); PLAN's "App login" row and the related lines updated (3); the PC token hashed, single use, with a guess limit, run through `docker compose exec api` (4); git tools fenced (5); the missing tests (6); waiting as a re-queue (9); a DECISIONS row for the week's answers (10); no-follow opens (11); v2 point 4 marked superseded (12). Not applied, with tests added instead: (1) `/etc/codex/requirements.toml` with `allowed_sandbox_modes` is documented by Codex, so a test now covers `danger-full-access` set in a config file; (7) httpx documents the `sni_hostname` extension, so a test now covers certificate checks staying on. Decided by the user: (8), option B.
 

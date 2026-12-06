@@ -1,3 +1,15 @@
+---
+tools:
+- list_dir
+- read_file
+- search_files
+- read_more
+- log_action
+- ask_human
+- git_status
+- git_log
+---
+
 # Role card: Orchestrator
 
 During the build: Claude Code, interactive, on Claude Pro. In the app (MVP item 9): the roster orchestrator (`claude` default, `vibe` second), following `ORCHESTRATOR.md`.
