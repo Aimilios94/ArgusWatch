@@ -36,6 +36,7 @@ Cap: 150 lines.
 | 28 | 2026-12-06 | The brief for the cleanup said "ignore session rows before 6 Dec", which contradicts the locked `test_start_tokens`; Codex stopped after 36k tokens, no file changed | spec error (contradicts a locked test) | Codex (stopped as the brief told it) | Locked test changed for the 20,000 cap (Vibe: no findings, `git mv -f` with the user's OK); date filter dropped, alarms already fire once per subject |
 | 29 | 2026-12-06 | The new newline check missed `open(..., "a"/"x"/"w+")`, `Path.open("w")` and a positional `newline`; after widening it flagged `tarfile.open(mode="w")` (binary) | gap + false positive | Vibe (gaps), gate (tarfile hit) | 2 Codex fix rounds; exempt binary receivers and `fileobj=` |
 | 30 | 2026-12-06 | The mutation check found 7 real gaps in 3 new test files that passed the gate and the diff review (gzip exemption, stale warnings file, empty Mode, double timeout, poll, pipe close, Windows-only branch); score 24/33 → 31/33 | weak test | Codex (sol, mutation check) | 19 test cases added; 2 accepted survivors (Mode unused, `KILL_TIMEOUT_S`) |
+| 31 | 2026-12-06 | `harvest_check` skipped the format check on every run row with a mode, so a bad usage cell would silently disable its alarm; passed 12 new tests and a 17/17 mutation check (neither covered the removed branch) | fail-open from an ambiguous brief | Vibe diff review (medium) | 2 lines removed, exact SKIPPED test added |
 
 ## Queued (not in the current PR)
 
