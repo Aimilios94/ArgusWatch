@@ -20,3 +20,12 @@ Written by the builder; cap: 150 lines.
 | Budget mode and split then route | Build workflow, PLAN points 29, 30 | mode per run; split runs vs unsplit (fix rounds, tokens, euros) | `docs/USAGE.md` (mode column), `docs/learning/routing.md` | 6 Dec 2026 | no data yet |
 | Mutation check before every lock | Build workflow, PLAN point 33 | survivors per lock, score before/after, Codex tokens | `docs/learning/process.md` (mutation table) | 6 Dec 2026 | yes |
 | Start-token cap on our part; process-stop rule; gate newline check | PLAN points 31, 32, 34 | start tokens per session (our part), kills asked/unasked, WARN lines per session | `docs/USAGE.md` sessions table, `docs/learning/findings.md`, `runs/gate/warnings.txt` | 6 Dec 2026 | yes |
+| Mode comparison | Build workflow, PLAN point 37 | cost, minutes, fix rounds and findings per mode | `docs/USAGE.md`, `docs/learning/routing.md` | 6 Dec 2026 | partly |
+| Mode switching (proposal) | not in PLAN as a rule (`docs/plans/mode-switch-proposal.md`) | usage readings, switches and whether the user changed them | `docs/learning/routing.md` | not applied | no data yet |
+| Model test bench | later, after the MVP (PLAN point 38) | replay candidates: task, spec, base commit | `docs/learning/seeds.md` (below) | 6 Dec 2026 | yes |
+
+## Replay candidates
+
+One line per merged PR: task; spec path; base commit. Spec paths under `runs/` are local (gitignored).
+
+- Nightly model findings capped at medium; mode comparison in `harvest_check`; `runs/2026-12-06T1817_nightly-medium-cap/spec.md`; 404fe62

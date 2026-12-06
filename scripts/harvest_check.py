@@ -11,6 +11,7 @@ printed for WAITING FOR YOU):
   start-tokens   our part of a session's starting tokens (memory, skills, MCP, agents) exceeds 20,000 (PLAN point 31)
   my-minutes     the user's minutes went up two runs in a row
   promotion      a promotion in process.md is marked worse and is not reverted
+  mode-comparison  the USAGE.md run table has at least 3 budget and 3 normal PRs
 Also: an alarm whose fires are over half false (false alarms are logged in dot.md) is flagged for loosening or
 dropping (the user's yes, HARNESS CHANGES); a paused Dot check must name a watch alarm that exists here, and when
 that alarm fires the check goes back to Dot.
@@ -20,17 +21,26 @@ cache write, cache read and output from the session transcript; k or M allowed; 
 (no alarm reads it; a cell with only a W part is skipped); Fix rounds "c1 2, c2 1" or a number; My minutes a number (0 if none); Starting overhead a number ("12,000" ok). "n/a" is allowed only in Codex %
 and Fix rounds (a run without Codex). Any other cell, n/a elsewhere and empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
 logged in alarms.md as "skipped-cell"), so a format slip can't silently hide an alarm.
+
+Runs marked budget or normal contribute to the comparison table between the mode-comparison markers in routing.md.
+Unreadable or missing measurements on these runs are omitted from averages without a SKIPPED notice.
 """
 
 import argparse
 import re
 import statistics
 import sys
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ALARMS = ("usage-claude", "usage-codex", "fix-rounds", "start-tokens", "my-minutes", "promotion")
+_MODES = ("budget", "normal")
+_MODE_ALARM = "mode-comparison"
+_MODE_SUBJECT = "3-per-mode"
+_MODE_MESSAGE = "3 PRs in each mode: propose which mode fits which kind of task (docs/learning/routing.md)"
+_MODE_MIN_PRS = 3
+ALARMS = ("usage-claude", "usage-codex", "fix-rounds", "start-tokens", "my-minutes", "promotion", _MODE_ALARM)
 USAGE_FACTOR = 1.5  # "up more than 50%"
 BASELINE_RUNS = 5
 MAX_FIX_ROUNDS = 2
@@ -142,7 +152,7 @@ def find_alarms(root: Path) -> list[tuple[str, str, str]]:
     for row in runs:
         cell = row.get("Fix rounds", "")
         if not _valid("Fix rounds", cell):
-            continue  # reported by skipped_cells, never half-read
+            continue
         for part, count in fix_rounds(cell):
             if count > MAX_FIX_ROUNDS:
                 run = row.get("Run", "?")
@@ -176,6 +186,69 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
+def _euros(cell: str) -> float | None:
+    match = re.search(r"€(\d+(?:\.\d+)?)", cell)
+    return float(match[1]) if match else None
+
+
+def _total_fixes(cell: str) -> int | None:
+    return sum(count for _, count in fix_rounds(cell)) if _valid("Fix rounds", cell) else None
+
+
+def _mode_table(modes: dict[str, list[dict[str, str]]]) -> str:
+    millions = 1_000_000
+    measures: tuple[tuple[str, Callable[[str], float | None], Callable[[float], str]], ...] = (
+        ("Claude %", claude_tokens, lambda value: f"{value / millions:.2f}M"),
+        ("Claude %", _euros, lambda value: f"€{value:.2f}"),
+        ("Codex %", claude_tokens, lambda value: f"{value / millions:.2f}M"),
+        ("My minutes", number, _compact_decimal),
+        ("Fix rounds", _total_fixes, _compact_decimal),
+        ("Gate failures", number, _compact_decimal),
+        ("Vibe findings", number, _compact_decimal),
+    )
+    lines = [
+        "| Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for mode, rows in modes.items():
+        cells = [mode, str(len(rows))]
+        for column, parse, render in measures:
+            values = [value for row in rows if (value := parse(_column(row, column))) is not None]
+            cell = render(statistics.mean(values)) if values else "n/a"
+            if 0 < len(values) < len(rows):
+                cell += f" (n={len(values)})"
+            cells.append(cell)
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def _compact_decimal(value: float) -> str:
+    return f"{value:.1f}".removesuffix(".0")
+
+
+def _write_mode_table(path: Path, modes: dict[str, list[dict[str, str]]]) -> None:
+    if not path.exists():
+        return
+    with path.open(encoding="utf-8", errors="surrogateescape", newline="") as routing:
+        lines = routing.readlines()
+    start = None
+    for index, line in enumerate(lines):
+        marker = line.rstrip("\r\n")
+        if start is None and marker == "<!-- mode-comparison:start -->":
+            start = index + 1
+            newline = line[len(marker) :]
+        elif start is not None and marker == "<!-- mode-comparison:end -->":
+            comparison = _mode_table(modes).replace("\n", newline)
+            if "".join(lines[start:index]) != comparison:
+                path.write_text(
+                    "".join(lines[:start]) + comparison + "".join(lines[index:]),
+                    encoding="utf-8",
+                    errors="surrogateescape",
+                    newline="",
+                )
+            return
+
+
 def check(root: Path, today: str, *, write: bool = True) -> list[str]:
     learning = root / "docs" / "learning"
     alarms_file = learning / "alarms.md"
@@ -194,6 +267,19 @@ def check(root: Path, today: str, *, write: bool = True) -> list[str]:
         fired_now.add(alarm)
         out.append(f"ALARM {alarm}: {message}")
         new_rows.append(f"| {today} | {alarm} | {subject} | {message} |")
+
+    modes: dict[str, list[dict[str, str]]] = {mode: [] for mode in _MODES}
+    for row in table(_read(root / "docs" / "USAGE.md"), "Date"):
+        mode = row.get("Mode", "").lower()
+        if mode in modes:
+            modes[mode].append(row)
+    if write:
+        _write_mode_table(learning / "routing.md", modes)
+    if all(len(rows) >= _MODE_MIN_PRS for rows in modes.values()) and (_MODE_ALARM, _MODE_SUBJECT) not in seen:
+        seen.add((_MODE_ALARM, _MODE_SUBJECT))
+        fired_now.add(_MODE_ALARM)
+        out.append(f"MODE COMPARISON: {_MODE_MESSAGE}")
+        new_rows.append(f"| {today} | {_MODE_ALARM} | {_MODE_SUBJECT} | {_MODE_MESSAGE} |")
 
     skipped = [(subject, cell) for subject, cell in skipped_cells(root) if ("skipped-cell", subject) not in seen]
     if skipped:
@@ -223,6 +309,7 @@ def check(root: Path, today: str, *, write: bool = True) -> list[str]:
             out.append(f"BACK TO DOT: check '{check_name}' (its watch alarm '{watch}' fired)")
 
     if write and new_rows:
+        learning.mkdir(parents=True, exist_ok=True)
         text = _read(alarms_file) or _ALARMS_HEADER
         alarms_file.write_text(text.rstrip("\n") + "\n" + "\n".join(new_rows) + "\n", encoding="utf-8", newline="\n")
     return out
@@ -242,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--date", default=datetime.now(UTC).date().isoformat())
-    parser.add_argument("--dry-run", action="store_true", help="print, don't append to alarms.md")
+    parser.add_argument("--dry-run", action="store_true", help="print without updating alarms.md or routing.md")
     args = parser.parse_args(argv)
     lines = check(args.root, args.date, write=not args.dry_run)
     print("\n".join(lines) if lines else "harvest_check: no new alarms")

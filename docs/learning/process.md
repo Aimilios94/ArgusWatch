@@ -25,6 +25,7 @@ Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-d
 | Date | Loop | Limit → used | Why | Outcome |
 |------|------|--------------|-----|---------|
 | 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Done: cap locked in `test_caps.py`; #19 merged |
+| 2026-12-06 | PR #26 mode-comparison fix rounds | 2 → 3 | The user asked for the 2 low review findings to be fixed in the PR | Done, re-checked: no findings |
 
 ## Mutation checks
 
@@ -33,6 +34,8 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | Date | Run | Files | Score before | Score after | Real gaps | Codex tokens (check + fix) | Locks in a row without a real gap |
 |------|-----|-------|--------------|-------------|-----------|----------------------------|-----------------------------------|
 | 2026-12-06 | 2026-12-06T1050_budget-cleanup (PR #23) | test_gate_newlines, test_harvest_mode, test_nightly_timeout | 24/33 | 31/33 (all 7 real gaps closed, 19 cases added; 2 accepted: Mode parsed but unused, KILL_TIMEOUT_S) | 7 | 78,844 + 42,047 | 0 |
+| 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_nightly_review | 9/10 | 10/10 | 1 | 24,070 + 14,912 | 0 |
+| 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_harvest_modes_compare | 15/17 | 17/17 | 2 | 26,571 + 21,354 | 0 |
 ## HARNESS CHANGES log
 
 One line per change: name: before → after; how it helps; how it's measured.
@@ -49,3 +52,6 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-06 Mutation check before every lock: locks after a green gate and a diff review only → Codex sol mutation check, fix round for real gaps; fewer weak locked tests (PR #23: 9 of 33 mutations survived a green gate); mutation table in process.md, real gaps per lock and Codex tokens per lock.
 - 2026-12-06 Gate newline check and nightly timeout: no check, nightly `run(timeout=)` hangs → AST check (locked hits are `WARN newline:` lines in `runs/gate/warnings.txt`, listed by /end-session), tree kill + 2-hour cap in the nightly; CRLF test fixtures and an 8-hour hang can't recur; WARN count per session, nightly runs ending before 04:00.
 - 2026-12-06 Merged-branch cleanup: ask each session → /end-session deletes merged local branches with `git branch -d` (standing OK); one question less per session; local branch count after /end-session (target: only unmerged ones).
+- 2026-12-06 Nightly model severity: up to high → at most medium; fewer false urgent findings; measured by high findings per report that the user rejects; revert by reverting the PR.
+- 2026-12-06 Mode comparison: modes compared by hand → table in routing.md from USAGE (2 new columns); Dot's review sees cost and quality per mode; 3 PRs per mode, then a proposal.
+- 2026-12-06 Replay candidates: none → one seeds.md line per PR; a later model test bench has real tasks; lines vs merged PRs.

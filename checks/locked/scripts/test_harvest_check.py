@@ -43,11 +43,14 @@ def project(tmp_path, rows="", sessions="", promotions="", false_alarms="", paus
         + rows
         + "\n## Sessions\n\n| Date | Session | Starting overhead (tokens) | Source |\n"
     )
-    (tmp_path / "docs" / "USAGE.md").write_text(usage + "|---|---|---|---|\n" + sessions, encoding="utf-8")
+    (tmp_path / "docs" / "USAGE.md").write_text(
+        usage + "|---|---|---|---|\n" + sessions, encoding="utf-8", newline="\n"
+    )
     (learning / "process.md").write_text(
         "# Process\n\n## Promotions\n\n| Date | Name | Before → after | Expected effect | Measure | Status |\n"
         "|---|---|---|---|---|---|\n" + promotions,
         encoding="utf-8",
+        newline="\n",
     )
     (learning / "dot.md").write_text(
         "# Dot\n\n| Review date | Suggestions made / accepted | Resumes | Relays | Mistakes |\n|---|---|---|---|---|\n"
@@ -56,6 +59,7 @@ def project(tmp_path, rows="", sessions="", promotions="", false_alarms="", paus
         + "\n## Paused checks\n\n| Check | Paused on | Watch alarm | Reconsider at |\n|---|---|---|---|\n"
         + paused,
         encoding="utf-8",
+        newline="\n",
     )
     return tmp_path
 
