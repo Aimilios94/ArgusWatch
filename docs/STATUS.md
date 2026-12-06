@@ -9,7 +9,8 @@ Updated 2026-12-06 ~01:30 UTC (learning PR session, session ID 8890d52f-f821-4e2
 
 ## Where things are
 - Learning PR: `chore/learning-harvest` in `C:\Worktrees\ArgusWatch-learning`, rebased on master 6c8a673. Done: shared-file text (PLAN, AGENTS, MAP), 15 DECISIONS rows, Stop hook installed (your Copy-Item), USAGE token format (`T <total>`) with 11 new test cases (6 of 6 mutations caught), PR (c) USAGE row, findings #18, approvals rows. `.venv-linux` re-synced to the new lockfile.
-- In progress: the gate on both systems, then Vibe's review of the code changed since its last review (prompt built anonymously; key in the run folder `runs/2026-12-06T0110_learning-harvest/`).
+- Gate PASS on b33f49e (win 652/0/30, linux 668/0/14; proposed 115 on both). Vibe review: 2 medium, 2 low; you chose A for #1 (W optional, 3 cases, 10 of 10 mutations caught) and no change for #2–#4 (findings #19–#20). Re-check: 1 low, false (`W ?→44` is not a W part, so the Codex no-W path is already pinned). Prompt keys in `runs/2026-12-06T0110_learning-harvest/`.
+- Waiting for your lock OK (5 files), then push + PR.
 - Codex clone `C:\Worktrees\ArgusWatch-codex` is on `feat/mcp-server` (5e7ba3a).
 
 ## Next step
