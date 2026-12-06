@@ -26,6 +26,7 @@ Cap: 150 lines.
 | 18 | 2026-12-05 | Locked test helper `call(self, client, name, **arguments)` collided with a tool argument also called `name` (7 false failures) | helper kwargs collision | Claude, check gate | `call` takes its own parameters positional-only (`/`) (locked) |
 | 19 | 2026-12-06 | harvest_check accepted `S a→b` / `5h a→b` without the weekly part while the documented format required it | spec mismatch | Vibe diff review (medium) | User chose A: W optional (no alarm reads it), documented; tests pin "S only counts, W only is skipped" |
 | 20 | 2026-12-06 | Review: Stop hook on bare `python` (3.14) not uv's 3.12; paused-check ERROR repeats each session; BACK TO DOT only on newly logged alarms | false positive ×3 (by design: stdlib-only hook like the guard hook; a config error should nag; old conditions must not re-trigger) | Vibe diff review (1 medium, 2 low); re-check low "no Codex 5h-only test" (false: `W ?→44` is not a W part) | Rejected (user, 6 Dec) |
+| 21 | 2026-12-06 | A Codex run was launched in the same command batch as its brief edit; the edit was blocked by the guard hook, so the old brief and an unsynced clone were sent (about 1 minute of astra tokens, no files changed) | process (batch of dependent steps) | Claude, noticed the blocked edit in the tool result | Run stopped; brief rebuilt; rule: launch Codex only in its own call after the brief, prompt and clone sync succeeded |
 
 ## Queued (not in the current PR)
 
@@ -36,6 +37,6 @@ From #16, the user, 5 Dec:
 ## Catch rate by reviewer (5 Dec)
 
 - Vibe: real 5 (#8, #9, #10, #16 widened, #19), false 6 (#3, #14, #20 ×4).
-- Claude gate and scans: real 10 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18; #10 shared), false 0.
+- Claude gate and scans: real 11 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18, #21; #10 shared), false 0.
 - Codex: real 2 (#11, #15).
 - Locked tests: real 1 (#5).
