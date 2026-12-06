@@ -19,3 +19,5 @@ Cap: 150 lines.
 - c1 fix round 1 astra medium: 1.07M in / 4.8k out.
 - c1 fix round 2 astra medium: 426k in / 3k out.
 - c2 astra high: hit the 5-hour limit after ~5 min (usage before c2 not measured).
+| Budget mode (PLAN 29) | Claude Sonnet medium orchestrates; Codex specs, tests, code; Vibe reviews | Sonnet | medium | on at weekly >85%, paid credits or the user's word |
+| Split then route (PLAN 30) | Codex | astra for hard, sol for easy sub-tasks | high / medium | start cheap when unsure; escalate after 2 failed gates; log each split here |

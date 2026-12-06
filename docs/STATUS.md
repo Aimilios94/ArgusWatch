@@ -13,6 +13,7 @@ Updated 2026-12-06 ~01:45 UTC (end of the learning PR session, 8890d52f).
 - Codex clone `C:\Worktrees\ArgusWatch-codex` is on `feat/mcp-server` (5e7ba3a); fetch master into it before PR (d).
 
 ## Next step
+0. **Resume point (6 Dec, budget mode):** branch chore/budget-mode-cleanup (main checkout 98d35f2, clone same). Codex hard run (sub-tasks 1-3) in progress, run folder runs/2026-12-06T1050_budget-cleanup; then easy run (4-6), gates, Vibe, push + PR. Claude weekly 100%, credits €19.91 at start; Codex 5h 0%, W 44% at start.
 1. Next session: run `/context` first and decide the start-token cap (sessions start at ~52k vs the 40,000 cap).
 2. **PR (d):** limits, the `api` service, `PgRunStore` with Postgres transactions, the integration test (item 7, Claude-only baseline for the pilot 2 comparison).
 

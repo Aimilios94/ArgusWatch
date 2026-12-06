@@ -17,7 +17,7 @@ Status: `active` (not measured yet), `better`, `no gain`, `worse`, `reverted`. `
 | 2026-12-05 | Commit after every step + limit stops | End-of-task commits → every step; STATUS names limit + reset | No lost work at a limit | Lost work / clean resumes | active |
 | 2026-12-05 | Gate on Windows and Linux with skip parity | One system → both | No test runs nowhere | Tests skipped on both systems (target 0) | active |
 | 2026-12-05 | Claude model per step | Opus for everything → Opus plans, Sonnet routine, Haiku probes | Less Claude usage | Claude % per run | active |
-
+| 2026-12-06 | Mutation check before every lock (PLAN 33) | locks without a check → Codex sol mutation check, fix round for real gaps | Fewer test gaps reach `checks/locked/`; real gaps found per lock > 0 at first | Real gaps per lock and Codex tokens per lock in the mutation table below; after 3 locks with no real gap, slim or drop | new |
 ## Loop-rule exceptions
 
 Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-day review checks whether they repeat.
@@ -26,6 +26,13 @@ Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-d
 |------|------|--------------|-----|---------|
 | 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Done: cap locked in `test_caps.py`; #19 merged |
 
+## Mutation checks
+
+One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks in a row without a real gap → the builder proposes dropping or slimming the rule.
+
+| Date | Run | Files | Score before | Score after | Real gaps | Codex tokens (check + fix) | Locks in a row without a real gap |
+|------|-----|-------|--------------|-------------|-----------|----------------------------|-----------------------------------|
+| 2026-12-06 | 2026-12-06T1050_budget-cleanup (PR #23) | test_gate_newlines, test_harvest_mode, test_nightly_timeout | 24/33 | 31/33 (all 7 real gaps closed, 19 cases added; 2 accepted: Mode parsed but unused, KILL_TIMEOUT_S) | 7 | 78,844 + 42,047 | 0 |
 ## HARNESS CHANGES log
 
 One line per change: name: before → after; how it helps; how it's measured.
@@ -35,3 +42,8 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-06 USAGE Claude cell: `S a→b, W a→b` only → also `T <total tokens>` on paid credits (token runs compared only with token runs); the usage-claude alarm keeps working after the weekly limit runs out; SKIPPED Claude cells in harvest_check output (target 0).
 - 2026-12-06 USAGE weekly part: documented as required → optional (`S`/`5h` alone counts, a W-only cell is skipped); no false SKIPPED for unmeasured weekly starts; SKIPPED lines per /end-session.
 - 2026-12-06 Learning harvest live (#21): Sonnet gate subagent → `scripts/gate`; plain prompts → `build_prompt.py` (expertise first, anonymous reviews); no Stop hook → `stop_gate.py`; no alarms → `harvest_check.py`; AGENTS rules 14–16; measured per the learning-hooks table in `docs/plans/learning-harvest.md`.
+- 2026-12-06 Budget mode: no rule → on at weekly >85%, paid credits or the user's word (Sonnet medium orchestrates; Codex codes, Vibe reviews, gate script tests); fewer Claude tokens and euros per run; USAGE `mode` column, Dot compares modes.
+- 2026-12-06 Split then route: one model per spec → hard/easy sub-tasks routed to astra/sol, escalate after 2 failed gates; cheaper easy parts at equal fix rounds; routing.md log, Dot compares split vs not split.
+- 2026-12-06 Start-token cap: 40,000 on the total (always about 52k, alarm every session) → 20,000 on our part only; the alarm fires only on what we control; `harvest_check` start-token alarms per session (target: rare).
+- 2026-12-06 Process-stop rule: ask before any kill → own processes may be stopped then reported, others need the user's OK; Codex launched in its own call; fewer interruptions without stray kills; findings.md rows of type process (target 0 unasked kills).
+- 2026-12-06 Mutation check before every lock: locks after a green gate and a diff review only → Codex sol mutation check, fix round for real gaps; fewer weak locked tests (PR #23: 9 of 33 mutations survived a green gate); mutation table in process.md, real gaps per lock and Codex tokens per lock.

@@ -17,3 +17,5 @@ Written by the builder; cap: 150 lines.
 | Role cards | MVP (agent team) | per-role behaviour and limits | `docs/learning/role-notes.md` | 5 Dec 2026 | yes |
 | Dot (remote hands, later the app's restricted API) | Build workflow v2, points 1, 14 | Dot's self-reports: suggestions accepted, resumes, relays, mistakes | `docs/learning/dot.md` | first 5-day review | no data yet |
 | Compliance and watchers | Phase 4, items 35, 39 | rule breaks and bug types; nightly findings | `docs/learning/findings.md`, `runs/nightly/` reports | nightly 3 Dec 2026; findings 5 Dec 2026 | yes |
+| Budget mode and split then route | Build workflow, PLAN points 29, 30 | mode per run; split runs vs unsplit (fix rounds, tokens, euros) | `docs/USAGE.md` (mode column), `docs/learning/routing.md` | 6 Dec 2026 | no data yet |
+| Mutation check before every lock | Build workflow, PLAN point 33 | survivors per lock, score before/after, Codex tokens | `docs/learning/process.md` (mutation table) | 6 Dec 2026 | yes |

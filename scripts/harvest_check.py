@@ -8,7 +8,7 @@ printed for WAITING FOR YOU):
                  measured the same way (percent rows against percent rows, token rows against token rows)
   usage-codex    the same for Codex's 5-hour usage
   fix-rounds     a part needed more than 2 fix rounds
-  start-tokens   a session started with more than START_TOKEN_CAP tokens
+  start-tokens   our part of a session's starting tokens (memory, skills, MCP, agents) exceeds 20,000 (PLAN point 31)
   my-minutes     the user's minutes went up two runs in a row
   promotion      a promotion in process.md is marked worse and is not reverted
 Also: an alarm whose fires are over half false (false alarms are logged in dot.md) is flagged for loosening or
@@ -34,7 +34,7 @@ ALARMS = ("usage-claude", "usage-codex", "fix-rounds", "start-tokens", "my-minut
 USAGE_FACTOR = 1.5  # "up more than 50%"
 BASELINE_RUNS = 5
 MAX_FIX_ROUNDS = 2
-START_TOKEN_CAP = 40_000  # default set by the builder on 5 Dec 2026; the user may change it
+START_TOKEN_CAP = 20_000
 MIN_FIRES_FOR_FALSE_RATE = 2
 
 
@@ -157,7 +157,8 @@ def find_alarms(root: Path) -> list[tuple[str, str, str]]:
         tokens = number(row.get("Starting overhead (tokens)", "").replace(",", ""))
         if tokens is not None and tokens > START_TOKEN_CAP:
             session = f"{row.get('Date', '?')} {row.get('Session', '')}".strip()
-            found.append(("start-tokens", session, f"{session}: started at {tokens:g} tokens (cap {START_TOKEN_CAP})"))
+            message = f"{session}: our part of the starting tokens was {tokens:,.0f} (cap {START_TOKEN_CAP:,})"
+            found.append(("start-tokens", session, message))
     for row in table(_read(root / "docs" / "learning" / "process.md"), "Date"):
         status = row.get("Status", "").lower()
         if "worse" in status and "revert" not in status:
