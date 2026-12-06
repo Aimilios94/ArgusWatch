@@ -27,10 +27,23 @@ def write_usage(learning, usage):
 
 
 def write_counts(learning, normal_count, budget_count=3):
-    usage = "| Date | Run | Mode |\n| --- | --- | --- |\n"
+    usage = "| Date | Run | Mode | Claude % | Codex % | My minutes | Fix rounds |\n| --- | --- | --- | --- | --- | --- | --- |\n"
     for mode, count in (("budget", budget_count), ("normal", normal_count)):
-        usage += "".join(f"| 2026-12-01 | {mode}-{i} | {mode} |\n" for i in range(count))
+        usage += "".join(f"| 2026-12-01 | {mode}-{i} | {mode} | S 0→10 | n/a | 0 | n/a |\n" for i in range(count))
     write_usage(learning, usage)
+
+
+def test_budget_row_reports_bad_my_minutes(tmp_path, learning):
+    write_usage(
+        learning,
+        "| Date | Run | Mode | Claude % | Codex % | My minutes | Fix rounds | Gate failures | Vibe findings |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 2026-12-01 | b1 | budget | S 0→10 | n/a | unknown | 0 | ? | ? |\n",
+    )
+
+    assert hc.check(tmp_path, TODAY) == [
+        "SKIPPED 1 USAGE.md cell(s) not in the agreed format (no alarm checked): 2026-12-01 b1/My minutes 'unknown'"
+    ]
 
 
 def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning):
@@ -51,7 +64,11 @@ def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning)
     after = f"{END}\r\n\r\n# Notes\nKeep this line".encode()
     routing.write_bytes(before + b"old comparison\r\n" + after)
 
-    assert hc.check(tmp_path, TODAY) == []
+    skipped = (
+        "SKIPPED 3 USAGE.md cell(s) not in the agreed format (no alarm checked): "
+        "2026-12-01 b1/Codex % 'T 430k'; 2026-12-01 n1/Fix rounds 'c1 2, c2 x'; 2026-12-01 n1/My minutes '?'"
+    )
+    assert hc.check(tmp_path, TODAY) == [skipped]
     comparison = (
         "| Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |\n"
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
@@ -68,10 +85,10 @@ def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning)
 def test_mode_table_rounds_average_to_one_decimal(tmp_path, learning):
     write_usage(
         learning,
-        "| Date | Run | Mode | My minutes |\n"
-        "| --- | --- | --- | --- |\n"
-        "| 2026-12-01 | b1 | budget | 1 |\n"
-        "| 2026-12-01 | b2 | budget | 1.5 |\n",
+        "| Date | Run | Mode | Claude % | Codex % | My minutes | Fix rounds |\n"
+        "| --- | --- | --- | --- | --- | --- | --- |\n"
+        "| 2026-12-01 | b1 | budget | S 0→10 | n/a | 1 | n/a |\n"
+        "| 2026-12-01 | b2 | budget | S 0→10 | n/a | 1.5 | n/a |\n",
     )
     routing = learning / "routing.md"
     routing.write_text(f"{START}\n{END}\n", encoding="utf-8", newline="\n")
@@ -101,7 +118,7 @@ def test_both_modes_get_a_row_when_only_one_has_data(tmp_path, learning):
 
     assert hc.check(tmp_path, TODAY) == []
     assert routing.read_text(encoding="utf-8").splitlines()[3:5] == [
-        "| budget | 3 | n/a | n/a | n/a | n/a | n/a | n/a | n/a |",
+        "| budget | 3 | n/a | n/a | n/a | 0 | n/a | n/a | n/a |",
         "| normal | 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a |",
     ]
 

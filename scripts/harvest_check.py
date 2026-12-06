@@ -122,8 +122,6 @@ def skipped_cells(root: Path) -> list[tuple[str, str]]:
     found = []
     for rows, name_column, columns in tables:
         for row in rows:
-            if name_column == "Run" and row.get("Mode", "").lower() in _MODES:
-                continue
             name = f"{row.get('Date', '?')} {row.get(name_column, '?')}"
             for column in columns:
                 cell = _column(row, column).strip()
