@@ -1,20 +1,20 @@
 # STATUS
 
-Updated 2026-12-06 ~01:00 UTC (end of the PR (c) session).
+Updated 2026-12-06 ~01:30 UTC (learning PR session, session ID 8890d52f-f821-4e28-b938-639628a029ae).
 
 ## Done
-- Merged: PRs #3–#13, #15–#18, and **#19 MCP server (MVP item 6, pilot 2)** on 6 Dec (master 1cdfbe4). Codex coded, Vibe reviewed, Claude gated.
-- #19: c1 auth, roles and results; c2 git tools and `fetch_url`; c3 run tools and audit. Fix rounds 2 / 3 (one approved exception) / 1. Final gate Linux 668, Windows 652, ruff clean. Mutation check: 6 of 10 caught, the 3 cap gaps now closed by the locked `test_caps.py`. Run summary: `runs/2026-12-05T1531_mcp-server/summary.md` (local).
-- New rules (PLAN + DECISIONS): limit-stop STATUS names the session ID and "idle since"; a limit added in a fix round gets a locked test; test fixtures write LF and the test container's `/tmp` is exec; the server runs as one process until PR (d).
+- Merged: PRs #3–#13, #15–#20; **#19 MCP server (MVP item 6, pilot 2)** and #20 (end of the PR (c) session) on 6 Dec (master 6c8a673).
+- #19: c1 auth, roles and results; c2 git tools and `fetch_url`; c3 run tools and audit. Fix rounds 2 / 3 (one approved exception) / 1. Final gate Linux 668, Windows 652. PR (c) Claude: 139.2M tokens (main session), €4.18 paid credits; your minutes 600.
+- Pilot 2 verdict (you, 6 Dec): provisional yes, Codex stays the coder; item 7's repo lock stays the Claude-only baseline; final verdict after comparing tokens/euros, fix rounds and quality.
 
 ## Where things are
-- Branch `chore/end-session-2026-12-06` (this update). No PRs are open.
-- Learning PR: `chore/learning-harvest` (worktree `C:\Worktrees\ArgusWatch-learning`, e0451ab) is built but not yet rebased.
+- Learning PR: `chore/learning-harvest` in `C:\Worktrees\ArgusWatch-learning`, rebased on master 6c8a673. Done: shared-file text (PLAN, AGENTS, MAP), 15 DECISIONS rows, Stop hook installed (your Copy-Item), USAGE token format (`T <total>`) with 11 new test cases (6 of 6 mutations caught), PR (c) USAGE row, findings #18, approvals rows. `.venv-linux` re-synced to the new lockfile.
+- In progress: the gate on both systems, then Vibe's review of the code changed since its last review (prompt built anonymously; key in the run folder `runs/2026-12-06T0110_learning-harvest/`).
 - Codex clone `C:\Worktrees\ArgusWatch-codex` is on `feat/mcp-server` (5e7ba3a).
 
 ## Next step
-1. **Learning PR, in a fresh session (your call).** Already-approved finishing steps: rebase, shared-file text, your Stop-hook Copy-Item, gate, Vibe look, lock its 5 test files with your OK, push + PR. Also add the PR (c) USAGE row, findings.md entries and approvals.md rows.
-2. **PR (d):** limits, the `api` service, `PgRunStore` with Postgres transactions, the integration test (item 7).
+1. **Learning PR:** gate PASS → Vibe review → one lock question (`mkdir checks/locked/learning`, `mkdir checks/locked/scripts`, five `git mv`) → push + PR.
+2. **PR (d):** limits, the `api` service, `PgRunStore` with Postgres transactions, the integration test (item 7, Claude-only baseline).
 
 ## Open questions
 - Hook gap (low): `| "sh"` / `| env sh`.
@@ -22,6 +22,5 @@ Updated 2026-12-06 ~01:00 UTC (end of the PR (c) session).
 - Week 3: a queue consumer in the codex container; the agy login; per-run caps on notes and audit rows.
 
 ## Waiting for the user
-- Pilot 2 verdict: does Codex stay the coder (AGENTS rule 11)?
-- The paid extra Claude credits for PR (c), for the summary and the USAGE row.
-- Check `runs/nightly/last_run.log` after the 6 Dec 02:00 run.
+- Check `runs/nightly/last_run.log` for the 6 Dec 02:00 run (next session).
+- harvest_check alarms (first run, 6 Dec): c2 needed 3 fix rounds (the approved exception); both sessions started at about 52k tokens (cap 40,000). Real or false?
