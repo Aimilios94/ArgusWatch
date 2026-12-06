@@ -23,3 +23,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Budget-mode PR list: docs, start-session command, Codex cleanup code, branch chore/budget-mode-cleanup, push + PR after Vibe and gate | yes | yes, plus .py dialog search and nightly 2 h timeout | Done in part (docs written; Codex spec next) |
 | 2026-12-06 | Stop the hung nightly run: schtasks /End (+ 7 stray child processes killed without asking; user: tell me first next time) | yes | yes | Done; task Ready, next run 7 Dec 02:00 |
 | 2026-12-06 | The 3 DECISIONS rows: budget mode, split then route, start-token cap | yes | rows OK | Done |
+| 2026-12-06 | Process-stop rule into AGENTS rule 19, PLAN point 32 and a DECISIONS row (user dictated the text) | yes | yes | Done |
