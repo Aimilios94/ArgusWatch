@@ -9,7 +9,7 @@ Updated 2026-12-06 (end of the budget-mode cleanup session, 6a3fb3d3; Sonnet med
 - Claude paid credits: first €20 spent; of the second €20, €9.42 went on this session (€10.58 left). Codex 5h 0→55%, W 44→52%.
 
 ## Where things are
-- IN PROGRESS (session c9f90899): branch `chore/nightly-medium-cap` in the Codex clone: nightly model findings capped at medium + 3 `newline=` fixes. Order: Codex sol → mutation check → gate → Vibe → one approval question (locks, push, PR). Stop if paid credits drop below €5. Master 404fe62.
+- Branch `chore/nightly-medium-cap` (PR open, waiting for the user's merge): nightly model findings capped at medium, mode comparison in `harvest_check`, replay candidates, Dot point 10, mode-switch proposal (not applied); 3 test files locked. Gate Linux and Windows green. Master 404fe62.
 - Budget mode is ON until the Claude weekly reset, Wed 9 Dec 20:00 (Sonnet medium; no PR (d) baseline, no hook/settings changes until then).
 - The 7 Dec 02:00 nightly is the first run with the tree kill and the 2-hour cap.
 
