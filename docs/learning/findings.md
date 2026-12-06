@@ -39,6 +39,7 @@ Cap: 150 lines.
 | 31 | 2026-12-06 | `harvest_check` skipped the format check on every run row with a mode, so a bad usage cell would silently disable its alarm; passed 12 new tests and a 17/17 mutation check (neither covered the removed branch) | fail-open from an ambiguous brief | Vibe diff review (medium) | 2 lines removed, exact SKIPPED test added |
 | 32 | 2026-12-06 | Mode table written with LF into a CRLF `routing.md` (mixed endings); a new test sliced `alarms.md` by the header's length | platform behaviour / brittle test | Vibe diff review (2 low) | Fixed before the lock: the block takes the file's endings; the test filters the row |
 | 33 | 2026-12-06 | A 3-column replay table in `seeds.md` broke the locked six-cell rule | doc shape | locked test (Windows run) | Replay candidates written as a list |
+| 34 | 2026-12-06 | Review said new plan points had no `seeds.md` row; the rows existed but the diff sent to it left `seeds.md` out | false positive (partial diff) | Vibe docs review (medium) | None; send every changed file when a rule needs it |
 
 ## Queued (not in the current PR)
 

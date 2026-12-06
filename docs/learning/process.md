@@ -65,3 +65,5 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-06 Replay candidates: none → one seeds.md line per PR; a later model test bench has real tasks; lines vs merged PRs.
 - 2026-12-06 Mode switching: on and off by itself at thresholds → Dot suggests, the user decides, between tasks; no surprise model changes; switches accepted unchanged, limit stops (routing.md).
 - 2026-12-06 Credit estimate log: estimate told, never checked → estimate vs real per paid-credit session; the next estimate uses the last real rate; error per session.
+- 2026-12-06 Mode threshold: fixed 85% → tuned weekly with the user's yes (60–95%); fewer weeks running out or left unused; paid euros and unused % per week (routing.md).
+- 2026-12-06 Dot scope: broader remote hands → approval cards, alerts, read STATUS/handoff, resume only; smaller reach on the PC; check-in gaps and mistakes in dot.md.

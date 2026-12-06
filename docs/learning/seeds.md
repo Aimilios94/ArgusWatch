@@ -22,6 +22,8 @@ Written by the builder; cap: 150 lines.
 | Start-token cap on our part; process-stop rule; gate newline check | PLAN points 31, 32, 34 | start tokens per session (our part), kills asked/unasked, WARN lines per session | `docs/USAGE.md` sessions table, `docs/learning/findings.md`, `runs/gate/warnings.txt` | 6 Dec 2026 | yes |
 | Mode comparison | Build workflow, PLAN point 37 | cost, minutes, fix rounds and findings per mode | `docs/USAGE.md`, `docs/learning/routing.md` | 6 Dec 2026 | partly |
 | Mode switching through Dot | Build workflow, PLAN point 39 | usage readings, switches and whether the user changed them | `docs/learning/routing.md` | 6 Dec 2026 | no data yet |
+| Self-tuning mode threshold | Build workflow, PLAN point 40 | % at switch, ran out (paid €), unused % per week | `docs/learning/routing.md` | week ending 9 Dec 2026 | no data yet |
+| Codex usage script | Build workflow, PLAN point 39 | usage readings and their age | its small file (not built) | next session | no data yet |
 | Model test bench | later, after the MVP (PLAN point 38) | replay candidates: task, spec, base commit | `docs/learning/seeds.md` (below) | 6 Dec 2026 | yes |
 
 ## Replay candidates
@@ -30,3 +32,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 
 - Nightly model findings capped at medium; mode comparison in `harvest_check`; `runs/2026-12-06T1817_nightly-medium-cap/spec.md`; 404fe62
 - Mode switching through Dot (docs only); `docs/plans/mode-switch-proposal.md`; 0851808
+- Mode threshold and Dot scope (docs only); `runs/2026-12-06T2000_mode-threshold/spec.md`; a85e6b9

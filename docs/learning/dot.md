@@ -4,8 +4,15 @@ At each 5-day review Dot writes a short "Dot self-report"; the builder copies it
 (Dot is read-only in the repo). Facts only, no secrets or log excerpts. Cap: 150 lines.
 Review checklist point 10 (the checklist itself is in Dot's own instructions): report the mode comparison table in
 `routing.md` (cost, minutes, fix rounds, gate failures, Vibe findings per mode) and the PR count per mode.
-Mode switches (PLAN point 39): at usage above 85% or a reset, send the user a brief; read the usage pages, else ask
-for the numbers (screenshot); never switch without the user's yes.
+Mode switches (PLAN points 39, 40): at usage above the threshold or a reset, send the user a brief; usage comes from
+the user's screenshots; never switch without the user's yes.
+
+Scope now (PLAN point 41): phone approval cards; PR and check alerts every 30 minutes; the 5-day review; mode briefs. Desktop Commander: read
+STATUS and handoff files and resume the same builder session only (plus the usage file once it exists).
+
+Check-in gaps:
+- 6 Dec 2026: Dot's instructions had out-of-date thresholds.
+- 6 Dec 2026: Dot's instructions had the old role split (now: Codex codes, Vibe reviews, Claude plans and gates).
 
 Revert rules:
 - low acceptance: under half of Dot's suggestions accepted over 3 reviews in a row → shrink Dot's review checklist;
