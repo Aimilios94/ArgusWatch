@@ -4,7 +4,7 @@ check(root, today, write=True) -> printed lines. It reads <root>/docs/USAGE.md a
 dot,alarms}.md. Alarms: usage-claude / usage-codex (a run's session or 5-hour usage over 1.5x the median of up to 5
 earlier runs; Claude may instead give total tokens "T 139.2M", k or M allowed, compared only with other token runs;
 the weekly "W a→b" part is optional, a cell with only a W part is skipped),
-fix-rounds (a part over 2), start-tokens (a session over START_TOKEN_CAP = 40,000), my-minutes (up two
+fix-rounds (a part over 2), start-tokens (a session over START_TOKEN_CAP = 20,000, our part only: PLAN point 31), my-minutes (up two
 runs in a row), promotion (a process.md row marked worse, not reverted). Each (alarm, subject) shows once: new ones
 print as "ALARM <id>: ..." and are appended to alarms.md. An alarm fired at least twice with over half its fires
 logged as false in dot.md prints "REVIEW <id>: ..." once. A paused check in dot.md whose watch alarm doesn't exist
@@ -137,7 +137,7 @@ def test_fix_rounds(tmp_path, fixes, expected):
     assert alarms(hc.check(root, "2026-12-06")) == expected
 
 
-@pytest.mark.parametrize("tokens,expected", [("40000", []), ("40,001", ["start-tokens"])])
+@pytest.mark.parametrize("tokens,expected", [("20000", []), ("20,001", ["start-tokens"])])
 def test_start_tokens(tmp_path, tokens, expected):
     root = project(tmp_path, sessions=f"| 2026-12-05 | s1 | {tokens} | context |\n")
     assert alarms(hc.check(root, "2026-12-06")) == expected
