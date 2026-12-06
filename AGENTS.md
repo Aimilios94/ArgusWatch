@@ -16,6 +16,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 - Live checks: `uv run pytest -m integration` (needs `docker compose up -d`); `-m host`, `-m login` and `-m reboot` on demand
 - Stack: `docker compose up -d` (reads the secrets from `.env` by name)
 - Lint: `uv run ruff check .` · Format: `uv run ruff format .`
+- Gate: `sh scripts/gate.sh` (or `scripts\gate.ps1`)
 
 ## Rules
 1. Branches only (`chore/...`, `feat/...`). Never commit to `master`; only the user merges.
@@ -31,7 +32,9 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 11. Roles (since 5 Dec 2026): Codex codes, Vibe reviews, Claude Code plans and gates. Codex CLI runs in its own `codex` container, sandboxed (`workspace-write`), in `C:\Worktrees\ArgusWatch-codex` (a clone with no push credentials and no `.env`; Claude Code fetches its branch and pushes), never with `--dangerously-bypass-approvals-and-sandbox`, `--yolo` or `danger-full-access` (the guard hook refuses them from Task 0); it codes from MVP item 6 (pilot 2) and stays the coder if pilot 2 passes and the user approves; until then Claude Code codes. Vibe writes no files; it always runs with `--worktree <branch>` and the default approval policy, never `--auto-approve` or `--yolo` (the guard hook refuses both); it is the main diff reviewer (each diff before a PR) and reviews proposed tests and each week plan. Claude Code plans, runs the check gate, reads Vibe's findings and fixes only what fails, with no full line-by-line review of its own.
 12. Relayed OKs: Dot (the user's phone assistant) may relay the user's approval by quoting the user's exact words. A relayed yes counts as the user's own and covers exactly the steps listed in the question it answers, including locking tests, `DECISIONS.md` rows, push and PR. Merges are never relayed: the user merges on GitHub. Dot never runs the PC auth commands (enrol, wipe).
 13. Worktrees go outside `C:\Projects` (e.g. `C:\Worktrees\ArgusWatch-<slug>`): every folder under `C:\Projects` needs its own env-mask line in `docker-compose.yml`. The hook and deny rules fence `checks/locked/`, `.claude/` and `.vibe/` there too. Claude Code may edit `.claude/commands/**` with the file tools (here and in worktrees); the rest of `.claude/` stays fenced.
-14. Approvals are one question with the exact files and commands listed. The user's "yes" approves exactly that list (for lock OKs it counts as naming the files; it must be the user's own message, or Dot's exact quote of it (rule 12)). After a yes, do every following step without extra messages; stop only for a new decision, a test failure, a Vibe finding above low, or a Copy-Item the user must run.
+14. Approvals are one question with the exact files and commands listed. The user's "yes" approves exactly that list (for lock OKs it counts as naming the files; it must be the user's own message, or Dot's exact quote of it (rule 12)). After a yes, do every following step without extra messages; stop only for a new decision, a test failure, a Vibe finding above low, or a Copy-Item the user must run. Each question states Recommended (yes/no), Why (one line), Risk (low/medium/high) and what happens on a no; log it in `docs/learning/approvals.md`.
+15. Learning hook: every new feature, process, agent, tool or add-on (build or app) ships with what it records, where (`docs/learning/` or `docs/USAGE.md`), how its effect is measured, who reviews it (Dot's 5-day review) and how it is reverted; every new plan item adds its row to `docs/learning/seeds.md`. Without these a proposal is incomplete; ask the user before skipping one.
+16. Harness changes: a session that changes a rule, hook, script, expertise file, skill, promotion, model or effort, or reverts one, ends its `/end-session` summary with HARNESS CHANGES (one line each: name: before → after; how it helps; how it's measured) and logs the same lines in `docs/learning/process.md`.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).
@@ -52,3 +55,4 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 - Check gate and loop stop rules → `docs/PLAN.md` "Testing and evals"
 - Build workflow v2 (pilot: Dot, Codex specs, worktrees, lessons) → `docs/PLAN.md` "Build workflow v2"; nothing in it is standard until a pilot passes and the user approves
 - Lessons → `docs/LESSONS.md` (written by `/end-session`)
+- Learning → `docs/learning/` (expertise guides go first in Codex and Vibe prompts via `scripts/build_prompt.py`)
