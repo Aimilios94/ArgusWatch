@@ -15,9 +15,10 @@ from scripts import gate
     ],
 )
 def test_reports_source_line(call):
-    assert gate.newline_violations({"example.py": f"# first line\n{call}\n"}) == [
-        "example.py:2: text write requires newline="
-    ]
+    assert gate.check_newlines({"example.py": f"# first line\n{call}\n"}) == (
+        ["example.py:2: text write requires newline="],
+        [],
+    )
 
 
 @pytest.mark.parametrize(
@@ -34,10 +35,10 @@ def test_reports_source_line(call):
     ],
 )
 def test_permitted_calls(call):
-    assert gate.newline_violations({"example.py": call}) == []
+    assert gate.check_newlines({"example.py": call}) == ([], [])
 
 
-def test_gate_fails_for_existing_write_in_changed_file(tmp_path, monkeypatch):
+def test_gate_fails_for_existing_write_in_changed_file(tmp_path, monkeypatch, capsys):
     source = "p.write_text(s)\n# new comment\n"
     for name in ("changed.py", "unchanged.py", "notes.md"):
         (tmp_path / name).write_text(source, encoding="utf-8", newline="\n")
@@ -46,14 +47,21 @@ def test_gate_fails_for_existing_write_in_changed_file(tmp_path, monkeypatch):
     monkeypatch.setattr(gate, "_git", lambda *args: "test-head")
     result = "x.py::test_a PASSED  [100%]\n===== 1 passed in 0.01s =====\n"
     monkeypatch.setattr(gate, "run_linux", lambda *args: (result, 0))
+    warnings_file = tmp_path / "runs/gate/warnings.txt"
+    warnings_file.parent.mkdir(parents=True)
+    warnings_file.write_text("WARN newline: checks/locked/old.py:1\n", encoding="utf-8", newline="\n")
 
     assert gate.main(["--linux-only", "--checkout", str(tmp_path)]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "GATE FAIL win=skipped linux=1/0/0 ruff=ok newline=1 scope=ok locked=ok parity=n/a"
+    ]
+    assert warnings_file.read_bytes() == b""
     report = (tmp_path / "runs/gate/gate_failures.md").read_text(encoding="utf-8")
     assert "changed.py:1: text write requires newline=" in report
     assert "unchanged.py" not in report and "notes.md" not in report
 
 
-def test_gate_skips_newline_check_for_approved_locked_replacement(tmp_path, monkeypatch):
+def test_gate_warns_for_newline_hits_in_approved_locked_replacement(tmp_path, monkeypatch, capsys):
     path = "checks/locked/example/test_replaced.py"
     locked_file = tmp_path / path
     locked_file.parent.mkdir(parents=True)
@@ -63,8 +71,15 @@ def test_gate_skips_newline_check_for_approved_locked_replacement(tmp_path, monk
     monkeypatch.setattr(gate, "_git", lambda *args: "test-head")
     result = "x.py::test_a PASSED  [100%]\n===== 1 passed in 0.01s =====\n"
     monkeypatch.setattr(gate, "run_linux", lambda *args: (result, 0))
+    monkeypatch.setattr(gate, "run_windows", lambda *args: (result, 0))
 
-    assert gate.main(["--linux-only", "--checkout", str(tmp_path), "--allow-locked", path]) == 0
+    assert gate.main(["--checkout", str(tmp_path), "--run", str(tmp_path / "reports"), "--allow-locked", path]) == 0
+    warnings = [f"WARN newline: {path}:1", f"WARN newline: {path}:2"]
+    assert capsys.readouterr().out.splitlines() == [
+        *warnings,
+        "GATE PASS win=1/0/0 linux=1/0/0 ruff=ok newline=ok scope=ok locked=ok parity=ok",
+    ]
+    assert (tmp_path / "runs/gate/warnings.txt").read_bytes() == ("\n".join(warnings) + "\n").encode()
 
 
 def test_changed_paths_keep_spaces_and_unicode(tmp_path):

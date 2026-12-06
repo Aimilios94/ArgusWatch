@@ -1,4 +1,4 @@
-"""The check gate: one command, one result line.
+"""The check gate: one command, one final result line.
 
     sh scripts/gate.sh  [options] [-- PYTEST_ARGS...]      (Git Bash)
     scripts\\gate.ps1    [options] [-- PYTEST_ARGS...]      (PowerShell)
@@ -6,7 +6,8 @@
 Runs the whole suite on the Windows host and on Linux in the throwaway test container (scripts/linux_tests.sh).
 Checks ruff and text-write newlines on changed Python files, scope, locked files and skip parity (a test skipped
 on both systems fails the gate). Writes <run>/gate_failures.md (for Codex), <run>/gate_win.txt, <run>/gate_linux.txt and
-<checkout>/runs/gate/last.json (read by the Stop hook), and prints one line:
+<checkout>/runs/gate/last.json (read by the Stop hook). Newline warnings for locked files go to
+<checkout>/runs/gate/warnings.txt and print before the final result:
 
     GATE PASS|FAIL|PARTIAL win=P/F/S linux=P/F/S ruff=ok newline=ok scope=ok locked=ok parity=ok
 
@@ -119,8 +120,10 @@ def _text_write(call: ast.Call) -> bool:
             return False
 
 
-def newline_violations(sources: dict[str, str | bytes]) -> list[str]:
+def check_newlines(sources: dict[str, str | bytes]) -> tuple[list[str], list[str]]:
+    """Return newline violations and locked-file warnings."""
     problems = []
+    warnings = []
     for path, source in sources.items():
         try:
             tree = ast.parse(source, filename=path)
@@ -133,8 +136,11 @@ def newline_violations(sources: dict[str, str | bytes]) -> list[str]:
                 and _text_write(call)
                 and not any(kw.arg == "newline" for kw in call.keywords)
             ):
-                problems.append(f"{path}:{call.lineno}: text write requires newline=")
-    return problems
+                if path.startswith(LOCKED):
+                    warnings.append(f"WARN newline: {path}:{call.lineno}")
+                else:
+                    problems.append(f"{path}:{call.lineno}: text write requires newline=")
+    return problems, warnings
 
 
 def parity_violations(win: dict[str, str], linux: dict[str, str]) -> list[str]:
@@ -254,9 +260,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     checkout = args.checkout.resolve()
-    run = (args.run or checkout / "runs" / "gate").resolve()
+    state_dir = checkout / "runs" / "gate"
+    warnings_file = state_dir / "warnings.txt"
+    run = (args.run or state_dir).resolve()
     run.mkdir(parents=True, exist_ok=True)
     if not args.linux_only and _venv_is_linux(checkout):
+        warnings_file.unlink(missing_ok=True)
         print("GATE FAIL this checkout has a Linux .venv; use --linux-only here (Windows runs happen after Vibe)")
         return 2
 
@@ -264,13 +273,15 @@ def main(argv: list[str] | None = None) -> int:
     scope = scope_violations(changed, args.scope)
     locked = locked_violations(changed, args.allow_locked)
     lint = ruff(checkout, changed)
-    newlines = newline_violations(
+    newlines, warnings = check_newlines(
         {
             path: (checkout / path).read_bytes()
             for path in changed
-            if path.endswith(".py") and not path.startswith(LOCKED) and (checkout / path).is_file()
+            if path.endswith(".py") and (checkout / path).is_file()
         }
     )
+    state_dir.mkdir(parents=True, exist_ok=True)
+    warnings_file.write_text("".join(f"{warning}\n" for warning in warnings), encoding="utf-8", newline="\n")
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         linux_job = pool.submit(run_linux, checkout, run / "gate_linux.txt", pytest_args)
@@ -335,9 +346,9 @@ def main(argv: list[str] | None = None) -> int:
         "checkout": checkout.as_posix(),
         **parts,
     }
-    state_dir = checkout / "runs" / "gate"
-    state_dir.mkdir(parents=True, exist_ok=True)
     (state_dir / "last.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for warning in warnings:
+        print(warning)
     print(summary_line(result, parts))
     return 0 if result != "FAIL" else 1
 

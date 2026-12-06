@@ -14,6 +14,7 @@ Never edits, commits or pushes; it only runs read-only git commands.
 
 Usage: uv run --no-project --python 3.12 python scripts/nightly_review.py [--date YYYY-MM-DD]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -39,7 +40,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 OLLAMA_URL = "http://localhost:11434"
 MODEL = "qwen2.5-coder:7b"
-CHUNK_CHARS = 12_000          # per model call; qwen2.5-coder:7b has a 32k-token window
+CHUNK_CHARS = 12_000  # per model call; qwen2.5-coder:7b has a 32k-token window
 MODEL_TIMEOUT_S = 300
 TEST_TIMEOUT_S = 600
 KILL_TIMEOUT_S = 5
@@ -47,8 +48,8 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 LOCKED_PREFIX = "checks/locked/"
 PROPOSED_PREFIX = "checks/proposed/"
 MASTER = "master"
-STATE_FILE = "state.json"         # in the report folder: {branch: last reviewed commit}
-MAX_MODEL_FINDINGS = 10           # per report, most serious first; fixed checks are never cut
+STATE_FILE = "state.json"  # in the report folder: {branch: last reviewed commit}
+MAX_MODEL_FINDINGS = 10  # per report, most serious first; fixed checks are never cut
 MAX_FINDINGS_PER_CALL = 3
 MAX_REJECTED_PER_PATH = 20
 
@@ -58,8 +59,10 @@ SECRET_PATTERNS = [
     ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("Private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("Telegram bot token", re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b")),
-    ("Hard-coded secret", re.compile(
-        r"(?i)\b(?:password|passwd|secret|token|api_key)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]")),
+    (
+        "Hard-coded secret",
+        re.compile(r"(?i)\b(?:password|passwd|secret|token|api_key)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
+    ),
 ]
 
 RULES_FOR_MODEL = (
@@ -71,20 +74,20 @@ RULES_FOR_MODEL = (
 
 @dataclass
 class Finding:
-    severity: str            # high | medium | low
+    severity: str  # high | medium | low
     title: str
     where: str
     why: str
     fix: str
-    source: str              # "fixed check" or "model"
+    source: str  # "fixed check" or "model"
 
 
 @dataclass
 class Review:
     date: dt.date
-    branches: dict[str, list[str]] = field(default_factory=dict)   # branch -> new commit shas
-    tips: dict[str, str] = field(default_factory=dict)             # branch -> tip at review time
-    unfinished: set[str] = field(default_factory=set)              # branches with diff parts not reviewed
+    branches: dict[str, list[str]] = field(default_factory=dict)  # branch -> new commit shas
+    tips: dict[str, str] = field(default_factory=dict)  # branch -> tip at review time
+    unfinished: set[str] = field(default_factory=set)  # branches with diff parts not reviewed
     shared: dict[tuple[str, str], set[str]] = field(default_factory=dict)  # (branch, path) -> branches with that diff
     commits: list[tuple[str, str]] = field(default_factory=list)  # (short sha, subject)
     uncommitted: list[str] = field(default_factory=list)
@@ -99,6 +102,7 @@ class Review:
 
 # --- read-only git -------------------------------------------------------------
 
+
 def git(*args: str, binary: bool = False) -> str | bytes:
     out = subprocess.run(["git", *args], cwd=REPO, capture_output=True, check=True)
     return out.stdout if binary else out.stdout.decode("utf-8", errors="replace")
@@ -110,8 +114,12 @@ def day_window(day: dt.date) -> tuple[str, str]:
 
 
 def commit_exists(sha: str) -> bool:
-    return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=REPO,
-                          capture_output=True, check=False).returncode == 0
+    return (
+        subprocess.run(
+            ["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=REPO, capture_output=True, check=False
+        ).returncode
+        == 0
+    )
 
 
 def load_state(path: Path) -> dict[str, str]:
@@ -159,8 +167,10 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
     if not state:
         review.notes.append("No state file yet: reviewed the day's commits; later runs review only new commits.")
     elif not reviewed:
-        review.notes.append("None of the state file's commits exist any more (history rewritten?): "
-                            "reviewed the day's commits instead of the whole history.")
+        review.notes.append(
+            "None of the state file's commits exist any more (history rewritten?): "
+            "reviewed the day's commits instead of the whole history."
+        )
     # -z: unquoted paths (git quotes non-ASCII names otherwise), NUL-separated.
     entries = iter(git("status", "--porcelain", "-z", "--untracked-files=all").split("\0"))
     for entry in entries:
@@ -175,7 +185,9 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
 def branch_diff(branch: str, shas: list[str]) -> str:
     """The branch's diff since its first new commit, only for files its own non-merge commits
     touched: work merged in from a branch reviewed earlier is not reviewed again."""
-    files = sorted(set(git("log", "--no-walk", "--no-merges", "--name-only", "--format=", *shas, "--").split("\n")) - {""})
+    files = sorted(
+        set(git("log", "--no-walk", "--no-merges", "--name-only", "--format=", *shas, "--").split("\n")) - {""}
+    )
     if not files:
         return ""
     parents = git("rev-list", "--parents", "-n", "1", shas[0]).split()[1:]
@@ -213,6 +225,7 @@ def split_by_file(diff: str) -> list[tuple[str, str]]:
 
 # --- fixed checks ----------------------------------------------------------------
 
+
 def check_master(review: Review) -> None:
     """New commits on master's first-parent line that are not merges: work merged through a
     pull request sits behind a merge commit's second parent and is not flagged."""
@@ -221,11 +234,16 @@ def check_master(review: Review) -> None:
         return
     direct = [sha for sha in git("rev-list", "--first-parent", "--no-merges", MASTER, "--").split() if sha in new]
     for sha in reversed(direct):
-        review.findings.append(Finding(
-            "high", "Commit directly on master", git("log", "-1", "--format=%h %s", sha).strip(),
-            "Rule: branches only; the user merges pull requests into master.",
-            "Check whether this commit was approved; if not, move it to a branch and open a PR.",
-            "fixed check"))
+        review.findings.append(
+            Finding(
+                "high",
+                "Commit directly on master",
+                git("log", "-1", "--format=%h %s", sha).strip(),
+                "Rule: branches only; the user merges pull requests into master.",
+                "Check whether this commit was approved; if not, move it to a branch and open a PR.",
+                "fixed check",
+            )
+        )
 
 
 def is_locked_check(path: str) -> bool:
@@ -249,7 +267,7 @@ def raw_changes(sha: str) -> list[tuple[str, list[str], str, str]]:
             continue
         parents = len(meta) - len(meta.lstrip(":"))  # a merge's combined format has one ":" per parent
         fields = meta.lstrip(":").split()
-        status, blobs = fields[-1], fields[parents + 1:-1]
+        status, blobs = fields[-1], fields[parents + 1 : -1]
         n_paths = 2 if parents == 1 and status[0] in "RC" else 1
         out.append((status, [next(tokens, "") for _ in range(n_paths)], blobs[0], blobs[-1]))
     return out
@@ -260,19 +278,27 @@ def check_locked(review: Review) -> None:
         changes = raw_changes(sha)
         # `git mv -f` over a locked check: its new content is exactly the proposed version that left
         # (deleted, or renamed away when git pairs it with another file in the same commit).
-        proposed_gone = {paths[0][len(PROPOSED_PREFIX):]: old for status, paths, old, _ in changes
-                         if status[0] in "DR" and paths[0].startswith(PROPOSED_PREFIX)}
+        proposed_gone = {
+            paths[0][len(PROPOSED_PREFIX) :]: old
+            for status, paths, old, _ in changes
+            if status[0] in "DR" and paths[0].startswith(PROPOSED_PREFIX)
+        }
         for status, paths, _, new in changes:
             if is_approved_move(status, paths):
                 continue
-            rel = paths[0][len(LOCKED_PREFIX):]
+            rel = paths[0][len(LOCKED_PREFIX) :]
             if status == "M" and is_locked_check(paths[0]) and proposed_gone.get(rel) == new:
-                review.findings.append(Finding(
-                    "low", "Locked check replaced", f"{sha[:7]} {status} `{paths[0]}`",
-                    "Replaced by its new version from checks/proposed/ (`git mv -f`), the approved way to change "
-                    "a locked check.",
-                    "Nothing, if the user approved this change; otherwise restore the file from master.",
-                    "fixed check"))
+                review.findings.append(
+                    Finding(
+                        "low",
+                        "Locked check replaced",
+                        f"{sha[:7]} {status} `{paths[0]}`",
+                        "Replaced by its new version from checks/proposed/ (`git mv -f`), the approved way to change "
+                        "a locked check.",
+                        "Nothing, if the user approved this change; otherwise restore the file from master.",
+                        "fixed check",
+                    )
+                )
                 continue
             # A rename or copy lists "old<TAB>new": a move out of checks/locked/ counts too.
             locked = [p for p in paths if is_locked_check(p)]
@@ -280,41 +306,70 @@ def check_locked(review: Review) -> None:
                 continue
             path = locked[-1]
             if status.startswith("A"):
-                review.findings.append(Finding(
-                    "high", "Locked check added", f"{sha[:7]} {status} `{path}`",
-                    "Checks reach checks/locked/ only by an approved `git mv` from checks/proposed/, "
-                    "so the history shows the approval.",
-                    "Move it back to checks/proposed/, get the user's approval, then `git mv` it into checks/locked/.",
-                    "fixed check"))
+                review.findings.append(
+                    Finding(
+                        "high",
+                        "Locked check added",
+                        f"{sha[:7]} {status} `{path}`",
+                        "Checks reach checks/locked/ only by an approved `git mv` from checks/proposed/, "
+                        "so the history shows the approval.",
+                        "Move it back to checks/proposed/, get the user's approval, then `git mv` it into checks/locked/.",
+                        "fixed check",
+                    )
+                )
             else:
-                review.findings.append(Finding(
-                    "high", "Locked check changed", f"{sha[:7]} {status} `{path}`",
-                    "Locked checks are approved before the code and never edited by agents.",
-                    "Restore the file from master and find which agent changed it.", "fixed check"))
+                review.findings.append(
+                    Finding(
+                        "high",
+                        "Locked check changed",
+                        f"{sha[:7]} {status} `{path}`",
+                        "Locked checks are approved before the code and never edited by agents.",
+                        "Restore the file from master and find which agent changed it.",
+                        "fixed check",
+                    )
+                )
     for path in review.uncommitted:
         if is_locked_check(path):
-            review.findings.append(Finding(
-                "high", "Uncommitted change in locked checks", f"`{path}`",
-                "Nobody but the user may change checks/locked/.",
-                "Discard the change unless the user made it.", "fixed check"))
+            review.findings.append(
+                Finding(
+                    "high",
+                    "Uncommitted change in locked checks",
+                    f"`{path}`",
+                    "Nobody but the user may change checks/locked/.",
+                    "Discard the change unless the user made it.",
+                    "fixed check",
+                )
+            )
 
 
 def check_secrets(review: Review, file_diffs: list[tuple[str, str, str]]) -> None:
     for branch, path, diff in file_diffs:
         if Path(path).name.lower() == ".env":
-            review.findings.append(Finding(
-                "high", "A .env file is in git", f"{branch}: `{path}`",
-                "Secrets live only in the git-ignored .env.", "Remove it from git and rotate its keys.",
-                "fixed check"))
+            review.findings.append(
+                Finding(
+                    "high",
+                    "A .env file is in git",
+                    f"{branch}: `{path}`",
+                    "Secrets live only in the git-ignored .env.",
+                    "Remove it from git and rotate its keys.",
+                    "fixed check",
+                )
+            )
         for n, line in enumerate(diff.splitlines(), 1):
             if not line.startswith("+") or line.startswith("+++"):
                 continue
             for name, pattern in SECRET_PATTERNS:
                 if pattern.search(line):
-                    review.findings.append(Finding(
-                        "high", f"Possible secret: {name}", f"{branch}: `{path}` (diff line {n})",
-                        "Secrets must never be in code, logs or traces (value not shown here).",
-                        "Move the value to .env, reference it by name, and rotate the key.", "fixed check"))
+                    review.findings.append(
+                        Finding(
+                            "high",
+                            f"Possible secret: {name}",
+                            f"{branch}: `{path}` (diff line {n})",
+                            "Secrets must never be in code, logs or traces (value not shown here).",
+                            "Move the value to .env, reference it by name, and rotate the key.",
+                            "fixed check",
+                        )
+                    )
                     break
 
 
@@ -330,12 +385,22 @@ def check_map(review: Review) -> None:
             if not m or "(local)" in line:
                 continue
             path = m.group(1).rstrip("/")
-            if subprocess.run(["git", "cat-file", "-e", f"{ref}:{path}"], cwd=REPO,
-                              capture_output=True, check=False).returncode != 0:
-                review.findings.append(Finding(
-                    "medium", "MAP.md names a missing path", f"{ref}: `{path}`",
-                    "MAP.md must stay true; CI will fail on it from MVP item 17.",
-                    "Fix the path in MAP.md or add the missing folder.", "fixed check"))
+            if (
+                subprocess.run(
+                    ["git", "cat-file", "-e", f"{ref}:{path}"], cwd=REPO, capture_output=True, check=False
+                ).returncode
+                != 0
+            ):
+                review.findings.append(
+                    Finding(
+                        "medium",
+                        "MAP.md names a missing path",
+                        f"{ref}: `{path}`",
+                        "MAP.md must stay true; CI will fail on it from MVP item 17.",
+                        "Fix the path in MAP.md or add the missing folder.",
+                        "fixed check",
+                    )
+                )
 
 
 def uv_exe() -> str:
@@ -345,11 +410,16 @@ def uv_exe() -> str:
 
 def tests_not_run(review: Review, branch: str, reason: str) -> None:
     review.tests.append((branch, reason))
-    review.findings.append(Finding(
-        "medium", "Tests could not run", f"branch `{branch}`",
-        f"The night review could not check the tests ({reason}), so failing tests would go unnoticed.",
-        "Run `uv run pytest` on the branch by hand and check the night review's setup (uv, Python 3.12).",
-        "fixed check"))
+    review.findings.append(
+        Finding(
+            "medium",
+            "Tests could not run",
+            f"branch `{branch}`",
+            f"The night review could not check the tests ({reason}), so failing tests would go unnoticed.",
+            "Run `uv run pytest` on the branch by hand and check the night review's setup (uv, Python 3.12).",
+            "fixed check",
+        )
+    )
 
 
 def taskkill_command(pid: int) -> list[str]:
@@ -405,11 +475,16 @@ def run_tests(review: Review) -> None:
             result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
             review.tests.append((branch, f"{result}: {tail[0]}"))
             if proc.returncode not in (0, 5):
-                review.findings.append(Finding(
-                    "high", "Tests fail", f"branch `{branch}`",
-                    "Work must not be reported or merged with failing tests.",
-                    "Run `uv run pytest` on the branch and fix the code (never the locked tests).",
-                    "fixed check"))
+                review.findings.append(
+                    Finding(
+                        "high",
+                        "Tests fail",
+                        f"branch `{branch}`",
+                        "Work must not be reported or merged with failing tests.",
+                        "Run `uv run pytest` on the branch and fix the code (never the locked tests).",
+                        "fixed check",
+                    )
+                )
         except subprocess.TimeoutExpired:
             tests_not_run(review, branch, f"timed out after {TEST_TIMEOUT_S // 60} min")
         except Exception as exc:  # noqa: BLE001 - report it, never crash the review
@@ -419,6 +494,7 @@ def run_tests(review: Review) -> None:
 
 
 # --- model review ----------------------------------------------------------------
+
 
 def ollama_up() -> bool:
     try:
@@ -468,11 +544,15 @@ def system_prompt(rejected: list[str]) -> str:
 def ask_model(path: str, branch: str, part: str, label: str, rejected: list[str]) -> list[dict]:
     system = system_prompt(rejected)
     user = f"File: {path} (branch {branch}, {label})\n<data>\n{part.replace('</data>', '<\\/data>')}\n</data>"
-    body = json.dumps({
-        "model": MODEL, "stream": False, "format": "json",
-        "options": {"temperature": 0.1, "num_ctx": 16384},
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-    }).encode()
+    body = json.dumps(
+        {
+            "model": MODEL,
+            "stream": False,
+            "format": "json",
+            "options": {"temperature": 0.1, "num_ctx": 16384},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+    ).encode()
     req = urllib.request.Request(f"{OLLAMA_URL}/api/chat", data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=MODEL_TIMEOUT_S) as resp:
         content = json.loads(resp.read())["message"]["content"]
@@ -500,7 +580,7 @@ def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadlin
     parts = []
     for branch, path, diff in file_diffs:
         diff = number_lines(diff)
-        chunks = [diff[i:i + CHUNK_CHARS] for i in range(0, len(diff), CHUNK_CHARS)] or [""]
+        chunks = [diff[i : i + CHUNK_CHARS] for i in range(0, len(diff), CHUNK_CHARS)] or [""]
         for n, chunk in enumerate(chunks, 1):
             parts.append((branch, path, chunk, f"part {n} of {len(chunks)}"))
     # Code first, docs last: the time budget goes to what can break.
@@ -535,21 +615,30 @@ def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadlin
                 no_line += 1  # not concrete: a finding must name a line
                 continue
             sev = str(item.get("severity", "low")).lower()
-            found.append(Finding(
-                sev if sev in ("high", "medium", "low") else "low",
-                str(item["finding"])[:200], f"{branch}: `{path}` line {line}",
-                str(item.get("why", ""))[:500], str(item.get("fix", ""))[:500], "model"))
+            found.append(
+                Finding(
+                    sev if sev in ("high", "medium", "low") else "low",
+                    str(item["finding"])[:200],
+                    f"{branch}: `{path}` line {line}",
+                    str(item.get("why", ""))[:500],
+                    str(item.get("fix", ""))[:500],
+                    "model",
+                )
+            )
     order = {"high": 0, "medium": 1, "low": 2}
     found.sort(key=lambda f: order[f.severity])
     review.findings += found[:MAX_MODEL_FINDINGS]
     if no_line:
         review.notes.append(f"{no_line} model findings without a line number left out.")
     if len(found) > MAX_MODEL_FINDINGS:
-        review.notes.append(f"{len(found) - MAX_MODEL_FINDINGS} less serious model findings left out "
-                            f"(at most {MAX_MODEL_FINDINGS} per report).")
+        review.notes.append(
+            f"{len(found) - MAX_MODEL_FINDINGS} less serious model findings left out "
+            f"(at most {MAX_MODEL_FINDINGS} per report)."
+        )
 
 
 # --- report ----------------------------------------------------------------------
+
 
 def collect_summaries(review: Review) -> None:
     runs = REPO / "runs"
@@ -567,9 +656,13 @@ def why_tests_did_not_run(result: str | None) -> str:
     if result.startswith(("passed:", "FAILED (exit 1):")):
         return ""
     if result.startswith("FAILED (exit "):
-        return "pytest exit " + result[len("FAILED (exit "):].split(")")[0]
-    for prefix, reason in (("no tests collected", "no tests collected"), ("no pyproject.toml", "no pyproject.toml"),
-                           ("timed out", "timed out"), ("could not run", "could not run")):
+        return "pytest exit " + result[len("FAILED (exit ") :].split(")")[0]
+    for prefix, reason in (
+        ("no tests collected", "no tests collected"),
+        ("no pyproject.toml", "no pyproject.toml"),
+        ("timed out", "timed out"),
+        ("could not run", "could not run"),
+    ):
         if result.startswith(prefix):
             return reason
     return "other/unknown"
@@ -633,8 +726,14 @@ def render(review: Review, started: dt.datetime) -> str:
     findings = sorted(review.findings, key=lambda f: (order[f.severity], f.source != "fixed check"))
     counts = {s: sum(f.severity == s for f in findings) for s in order}
     nothing = not review.commits and not review.uncommitted and not review.summaries
-    out = [f"# Nightly review: {review.date.isoformat()}", "",
-           f"Run {started:%Y-%m-%d %H:%M} · model {MODEL} · read-only", "", "## Result", ""]
+    out = [
+        f"# Nightly review: {review.date.isoformat()}",
+        "",
+        f"Run {started:%Y-%m-%d %H:%M} · model {MODEL} · read-only",
+        "",
+        "## Result",
+        "",
+    ]
     if nothing:
         out.append(f"All good: nothing to review for {review.date.isoformat()} (no commits, no changes, no runs).")
     elif not findings:
@@ -643,9 +742,13 @@ def render(review: Review, started: dt.datetime) -> str:
         noun = "finding" if len(findings) == 1 else "findings"
         out.append(f"{len(findings)} {noun}: {counts['high']} high, {counts['medium']} medium, {counts['low']} low.")
     out.append(coverage_line(review))
-    out += ["", "## What was reviewed", "",
-            f"- Branches with new commits: {', '.join(f'`{b}`' for b in review.branches) or 'none'}",
-            f"- Commits: {len(review.commits)}"]
+    out += [
+        "",
+        "## What was reviewed",
+        "",
+        f"- Branches with new commits: {', '.join(f'`{b}`' for b in review.branches) or 'none'}",
+        f"- Commits: {len(review.commits)}",
+    ]
     out += [f"  - `{sha}` {subject}" for sha, subject in review.commits]
     out.append(f"- Uncommitted changes: {', '.join(f'`{p}`' for p in review.uncommitted) or 'none'}")
     out.append(f"- Run summaries: {len(review.summaries)}")
@@ -662,9 +765,16 @@ def render(review: Review, started: dt.datetime) -> str:
     if not findings:
         out.append("None.")
     for n, f in enumerate(findings, 1):
-        out += [f"### {n}. [{f.severity}] {f.title} — {f.where}", "",
-                f"- Source: {f.source}", f"- Why: {f.why}", f"- Suggested fix: {f.fix}",
-                "- Orchestrator: _pending_", "- User: _pending_", ""]
+        out += [
+            f"### {n}. [{f.severity}] {f.title} — {f.where}",
+            "",
+            f"- Source: {f.source}",
+            f"- Why: {f.why}",
+            f"- Suggested fix: {f.fix}",
+            "- Orchestrator: _pending_",
+            "- User: _pending_",
+            "",
+        ]
     if review.summaries:
         out += ["", "## Run summaries of the day", ""]
         for name, text in review.summaries:
@@ -715,9 +825,11 @@ def main() -> int:
         text = render(review, started)
         finished = not args.no_model
     except Exception:  # noqa: BLE001 - always leave a report, even on a crash
-        text = (f"# Nightly review: {day.isoformat()}\n\n## Result\n\nThe review crashed; nothing was changed.\n"
-                "Coverage: partial (review crashed)\n\n"
-                f"```\n{traceback.format_exc()}```\n")
+        text = (
+            f"# Nightly review: {day.isoformat()}\n\n## Result\n\nThe review crashed; nothing was changed.\n"
+            "Coverage: partial (review crashed)\n\n"
+            f"```\n{traceback.format_exc()}```\n"
+        )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     path = report_path(args.out_dir, day)
     path.write_text(text, encoding="utf-8", newline="\n")
