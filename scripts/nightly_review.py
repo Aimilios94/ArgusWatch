@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -41,6 +42,7 @@ MODEL = "qwen2.5-coder:7b"
 CHUNK_CHARS = 12_000          # per model call; qwen2.5-coder:7b has a 32k-token window
 MODEL_TIMEOUT_S = 300
 TEST_TIMEOUT_S = 600
+KILL_TIMEOUT_S = 5
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 LOCKED_PREFIX = "checks/locked/"
 PROPOSED_PREFIX = "checks/proposed/"
@@ -350,6 +352,44 @@ def tests_not_run(review: Review, branch: str, reason: str) -> None:
         "fixed check"))
 
 
+def taskkill_command(pid: int) -> list[str]:
+    return ["taskkill", "/T", "/F", "/PID", str(pid)]
+
+
+def kill_process_tree(proc: subprocess.Popen) -> None:
+    if os.name == "nt":
+        try:
+            subprocess.run(taskkill_command(proc.pid), check=True, timeout=KILL_TIMEOUT_S)
+        except (OSError, subprocess.SubprocessError):
+            proc.kill()  # The root may already have exited.
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def run_with_tree_timeout(command: list[str], cwd: Path, timeout: float) -> subprocess.CompletedProcess:
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    # Popen's context manager waits without a deadline on exit.
+    proc = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **group)
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as expired:
+        kill_process_tree(proc)
+        try:
+            expired.output, expired.stderr = proc.communicate(timeout=KILL_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            # Windows reader threads close their own pipes when the last writer exits.
+            if os.name != "nt":
+                proc.stdout.close()
+                proc.stderr.close()
+            proc.poll()
+            raise
+        raise
+    return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+
+
 def run_tests(review: Review) -> None:
     for branch in review.branches:
         tmp = Path(tempfile.mkdtemp(prefix="argus-nightly-"))
@@ -360,8 +400,7 @@ def run_tests(review: Review) -> None:
             if not (tmp / "pyproject.toml").exists():
                 review.tests.append((branch, "no pyproject.toml yet: no tests to run"))
                 continue
-            proc = subprocess.run([uv_exe(), "run", "--python", "3.12", "pytest", "-q"], cwd=tmp,
-                                  capture_output=True, timeout=TEST_TIMEOUT_S, check=False)
+            proc = run_with_tree_timeout([uv_exe(), "run", "--python", "3.12", "pytest", "-q"], tmp, TEST_TIMEOUT_S)
             tail = proc.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
             result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
             review.tests.append((branch, f"{result}: {tail[0]}"))
@@ -681,10 +720,10 @@ def main() -> int:
                 f"```\n{traceback.format_exc()}```\n")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     path = report_path(args.out_dir, day)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     print(f"Report written: {path}")
     if finished:  # only after the report exists, so no reviewed commit goes unreported
-        state_path.write_text(json.dumps(new_state(review, state), indent=2) + "\n", encoding="utf-8")
+        state_path.write_text(json.dumps(new_state(review, state), indent=2) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 

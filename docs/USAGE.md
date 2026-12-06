@@ -1,6 +1,7 @@
 # Usage
 
 One row per run, appended by /end-session.
+Mode records whether the run used `budget` or `normal` mode.
 "My minutes" is the user's rough estimate (approvals, copies, checks).
 Cell formats (read by `scripts/harvest_check.py`; any other text, empty included, is skipped, never guessed,
 and reported once under WAITING FOR YOU): Claude % `S 2→14, W 72→76` (session and weekly, before→after), or
@@ -9,10 +10,10 @@ free text such as the euros may follow; token runs are compared only with token 
 `n/a` only in Codex % and Fix rounds (a run without Codex); n/a anywhere else is reported as skipped.
 Cap: 150 lines.
 
-| Date | Run | Task | Models + effort | Claude % (session, weekly: before → after) | Codex % (5h, weekly) | Fix rounds | Vibe reviews | My minutes | Result |
-|------|-----|------|-----------------|--------------------------------------------|----------------------|------------|--------------|------------|--------|
-| 2026-12-06 | 2026-12-05T1531_mcp-server | PR (c): MVP item 6 MCP server, pilot 2 (#19) | Claude Opus 5.5 high (plan, gate); Codex gpt-6.2-astra high (c1, c2) and medium (their fix rounds), gpt-6.2-sol medium (c3 + fix) | T 139.2M (main session: in 1.5k, cache write 1.47M, cache read 137.1M, out 568k), €4.18 paid credits after the weekly limit ran out | 5h 0→133 (sum of 3 windows: c1 56, c2 ~70 est., c3 7), W ?→44 | c1 2, c2 3, c3 1 | about 15 (diff reviews, re-checks, test reviews) | 600 | Merged 6 Dec; gate Linux 668 / Windows 652; mutation check 6 of 10, cap gaps closed by test_caps.py |
-| 2026-12-06 | 2026-12-06T0110_learning-harvest | Learning PR (#21): rebase, shared-file text, Stop hook, token format, lock 5 tests | Claude Opus 5.5 (plan, edits, gate; no subagents) | T 22.0M at 01:42 (in 0.3k, cache write 379k, cache read 21.5M, out 86k), €6.46 paid credits | n/a | 1 | 2 (diff review, re-check) | 40 | Merged 6 Dec; gate Windows 767 / Linux 783; mutation check 10 of 10 |
+| Date | Run | Task | Models + effort | Claude % (session, weekly: before → after) | Codex % (5h, weekly) | Fix rounds | Vibe reviews | My minutes | Result | Mode |
+|------|-----|------|-----------------|--------------------------------------------|----------------------|------------|--------------|------------|--------|------|
+| 2026-12-06 | 2026-12-05T1531_mcp-server | PR (c): MVP item 6 MCP server, pilot 2 (#19) | Claude Opus 5.5 high (plan, gate); Codex gpt-6.2-astra high (c1, c2) and medium (their fix rounds), gpt-6.2-sol medium (c3 + fix) | T 139.2M (main session: in 1.5k, cache write 1.47M, cache read 137.1M, out 568k), €4.18 paid credits after the weekly limit ran out | 5h 0→133 (sum of 3 windows: c1 56, c2 ~70 est., c3 7), W ?→44 | c1 2, c2 3, c3 1 | about 15 (diff reviews, re-checks, test reviews) | 600 | Merged 6 Dec; gate Linux 668 / Windows 652; mutation check 6 of 10, cap gaps closed by test_caps.py | normal |
+| 2026-12-06 | 2026-12-06T0110_learning-harvest | Learning PR (#21): rebase, shared-file text, Stop hook, token format, lock 5 tests | Claude Opus 5.5 (plan, edits, gate; no subagents) | T 22.0M at 01:42 (in 0.3k, cache write 379k, cache read 21.5M, out 86k), €6.46 paid credits | n/a | 1 | 2 (diff review, re-check) | 40 | Merged 6 Dec; gate Windows 767 / Linux 783; mutation check 10 of 10 | normal |
 
 ## Sessions
 
