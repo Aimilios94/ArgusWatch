@@ -573,6 +573,8 @@ The structure follows Receipt Ghostbuster: fast, fixed checks with mocks in CI, 
 
 **Windows and Linux runs (5 Dec 2026).** The build's check gate runs the whole suite twice: on the Windows host (`uv run pytest`) and on Linux in a container (the throwaway test container of `scripts/linux_tests.sh` now, the `api` container from PR (d)); for Codex's work the Windows run comes after Vibe's diff review (v2 point 22). It passes only if both runs pass, and any test skipped on one system must run on the other: Linux-only tests (the MCP server's symlink, hard-link and no-follow cases) run in the container, Windows-only tests (the guard hook's Windows path spellings) on the host.
 
+**Limits get locked tests (6 Dec 2026).** Any new limit (a cap, budget or timeout) added in a fix round gets a locked test in the same round: the boundary passes, one over is refused with the chosen reply, nothing is stored or published. A probe script is not enough; the PR's mutation check (break each limit on purpose, the tests must fail) confirms it.
+
 **Loop stop rules.** Every loop (check-gate retries, feature loop, UI review loop, proactive fix) has a maximum number of rounds and a token budget, stops when two rounds in a row make no progress, and retries a failed tool call once before reporting it. Each round's exact feedback (test output, errors, screenshots) is passed to the next round and logged to `results.md`.
 
 | Layer | What it checks | Where it runs |
