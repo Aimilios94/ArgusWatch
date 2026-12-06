@@ -26,9 +26,9 @@ def write_usage(learning, usage):
     (learning.parent / "USAGE.md").write_text(usage, encoding="utf-8", newline="\n")
 
 
-def write_counts(learning, normal_count):
+def write_counts(learning, normal_count, budget_count=3):
     usage = "| Date | Run | Mode |\n| --- | --- | --- |\n"
-    for mode, count in (("budget", 3), ("normal", normal_count)):
+    for mode, count in (("budget", budget_count), ("normal", normal_count)):
         usage += "".join(f"| 2026-12-01 | {mode}-{i} | {mode} |\n" for i in range(count))
     write_usage(learning, usage)
 
@@ -65,6 +65,22 @@ def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning)
     assert routing.stat().st_mtime_ns == original_mtime
 
 
+def test_mode_table_rounds_average_to_one_decimal(tmp_path, learning):
+    write_usage(
+        learning,
+        "| Date | Run | Mode | My minutes |\n"
+        "| --- | --- | --- | --- |\n"
+        "| 2026-12-01 | b1 | budget | 1 |\n"
+        "| 2026-12-01 | b2 | budget | 1.5 |\n",
+    )
+    routing = learning / "routing.md"
+    routing.write_text(f"{START}\n{END}\n", encoding="utf-8", newline="\n")
+
+    assert hc.check(tmp_path, TODAY) == []
+    budget, _ = hc.table(routing.read_text(encoding="utf-8"), "Mode")
+    assert budget["My minutes"] == "1.2"
+
+
 @pytest.mark.parametrize(
     "routing_text", ["No markers\n", f"{START}\n", f"{END}\n{START}\n", f"inline {START}\n{END}\n"]
 )
@@ -99,6 +115,13 @@ def test_dry_run_reports_threshold_without_writing(tmp_path, learning):
     assert hc.check(tmp_path, TODAY, write=False) == [NOTICE]
     assert routing.read_bytes() == original.encode()
     assert not (learning / "alarms.md").exists()
+
+
+@pytest.mark.parametrize("budget_count", [0, 1, 2])
+def test_threshold_requires_three_budget_rows(tmp_path, learning, budget_count):
+    write_counts(learning, normal_count=3, budget_count=budget_count)
+
+    assert hc.check(tmp_path, TODAY) == []
 
 
 def test_threshold_fires_once_without_routing_file(tmp_path, learning):
