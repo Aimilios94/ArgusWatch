@@ -236,14 +236,15 @@ def _write_mode_table(path: Path, modes: dict[str, list[dict[str, str]]]) -> Non
         marker = line.rstrip("\r\n")
         if start is None and marker == "<!-- mode-comparison:start -->":
             start = index + 1
+            newline = line[len(marker) :]
         elif start is not None and marker == "<!-- mode-comparison:end -->":
-            comparison = _mode_table(modes)
+            comparison = _mode_table(modes).replace("\n", newline)
             if "".join(lines[start:index]) != comparison:
                 path.write_text(
                     "".join(lines[:start]) + comparison + "".join(lines[index:]),
                     encoding="utf-8",
                     errors="surrogateescape",
-                    newline="\n",
+                    newline="",
                 )
             return
 

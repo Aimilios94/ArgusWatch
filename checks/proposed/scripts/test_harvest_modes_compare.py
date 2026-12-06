@@ -46,7 +46,8 @@ def test_budget_row_reports_bad_my_minutes(tmp_path, learning):
     ]
 
 
-def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning):
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning, newline):
     write_usage(
         learning,
         "| Date | Run | Mode | Claude % (session) | Codex % (5h) | My minutes | Fix rounds | "
@@ -60,9 +61,9 @@ def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning)
         "| 2026-12-02 | later-table | normal |\n",
     )
     routing = learning / "routing.md"
-    before = f"# Routing €\r\n\r\n{START}\r\n".encode()
-    after = f"{END}\r\n\r\n# Notes\nKeep this line".encode()
-    routing.write_bytes(before + b"old comparison\r\n" + after)
+    before = f"# Routing €{newline}{newline}{START}{newline}".encode()
+    after = f"{END}{newline}{newline}# Notes{newline}Keep this line".encode()
+    routing.write_bytes(before + f"old comparison{newline}".encode() + after)
 
     skipped = (
         "SKIPPED 3 USAGE.md cell(s) not in the agreed format (no alarm checked): "
@@ -75,7 +76,7 @@ def test_mode_table_averages_and_preserves_surrounding_bytes(tmp_path, learning)
         "| budget | 2 | 59.80M | €6.69 (n=1) | 0.43M (n=1) | 2.5 | 2.5 | 0.5 | 2 |\n"
         "| normal | 1 | n/a | n/a | n/a | n/a | n/a | 0 | n/a |\n"
     )
-    assert routing.read_bytes() == before + comparison.encode() + after
+    assert routing.read_bytes() == before + comparison.replace("\n", newline).encode() + after
     os.utime(routing, (1_000_000_000, 1_000_000_000))
     original_mtime = routing.stat().st_mtime_ns
     assert hc.check(tmp_path, TODAY) == []
@@ -156,4 +157,5 @@ def test_threshold_fires_once_without_routing_file(tmp_path, learning):
         "| 2026-12-06 | mode-comparison | 3-per-mode | 3 PRs in each mode: propose which mode fits which kind of task "
         "(docs/learning/routing.md) |"
     )
-    assert alarms.read_text(encoding="utf-8").splitlines()[7:] == [expected_row]
+    lines = alarms.read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if "| mode-comparison |" in line] == [expected_row]
