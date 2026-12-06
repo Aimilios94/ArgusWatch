@@ -617,7 +617,7 @@ def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadlin
             sev = str(item.get("severity", "low")).lower()
             found.append(
                 Finding(
-                    sev if sev in ("high", "medium", "low") else "low",
+                    "medium" if sev in ("high", "medium") else "low",
                     str(item["finding"])[:200],
                     f"{branch}: `{path}` line {line}",
                     str(item.get("why", ""))[:500],
