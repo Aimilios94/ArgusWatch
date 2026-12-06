@@ -40,6 +40,7 @@ End of a build session. Do these steps in order.
    - Commit on the current feature branch, never on `master`. Write the message to a file and use `git commit -F <file>`.
    - If the session is on a feature branch with an open PR, commit the end-session changes on that branch and push them to the same PR before it is merged. Never push to master; if on master, make a new branch.
    - Ask the user before pushing, unless they already said to push in this session.
+   - Merged branches (standing OK from the user, 6 Dec 2026, no need to ask): once the PR is merged and master is pulled, delete every local branch that `git branch --merged master` lists, except `master`, with `git branch -d` only (never `-D`, never remote branches, never a worktree's checked-out branch); an unmerged branch is only listed under WAITING FOR YOU. Name the deleted branches in the summary.
 7. **Reply with this summary only, a few words per line.** Add the HARNESS CHANGES section only if the harness changed this session (a new or changed rule, hook, script, expertise file, skill, promotion from Dot's review, model or effort change, or a revert); one line each, names only, and log the same lines in `docs/learning/process.md`:
 
 ```
