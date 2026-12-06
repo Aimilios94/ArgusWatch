@@ -24,3 +24,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Stop the hung nightly run: schtasks /End (+ 7 stray child processes killed without asking; user: tell me first next time) | yes | yes | Done; task Ready, next run 7 Dec 02:00 |
 | 2026-12-06 | The 3 DECISIONS rows: budget mode, split then route, start-token cap | yes | rows OK | Done |
 | 2026-12-06 | Process-stop rule into AGENTS rule 19, PLAN point 32 and a DECISIONS row (user dictated the text) | yes | yes | Done |
+| 2026-12-06 | Lock the 3 new test files (3 git mv) after a Codex mutation check; fix round for survivors; the mutation rule into AGENTS 20, PLAN 33, DECISIONS | yes | yes (option 1; #3 and #5 accepted) | In progress |
