@@ -268,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         {
             path: (checkout / path).read_bytes()
             for path in changed
-            if path.endswith(".py") and (checkout / path).is_file()
+            if path.endswith(".py") and not path.startswith(LOCKED) and (checkout / path).is_file()
         }
     )
 

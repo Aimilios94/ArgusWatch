@@ -53,6 +53,20 @@ def test_gate_fails_for_existing_write_in_changed_file(tmp_path, monkeypatch):
     assert "unchanged.py" not in report and "notes.md" not in report
 
 
+def test_gate_skips_newline_check_for_approved_locked_replacement(tmp_path, monkeypatch):
+    path = "checks/locked/example/test_replaced.py"
+    locked_file = tmp_path / path
+    locked_file.parent.mkdir(parents=True)
+    locked_file.write_text('p.write_text(s)\nopen(p, "w")\n', encoding="utf-8", newline="\n")
+    monkeypatch.setattr(gate, "changed_files", lambda *args: ([path], True))
+    monkeypatch.setattr(gate, "ruff", lambda *args: [])
+    monkeypatch.setattr(gate, "_git", lambda *args: "test-head")
+    result = "x.py::test_a PASSED  [100%]\n===== 1 passed in 0.01s =====\n"
+    monkeypatch.setattr(gate, "run_linux", lambda *args: (result, 0))
+
+    assert gate.main(["--linux-only", "--checkout", str(tmp_path), "--allow-locked", path]) == 0
+
+
 def test_changed_paths_keep_spaces_and_unicode(tmp_path):
     def git(*args):
         subprocess.run(
