@@ -29,3 +29,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Locked test change for the 20,000 cap (2 lines) after a Vibe check | yes | yes | Done; `git mv -f` ran, Vibe: no findings |
 | 2026-12-06 | Nightly medium cap: lock 2 tests (2 git mv -f), docs, DECISIONS row, gate, push, PR | yes | yes, plus 4 items before the push (mode comparison, replay candidates, Dot point 10, mode-switch proposal) | Done: PR #26 opened |
 | 2026-12-06 | Lock `test_harvest_modes_compare.py` (1 git mv), docs, gate, push, PR | yes | yes, after fixing the 2 low leftovers; credits below €5 allowed to finish the session | Locked, PR opened |
+| 2026-12-06 | Mode-switch proposal: approve, change or leave | (open) | Approved with the fallback (usage pages, else Codex script + screenshot); apply now, docs only | Done in the docs PR |
