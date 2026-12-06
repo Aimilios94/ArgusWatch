@@ -32,7 +32,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 
 | Date | Run | Files | Score before | Score after | Real gaps | Codex tokens (check + fix) | Locks in a row without a real gap |
 |------|-----|-------|--------------|-------------|-----------|----------------------------|-----------------------------------|
-| 2026-12-06 | 2026-12-06T1050_budget-cleanup (PR #23) | test_gate_newlines, test_harvest_mode, test_nightly_timeout | 24/33 | pending | 7 (2 accepted: Mode parsed unused, KILL_TIMEOUT_S) | 78,844 + pending | 0 |
+| 2026-12-06 | 2026-12-06T1050_budget-cleanup (PR #23) | test_gate_newlines, test_harvest_mode, test_nightly_timeout | 24/33 | 31/33 (all 7 real gaps closed, 19 cases added; 2 accepted: Mode parsed but unused, KILL_TIMEOUT_S) | 7 | 78,844 + 42,047 | 0 |
 ## HARNESS CHANGES log
 
 One line per change: name: before → after; how it helps; how it's measured.
