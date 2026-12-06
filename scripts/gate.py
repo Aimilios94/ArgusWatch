@@ -103,21 +103,28 @@ def locked_violations(changed: list[str], allowed: list[str]) -> list[str]:
     return [path for path in changed if path.startswith(LOCKED) and path not in allowed_set]
 
 
-def _text_write(call: ast.Call) -> bool:
+def _missing_newline(call: ast.Call) -> bool:
+    if any(kw.arg == "newline" for kw in call.keywords):
+        return False
     match call.func:
         case ast.Attribute(attr="write_text"):
-            return True
+            return len(call.args) < 4
         case ast.Name(id="open") | ast.Attribute(value=ast.Name(id="builtins" | "io"), attr="open"):
-            positional = call.args[1] if len(call.args) > 1 else None
-            mode = next((kw.value for kw in call.keywords if kw.arg == "mode"), positional)
-            return (
-                isinstance(mode, ast.Constant)
-                and isinstance(mode.value, str)
-                and "w" in mode.value
-                and "b" not in mode.value
-            )
+            mode_index, newline_position = 1, 6
+        case ast.Attribute(attr="open"):
+            mode_index, newline_position = 0, 5
         case _:
             return False
+
+    positional = call.args[mode_index] if len(call.args) > mode_index else None
+    mode = next((kw.value for kw in call.keywords if kw.arg == "mode"), positional)
+    return (
+        len(call.args) < newline_position
+        and isinstance(mode, ast.Constant)
+        and isinstance(mode.value, str)
+        and "b" not in mode.value
+        and any(flag in mode.value for flag in "wax")
+    )
 
 
 def check_newlines(sources: dict[str, str | bytes]) -> tuple[list[str], list[str]]:
@@ -131,11 +138,7 @@ def check_newlines(sources: dict[str, str | bytes]) -> tuple[list[str], list[str
             problems.append(f"{path}:{exc.lineno or 1}: cannot parse Python for newline check")
             continue
         for call in ast.walk(tree):
-            if (
-                isinstance(call, ast.Call)
-                and _text_write(call)
-                and not any(kw.arg == "newline" for kw in call.keywords)
-            ):
+            if isinstance(call, ast.Call) and _missing_newline(call):
                 if path.startswith(LOCKED):
                     warnings.append(f"WARN newline: {path}:{call.lineno}")
                 else:
