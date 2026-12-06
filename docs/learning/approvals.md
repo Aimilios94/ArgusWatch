@@ -17,3 +17,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Stop hook Copy-Item into the learning worktree | yes | yes | Done; files match the staged copies |
 | 2026-12-06 | Claude usage on paid credits as `T <total tokens>` in USAGE (harvest_check, its test, /end-session) | yes | yes | Done; 11 new test cases |
 | 2026-12-06 | The 15 learning-harvest DECISIONS rows | yes | yes | Done |
+| 2026-12-06 | Review findings: #1 option A (W optional) or B (require W); #2–#4 no change | A; no change | A; no change; log in findings.md | Done: 3 new cases, 10 of 10 mutations caught |

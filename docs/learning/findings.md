@@ -24,6 +24,8 @@ Cap: 150 lines.
 | 16 | 2026-12-05 | `test_git.py` fixtures wrote CRLF on Windows: (a) the alternates path got a trailing CR, git couldn't find the folder; (b) `make_repo` files changed only under host `autocrlf`, which the git tools ignore by design | test fixture CRLF on Windows | Claude, Windows gate; Vibe widened it (the other 24 writes) | `newline="\n"` on all 27 writes in the file (locked) |
 | 17 | 2026-12-06 | Caps added in fix rounds (continuation 1 MiB / 8 MiB per run; commit 8,000 chars / 100 paths; git copy budget 256 MiB) had only probe scripts: breaking them survived every locked test | fix-round limit without a locked test | Claude, mutation check | `checks/proposed/mcp/test_caps.py` (13 cases; each mutation now fails 2); rule: such a limit gets a locked test in the same round |
 | 18 | 2026-12-05 | Locked test helper `call(self, client, name, **arguments)` collided with a tool argument also called `name` (7 false failures) | helper kwargs collision | Claude, check gate | `call` takes its own parameters positional-only (`/`) (locked) |
+| 19 | 2026-12-06 | harvest_check accepted `S a→b` / `5h a→b` without the weekly part while the documented format required it | spec mismatch | Vibe diff review (medium) | User chose A: W optional (no alarm reads it), documented; tests pin "S only counts, W only is skipped" |
+| 20 | 2026-12-06 | Review: Stop hook on bare `python` (3.14) not uv's 3.12; paused-check ERROR repeats each session; BACK TO DOT only on newly logged alarms | false positive ×3 (by design: stdlib-only hook like the guard hook; a config error should nag; old conditions must not re-trigger) | Vibe diff review (1 medium, 2 low) | Rejected (user, 6 Dec) |
 
 ## Queued (not in the current PR)
 
@@ -33,7 +35,7 @@ From #16, the user, 5 Dec:
 
 ## Catch rate by reviewer (5 Dec)
 
-- Vibe: real 4 (#8, #9, #10, #16 widened), false 2 (#3, #14).
+- Vibe: real 5 (#8, #9, #10, #16 widened, #19), false 5 (#3, #14, #20 ×3).
 - Claude gate and scans: real 10 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18; #10 shared), false 0.
 - Codex: real 2 (#11, #15).
 - Locked tests: real 1 (#5).

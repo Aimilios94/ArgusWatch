@@ -16,8 +16,8 @@ dropping (the user's yes, HARNESS CHANGES); a paused Dot check must name a watch
 that alarm fires the check goes back to Dot.
 
 Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76", or on paid credits its total tokens "T 139.2M" (input,
-cache write, cache read and output from the session transcript; k or M allowed; free text may follow); Codex % "5h 1→56, W 0→25"; Fix rounds "c1 2, c2 1" or a
-number; My minutes a number (0 if none); Starting overhead a number ("12,000" ok). "n/a" is allowed only in Codex %
+cache write, cache read and output from the session transcript; k or M allowed; free text may follow); Codex % "5h 1→56, W 0→25". The weekly part "W a→b" is optional
+(no alarm reads it; a cell with only a W part is skipped); Fix rounds "c1 2, c2 1" or a number; My minutes a number (0 if none); Starting overhead a number ("12,000" ok). "n/a" is allowed only in Codex %
 and Fix rounds (a run without Codex). Any other cell, n/a elsewhere and empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
 logged in alarms.md as "skipped-cell"), so a format slip can't silently hide an alarm.
 """

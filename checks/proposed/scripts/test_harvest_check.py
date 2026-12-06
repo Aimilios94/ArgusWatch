@@ -2,7 +2,8 @@
 
 check(root, today, write=True) -> printed lines. It reads <root>/docs/USAGE.md and <root>/docs/learning/{process,
 dot,alarms}.md. Alarms: usage-claude / usage-codex (a run's session or 5-hour usage over 1.5x the median of up to 5
-earlier runs; Claude may instead give total tokens "T 139.2M", k or M allowed, compared only with other token runs),
+earlier runs; Claude may instead give total tokens "T 139.2M", k or M allowed, compared only with other token runs;
+the weekly "W a→b" part is optional, a cell with only a W part is skipped),
 fix-rounds (a part over 2), start-tokens (a session over START_TOKEN_CAP = 40,000), my-minutes (up two
 runs in a row), promotion (a process.md row marked worse, not reverted). Each (alarm, subject) shows once: new ones
 print as "ALARM <id>: ..." and are appended to alarms.md. An alarm fired at least twice with over half its fires
@@ -110,6 +111,19 @@ def test_token_cell_with_free_text_is_valid(tmp_path):
 def test_malformed_token_cell_is_skipped(tmp_path, cell):
     lines = hc.check(project(tmp_path, rows=run_row("r1", claude=cell)), "2026-12-06")
     assert alarms(lines) == [] and "r1/Claude %" in skipped(lines)[0]
+
+
+def test_weekly_part_is_optional(tmp_path):
+    rows = run_row("r1") + run_row("r2", claude="S 0→99", codex="5h 0→99 (est.), W ?→44")
+    lines = hc.check(project(tmp_path, rows=rows), "2026-12-06")
+    assert sorted(alarms(lines)) == ["usage-claude", "usage-codex"] and skipped(lines) == []
+
+
+@pytest.mark.parametrize("claude,codex", [("W 1→2", "5h 0→10"), ("S 0→10", "W 1→2")])
+def test_a_weekly_part_alone_is_skipped(tmp_path, claude, codex):
+    lines = hc.check(project(tmp_path, rows=run_row("r1", claude=claude, codex=codex)), "2026-12-06")
+    (line,) = skipped(lines)
+    assert line.startswith("SKIPPED 1 ")
 
 
 def test_codex_usage(tmp_path):

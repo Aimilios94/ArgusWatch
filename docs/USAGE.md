@@ -5,7 +5,7 @@ One row per run, appended by /end-session.
 Cell formats (read by `scripts/harvest_check.py`; any other text, empty included, is skipped, never guessed,
 and reported once under WAITING FOR YOU): Claude % `S 2→14, W 72→76` (session and weekly, before→after), or
 on paid credits `T 139.2M` (total tokens: input, cache write, cache read and output from the session transcript; k or M;
-free text such as the euros may follow; token runs are compared only with token runs); Codex % `5h 1→56, W 0→25`; Fix rounds `c1 2, c2 1` or one number; My minutes one number (`0` if none);
+free text such as the euros may follow; token runs are compared only with token runs); Codex % `5h 1→56, W 0→25` (the weekly `W a→b` part is optional, since no alarm reads it; a cell with only a W part is skipped); Fix rounds `c1 2, c2 1` or one number; My minutes one number (`0` if none);
 `n/a` only in Codex % and Fix rounds (a run without Codex); n/a anywhere else is reported as skipped.
 Cap: 150 lines.
 
