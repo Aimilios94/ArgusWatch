@@ -16,9 +16,12 @@ Cap: 150 lines.
 
 ## Sessions
 
-One row per session: the starting token overhead noted by /start-session (the user's `/context` total, or "est." from the auto-loaded files). `harvest_check` alarms over 40,000 tokens.
+One row per session: the starting token overhead noted by /start-session (the user's `/context` total, or "est." from the auto-loaded files). `harvest_check` alarms over 20,000 tokens, counting only our part (memory, skills, MCP, agents), not the fixed Claude Code part (PLAN point 31); rows before 6 Dec are totals (about 52k).
 
 | Date | Session | Starting overhead (tokens) | Source |
 |------|---------|----------------------------|--------|
 | 2026-12-05 | 6ddb2915 (PR (c)) | 52,083 | transcript: first call's input + cache tokens |
 | 2026-12-06 | 8890d52f (learning PR) | 52,285 | transcript: first call's input + cache tokens |
+| 2026-12-06 | budget-mode cleanup (ID at /end-session) | 15,000 | user's `/context`: total 60.9k, fixed part about 32k, ours about 15k (memory 3.4k, skills 9.9k, MCP 1.5k, agents 0.2k) |
+
+Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
