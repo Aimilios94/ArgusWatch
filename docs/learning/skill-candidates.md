@@ -6,10 +6,10 @@ At a count of 3 the status is "draft due"; a draft needs the user's approval. Ca
 
 | Procedure | Count | Status |
 |-----------|-------|--------|
-| Vibe review run (worktree, prompt file, output dir, cleanup) | 12 | draft due |
-| Codex run in the codex container (flags, report, usage) | 14 | draft due |
-| Clone sync both ways (fetch + merge --ff-only) | 14 | draft due |
-| Proposed to lock (script copy, diff, Vibe, git mv -f, commit) | 7 | draft due |
+| Vibe review run (worktree, prompt file, output dir, cleanup) | 16 | draft due |
+| Codex run in the codex container (flags, report, usage) | 23 | draft due |
+| Clone sync both ways (fetch + merge --ff-only) | 23 | draft due |
+| Proposed to lock (script copy, diff, Vibe, git mv -f, commit) | 10 | draft due |
 | Container + Windows gate | 5 | replaced by `scripts/gate` (item 4) |
 | STATUS resume-point commit | 10 | draft due |
 | Host-safety scan | 1 | watching |

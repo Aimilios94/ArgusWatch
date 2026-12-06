@@ -25,6 +25,7 @@ Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-d
 | Date | Loop | Limit → used | Why | Outcome |
 |------|------|--------------|-----|---------|
 | 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Done: cap locked in `test_caps.py`; #19 merged |
+| 2026-12-06 | PR #26 mode-comparison fix rounds | 2 → 3 | The user asked for the 2 low review findings to be fixed in the PR | Done, re-checked: no findings |
 
 ## Mutation checks
 

@@ -37,6 +37,8 @@ Cap: 150 lines.
 | 29 | 2026-12-06 | The new newline check missed `open(..., "a"/"x"/"w+")`, `Path.open("w")` and a positional `newline`; after widening it flagged `tarfile.open(mode="w")` (binary) | gap + false positive | Vibe (gaps), gate (tarfile hit) | 2 Codex fix rounds; exempt binary receivers and `fileobj=` |
 | 30 | 2026-12-06 | The mutation check found 7 real gaps in 3 new test files that passed the gate and the diff review (gzip exemption, stale warnings file, empty Mode, double timeout, poll, pipe close, Windows-only branch); score 24/33 → 31/33 | weak test | Codex (sol, mutation check) | 19 test cases added; 2 accepted survivors (Mode unused, `KILL_TIMEOUT_S`) |
 | 31 | 2026-12-06 | `harvest_check` skipped the format check on every run row with a mode, so a bad usage cell would silently disable its alarm; passed 12 new tests and a 17/17 mutation check (neither covered the removed branch) | fail-open from an ambiguous brief | Vibe diff review (medium) | 2 lines removed, exact SKIPPED test added |
+| 32 | 2026-12-06 | Mode table written with LF into a CRLF `routing.md` (mixed endings); a new test sliced `alarms.md` by the header's length | platform behaviour / brittle test | Vibe diff review (2 low) | Fixed before the lock: the block takes the file's endings; the test filters the row |
+| 33 | 2026-12-06 | A 3-column replay table in `seeds.md` broke the locked six-cell rule | doc shape | locked test (Windows run) | Replay candidates written as a list |
 
 ## Queued (not in the current PR)
 
