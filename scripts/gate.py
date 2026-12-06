@@ -30,6 +30,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOCKED = "checks/locked/"
 MAX_FAILURE_LINES = 400
+_EXEMPT_OPEN_RECEIVERS = {
+    "tarfile",
+    "zipfile",
+    "gzip",
+    "bz2",
+    "lzma",
+    "codecs",
+    "os",
+    "shelve",
+    "dbm",
+    "wave",
+    "webbrowser",
+    "Image",
+}
 # A `pytest -v` result line: "<id> STATUS[ (reason)]   [ NN%]".
 _RESULT = re.compile(
     r"^(?P<id>\S.*?::.*?) (?P<status>PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)(?: \(.*\))?\s+\[\s*\d+%\]$"
@@ -109,6 +123,10 @@ def _missing_newline(call: ast.Call) -> bool:
     match call.func:
         case ast.Attribute(attr="write_text"):
             return len(call.args) < 4
+        case ast.Attribute(attr="open") if any(kw.arg == "fileobj" for kw in call.keywords):
+            return False
+        case ast.Attribute(value=ast.Name(id=name), attr="open") if name in _EXEMPT_OPEN_RECEIVERS:
+            return False
         case ast.Name(id="open") | ast.Attribute(value=ast.Name(id="builtins" | "io"), attr="open"):
             mode_index, newline_position = 1, 6
         case ast.Attribute(attr="open"):
