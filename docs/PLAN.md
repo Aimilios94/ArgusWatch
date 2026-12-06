@@ -575,6 +575,8 @@ The structure follows Receipt Ghostbuster: fast, fixed checks with mocks in CI, 
 
 **Limits get locked tests (6 Dec 2026).** Any new limit (a cap, budget or timeout) added in a fix round gets a locked test in the same round: the boundary passes, one over is refused with the chosen reply, nothing is stored or published. A probe script is not enough; the PR's mutation check (break each limit on purpose, the tests must fail) confirms it.
 
+**Test fixtures write LF (5 Dec 2026).** A test that writes a fixture file writes LF line endings (`write_text(..., newline="\n")` or `write_bytes`), so it passes the same on Windows and Linux: on Windows `write_text` writes CRLF, and git tools that ignore the host's system config (`autocrlf`) then see different bytes. The throwaway test container mounts `/tmp` with `exec`, so tests that run a script from `tmp_path` work on Linux too.
+
 **Loop stop rules.** Every loop (check-gate retries, feature loop, UI review loop, proactive fix) has a maximum number of rounds and a token budget, stops when two rounds in a row make no progress, and retries a failed tool call once before reporting it. Each round's exact feedback (test output, errors, screenshots) is passed to the next round and logged to `results.md`.
 
 | Layer | What it checks | Where it runs |
