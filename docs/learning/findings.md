@@ -33,6 +33,9 @@ Cap: 150 lines.
 | 25 | 2026-12-06 | KNOWN, not fixed (low): the nightly tree kill falls back to killing only the direct child if `taskkill` itself fails (the drain is time-limited, so no hang) | known limit | diff review of #23 | Not fixed |
 | 26 | 2026-12-06 | KNOWN, not fixed (low): `taskkill /T` snapshots the tree once; a child spawned later survives (bounded by the drain timeout) | known limit | diff review of #23 | Not fixed |
 | 27 | 2026-12-06 | KNOWN, not fixed (low): `nightly_review.cmd` exit code can be masked (124 becomes 1) if the temp-folder delete throws after `taskkill` | known limit | diff review of #23 | Not fixed |
+| 28 | 2026-12-06 | The brief for the cleanup said "ignore session rows before 6 Dec", which contradicts the locked `test_start_tokens`; Codex stopped after 36k tokens, no file changed | spec error (contradicts a locked test) | Codex (stopped as the brief told it) | Locked test changed for the 20,000 cap (Vibe: no findings, `git mv -f` with the user's OK); date filter dropped, alarms already fire once per subject |
+| 29 | 2026-12-06 | The new newline check missed `open(..., "a"/"x"/"w+")`, `Path.open("w")` and a positional `newline`; after widening it flagged `tarfile.open(mode="w")` (binary) | gap + false positive | Vibe (gaps), gate (tarfile hit) | 2 Codex fix rounds; exempt binary receivers and `fileobj=` |
+| 30 | 2026-12-06 | The mutation check found 7 real gaps in 3 new test files that passed the gate and the diff review (gzip exemption, stale warnings file, empty Mode, double timeout, poll, pipe close, Windows-only branch); score 24/33 → 31/33 | weak test | Codex (sol, mutation check) | 19 test cases added; 2 accepted survivors (Mode unused, `KILL_TIMEOUT_S`) |
 
 ## Queued (not in the current PR)
 
@@ -42,7 +45,8 @@ From #16, the user, 5 Dec:
 
 ## Catch rate by reviewer (5 Dec)
 
-- Vibe: real 5 (#8, #9, #10, #16 widened, #19), false 6 (#3, #14, #20 ×4).
+- Vibe: real 6 (#8, #9, #10, #16 widened, #19, #29), false 7 (#3, #14, #20 ×4, the 6 Dec start-token re-alarm claim).
 - Claude gate and scans: real 11 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18, #21; #10 shared), false 0.
-- Codex: real 2 (#11, #15).
+- Codex: real 4 (#11, #15, #28 stop, #30 mutation check).
 - Locked tests: real 1 (#5).
+
