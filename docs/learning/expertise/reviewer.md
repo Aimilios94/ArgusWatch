@@ -15,6 +15,7 @@ CAP: at most 40 lines and 3,000 characters.
 10. Lint drift when a new package appears.
 11. Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
 12. A limit added in a fix round needs a locked test in the same round (boundary passes, one over refused).
+13. Test helpers that forward `**kwargs` take their own parameters positional-only (`/`), or a tool argument with the same name collides.
 
 ## Before flagging
 - Check the fixture (e.g. pytest `tmp_path`) before calling something persistent.
