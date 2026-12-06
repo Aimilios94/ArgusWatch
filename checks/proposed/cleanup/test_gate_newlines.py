@@ -57,6 +57,7 @@ def test_reports_source_line(call):
         'tarfile.open(fileobj=b, mode="w")',
         'tarfile.open("x.tar", "w")',
         'zipfile.open("member", mode="w")',
+        'gzip.open(p, "w")',
         'archive.open(fileobj=b, mode="w")',
         "p.open()",
         '"path.write_text(value)"',
@@ -64,6 +65,26 @@ def test_reports_source_line(call):
 )
 def test_permitted_calls(call):
     assert gate.check_newlines({"example.py": call}) == ([], [])
+
+
+@pytest.mark.parametrize(
+    "receiver",
+    ["tarfile", "zipfile", "gzip", "bz2", "lzma", "codecs", "os", "shelve", "dbm", "wave", "webbrowser", "Image"],
+)
+def test_exempt_open_receivers(receiver):
+    # With mode=, the gate can see the write mode even if it treats the call as Path.open.
+    assert gate.check_newlines({"example.py": f'{receiver}.open(p, mode="w")'}) == ([], [])
+
+
+def test_windows_gate_rejects_linux_venv_and_removes_stale_warnings(tmp_path, capsys):
+    (tmp_path / ".venv/bin").mkdir(parents=True)
+    warnings_file = tmp_path / "runs/gate/warnings.txt"
+    warnings_file.parent.mkdir(parents=True)
+    warnings_file.write_text("stale warning\n", encoding="utf-8", newline="\n")
+
+    assert gate.main(["--checkout", str(tmp_path)]) == 2
+    assert "this checkout has a Linux .venv" in capsys.readouterr().out
+    assert not warnings_file.exists()
 
 
 def test_gate_fails_for_existing_write_in_changed_file(tmp_path, monkeypatch, capsys):
