@@ -39,3 +39,8 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 
 One line per switch (PLAN point 39): date; from → to; usage at the switch; suggested by; the user's answer; changed afterwards.
 
+## Weekly threshold
+
+One line per week (PLAN point 40). Threshold now: 85%.
+Line: week ending; threshold; % at the switch; ran out before the reset (paid €); unused % at the reset.
+

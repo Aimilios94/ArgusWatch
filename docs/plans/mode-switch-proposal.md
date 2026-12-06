@@ -3,17 +3,13 @@
 Approved by the user on 6 Dec 2026 with the fallback below; the rules are PLAN point 39 and AGENTS rule 17.
 
 ## Who reads the usage
-1. **Dot reads the usage pages** if it can (Claude: session and weekly %, paid credits; Codex: 5-hour and weekly %).
-2. **If it can't:** a plain script (no AI) reads Codex usage and **Dot asks the user for the Claude numbers
-   (a screenshot)**.
-   - The script is **not built yet** (this change is docs only). Until it is, Dot asks the user for both.
-   - What it would read (confirmed 6 Dec): each session log in the codex container
-     (`~/.codex/sessions/…/rollout-*.jsonl`) has `rate_limits` with `used_percent` and `resets_at` for both windows.
-     It is as fresh as the last Codex run, and reading it takes `docker compose exec` on the PC.
-3. **The builder checks** only as a last resort (it costs Claude tokens).
+Dot gets the numbers from the user's screenshots (PLAN point 41). The usage script (PLAN point 39) is not built yet;
+once it exists Dot reads its small file. The builder checks only as a last resort (it costs Claude tokens).
+Confirmed 6 Dec: Codex's session logs (`~/.codex/sessions/…/rollout-*.jsonl` in the codex container) hold
+`used_percent` and `resets_at` for both windows, as fresh as the last Codex run.
 
 ## When Dot writes
-At Claude or Codex usage above 85%, or at a reset. The brief: usage now (with the time it was read and from where),
+At usage above the threshold (PLAN point 40), or at a reset. The brief: usage now (with the time it was read and from where),
 the suggested mode, and why. Numbers that could not be read are marked "not verified".
 
 ## How a switch happens
