@@ -10,7 +10,7 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-05 | Lock six MCP test files (imports + Kelvin test) | yes | yes | Done |
 | 2026-12-05 | c2 after the Codex limit: wait or Claude finishes | (options, no recommendation) | Wait for reset, resume on astra high | Done: resumed 22:55 UTC (by Claude Code on the user's order) |
 | 2026-12-05 | Learning PR (items 1–10) | yes | Yes with changes (Stop hook Copy-Item only after PR (c) merges; items 11, 12 added) | Built and reviewed (Vibe: 1 high, 4 medium fixed); items 13, 14 added |
-| 2026-12-05 | Finish the learning PR after PR (c) merges (rebase, shared files, Copy-Item, gate, lock 4 tests, push, PR) | yes | yes | Started 6 Dec after #19 and #20 merged; rebase clean |
+| 2026-12-05 | Finish the learning PR after PR (c) merges (rebase, shared files, Copy-Item, gate, lock 4 tests, push, PR) | yes | yes | Done: #21 merged 6 Dec (gate PASS 767 / 783) |
 | 2026-12-05 | c2 fix round 3 (2-line byte cap on the commit write-back), past the 2-round loop limit | yes | yes: one loop-rule exception | Done: cap locked in `test_caps.py`; #19 merged 6 Dec |
 | 2026-12-06 | Pilot 2 verdict: does Codex stay the coder (AGENTS rule 11)? | yes | Provisional yes; item 7's repo lock stays the Claude-only baseline; final verdict after comparing tokens/euros, fix rounds and quality | Pending (after PR (d)) |
 | 2026-12-06 | Manual rerun of the 6 Dec nightly review | (check Task Scheduler; rerun only with OK) | No: the 02:00 run hadn't come yet (00:53); check the log next session | Pending |
@@ -18,3 +18,5 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Claude usage on paid credits as `T <total tokens>` in USAGE (harvest_check, its test, /end-session) | yes | yes | Done; 11 new test cases |
 | 2026-12-06 | The 15 learning-harvest DECISIONS rows | yes | yes | Done |
 | 2026-12-06 | Review findings: #1 option A (W optional) or B (require W); #2–#4 no change | A; no change | A; no change; log in findings.md | Done: 3 new cases, 10 of 10 mutations caught |
+| 2026-12-06 | Lock the 5 learning-harvest test files (2 mkdir, 5 git mv) | yes | yes | Done; gate PASS after `--allow-locked` (Windows 767, Linux 783) |
+| 2026-12-06 | Remove the learning worktree; delete the 2 merged local branches | yes (offered) | yes | Done; user asked why delete branches: tidying only, remotes kept |
