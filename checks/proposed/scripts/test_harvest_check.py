@@ -2,7 +2,8 @@
 
 check(root, today, write=True) -> printed lines. It reads <root>/docs/USAGE.md and <root>/docs/learning/{process,
 dot,alarms}.md. Alarms: usage-claude / usage-codex (a run's session or 5-hour usage over 1.5x the median of up to 5
-earlier runs), fix-rounds (a part over 2), start-tokens (a session over START_TOKEN_CAP = 40,000), my-minutes (up two
+earlier runs; Claude may instead give total tokens "T 139.2M", k or M allowed, compared only with other token runs),
+fix-rounds (a part over 2), start-tokens (a session over START_TOKEN_CAP = 40,000), my-minutes (up two
 runs in a row), promotion (a process.md row marked worse, not reverted). Each (alarm, subject) shows once: new ones
 print as "ALARM <id>: ..." and are appended to alarms.md. An alarm fired at least twice with over half its fires
 logged as false in dot.md prints "REVIEW <id>: ..." once. A paused check in dot.md whose watch alarm doesn't exist
@@ -75,6 +76,40 @@ def test_claude_usage_over_half_more_than_the_median(tmp_path, last, expected):
     rows = run_row("r1") + run_row("r2", claude="S 0→12, W 1→2") + run_row("r3", claude="S 0→8, W 1→2")
     root = project(tmp_path, rows=rows + run_row("r4", claude=last))
     assert alarms(hc.check(root, "2026-12-06")) == expected
+
+
+@pytest.mark.parametrize("last,expected", [("T 150M", []), ("T 151M", ["usage-claude"])])
+def test_claude_tokens_over_half_more_than_the_median(tmp_path, last, expected):
+    rows = run_row("r1", claude="T 100M") + run_row("r2", claude="T 120M") + run_row("r3", claude="T 80M")
+    root = project(tmp_path, rows=rows + run_row("r4", claude=last))
+    assert alarms(hc.check(root, "2026-12-06")) == expected
+
+
+@pytest.mark.parametrize(
+    "last,expected", [("T 1500k", []), ("T 1600k", ["usage-claude"]), ("T 1600000", ["usage-claude"])]
+)
+def test_token_units(tmp_path, last, expected):
+    root = project(tmp_path, rows=run_row("r1", claude="T 1M") + run_row("r2", claude=last))
+    assert alarms(hc.check(root, "2026-12-06")) == expected
+
+
+def test_percent_and_token_runs_are_not_compared(tmp_path):
+    rows = run_row("r1") + run_row("r2", claude="T 5M")
+    assert alarms(hc.check(project(tmp_path, rows=rows), "2026-12-06")) == []
+    rows += run_row("r3", claude="T 8M")
+    lines = hc.check(project(tmp_path / "again", rows=rows), "2026-12-06")
+    assert alarms(lines) == ["usage-claude"] and "r3: T usage" in lines[0]
+
+
+def test_token_cell_with_free_text_is_valid(tmp_path):
+    root = project(tmp_path, rows=run_row("r1", claude="T 139.2M (out 568k), €4.18"))
+    assert hc.check(root, "2026-12-06") == []
+
+
+@pytest.mark.parametrize("cell", ["T lots", "tokens 139M", "T139.2Mx"])
+def test_malformed_token_cell_is_skipped(tmp_path, cell):
+    lines = hc.check(project(tmp_path, rows=run_row("r1", claude=cell)), "2026-12-06")
+    assert alarms(lines) == [] and "r1/Claude %" in skipped(lines)[0]
 
 
 def test_codex_usage(tmp_path):

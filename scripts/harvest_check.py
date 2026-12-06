@@ -4,7 +4,8 @@
 
 Alarms (each fires once per subject; new ones are appended to docs/learning/alarms.md, which Dot reads too, and
 printed for WAITING FOR YOU):
-  usage-claude   a run's Claude session usage is over 1.5x the median of the previous (up to 5) runs
+  usage-claude   a run's Claude session usage (or its tokens) is over 1.5x the median of the previous (up to 5) runs
+                 measured the same way (percent rows against percent rows, token rows against token rows)
   usage-codex    the same for Codex's 5-hour usage
   fix-rounds     a part needed more than 2 fix rounds
   start-tokens   a session started with more than START_TOKEN_CAP tokens
@@ -14,7 +15,8 @@ Also: an alarm whose fires are over half false (false alarms are logged in dot.m
 dropping (the user's yes, HARNESS CHANGES); a paused Dot check must name a watch alarm that exists here, and when
 that alarm fires the check goes back to Dot.
 
-Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76"; Codex % "5h 1→56, W 0→25"; Fix rounds "c1 2, c2 1" or a
+Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76", or on paid credits its total tokens "T 139.2M" (input,
+cache write, cache read and output from the session transcript; k or M allowed; free text may follow); Codex % "5h 1→56, W 0→25"; Fix rounds "c1 2, c2 1" or a
 number; My minutes a number (0 if none); Starting overhead a number ("12,000" ok). "n/a" is allowed only in Codex %
 and Fix rounds (a run without Codex). Any other cell, n/a elsewhere and empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
 logged in alarms.md as "skipped-cell"), so a format slip can't silently hide an alarm.
@@ -64,6 +66,16 @@ def delta(cell: str, label: str) -> float | None:
     return float(match[2]) - float(match[1])
 
 
+_UNITS = {"": 1, "k": 1_000, "M": 1_000_000}
+_TOKENS = re.compile(r"(?<![A-Za-z0-9])T\s*(\d+(?:\.\d+)?)\s*(k|M)?(?![A-Za-z0-9.])")
+
+
+def claude_tokens(cell: str) -> float | None:
+    """Total Claude tokens in a cell like "T 139.2M (out 568k), €4.18" (-> 139200000)."""
+    match = _TOKENS.search(cell or "")
+    return float(match[1]) * _UNITS[match[2] or ""] if match else None
+
+
 def number(cell: str) -> float | None:
     match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*", cell or "")
     return float(match[1]) if match else None
@@ -82,7 +94,7 @@ NOT_APPLICABLE_COLUMNS = ("Codex %", "Fix rounds")  # runs without Codex; elsewh
 
 def _valid(column: str, cell: str) -> bool:
     if column == "Claude %":
-        return delta(cell, "S") is not None
+        return delta(cell, "S") is not None or claude_tokens(cell) is not None
     if column == "Codex %":
         return delta(cell, "5h") is not None
     if column == "Fix rounds":
@@ -114,8 +126,13 @@ def find_alarms(root: Path) -> list[tuple[str, str, str]]:
     found = []
     usage_text = _read(root / "docs" / "USAGE.md")
     runs = table(usage_text, "Date")
-    for alarm, column, label in (("usage-claude", "Claude %", "S"), ("usage-codex", "Codex %", "5h")):
-        used = [(row.get("Run", "?"), delta(_column(row, column), label)) for row in runs]
+    series = (
+        ("usage-claude", "Claude %", "S", lambda cell: delta(cell, "S")),
+        ("usage-claude", "Claude %", "T", claude_tokens),
+        ("usage-codex", "Codex %", "5h", lambda cell: delta(cell, "5h")),
+    )
+    for alarm, column, label, measure in series:
+        used = [(row.get("Run", "?"), measure(_column(row, column))) for row in runs]
         used = [(run, value) for run, value in used if value is not None]
         for index in range(1, len(used)):
             run, value = used[index]

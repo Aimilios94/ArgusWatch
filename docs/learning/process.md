@@ -24,7 +24,7 @@ Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-d
 
 | Date | Loop | Limit → used | Why | Outcome |
 |------|------|--------------|-----|---------|
-| 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Pending |
+| 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Done: cap locked in `test_caps.py`; #19 merged |
 
 ## HARNESS CHANGES log
 
@@ -32,3 +32,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 
 - 2026-12-05 Limit-stop STATUS: limit, reset, next step → plus session ID and "idle since <UTC>"; Dot can verify and resume the same session; Dot's resumes done/missed/failed in `dot.md`.
 - 2026-12-05 Test container /tmp: `--tmpfs /tmp` (noexec) → `--tmpfs /tmp:exec`; locked tests that run a git hook from tmp_path can pass on Linux (still no network, read-only root, no capabilities); gate failures caused by the container (target 0).
+- 2026-12-06 USAGE Claude cell: `S a→b, W a→b` only → also `T <total tokens>` on paid credits (token runs compared only with token runs); the usage-claude alarm keeps working after the weekly limit runs out; SKIPPED Claude cells in harvest_check output (target 0).

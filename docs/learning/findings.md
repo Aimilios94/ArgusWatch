@@ -23,6 +23,7 @@ Cap: 150 lines.
 | 15 | 2026-12-05 | Gaps in spec and tests written on sol (default effort) | test gaps | Codex astra high gap pass | Fix rounds on the tests before locking |
 | 16 | 2026-12-05 | `test_git.py` fixtures wrote CRLF on Windows: (a) the alternates path got a trailing CR, git couldn't find the folder; (b) `make_repo` files changed only under host `autocrlf`, which the git tools ignore by design | test fixture CRLF on Windows | Claude, Windows gate; Vibe widened it (the other 24 writes) | `newline="\n"` on all 27 writes in the file (locked) |
 | 17 | 2026-12-06 | Caps added in fix rounds (continuation 1 MiB / 8 MiB per run; commit 8,000 chars / 100 paths; git copy budget 256 MiB) had only probe scripts: breaking them survived every locked test | fix-round limit without a locked test | Claude, mutation check | `checks/proposed/mcp/test_caps.py` (13 cases; each mutation now fails 2); rule: such a limit gets a locked test in the same round |
+| 18 | 2026-12-05 | Locked test helper `call(self, client, name, **arguments)` collided with a tool argument also called `name` (7 false failures) | helper kwargs collision | Claude, check gate | `call` takes its own parameters positional-only (`/`) (locked) |
 
 ## Queued (not in the current PR)
 
@@ -33,6 +34,6 @@ From #16, the user, 5 Dec:
 ## Catch rate by reviewer (5 Dec)
 
 - Vibe: real 4 (#8, #9, #10, #16 widened), false 2 (#3, #14).
-- Claude gate and scans: real 9 (#1, #2, #4, #6, #7, #12, #13, #16, #17; #10 shared), false 0.
+- Claude gate and scans: real 10 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18; #10 shared), false 0.
 - Codex: real 2 (#11, #15).
 - Locked tests: real 1 (#5).
