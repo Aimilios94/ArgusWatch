@@ -2,6 +2,8 @@
 
 At each 5-day review Dot writes a short "Dot self-report"; the builder copies it here at the next /end-session
 (Dot is read-only in the repo). Facts only, no secrets or log excerpts. Cap: 150 lines.
+Review checklist point 10 (the checklist itself is in Dot's own instructions): report the mode comparison table in
+`routing.md` (cost, minutes, fix rounds, gate failures, Vibe findings per mode) and the PR count per mode.
 
 Revert rules:
 - low acceptance: under half of Dot's suggestions accepted over 3 reviews in a row → shrink Dot's review checklist;

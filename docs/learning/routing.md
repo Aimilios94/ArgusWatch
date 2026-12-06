@@ -22,3 +22,14 @@ Cap: 150 lines.
 | Budget mode (PLAN 29) | Claude Sonnet medium orchestrates; Codex specs, tests, code; Vibe reviews | Sonnet | medium | on at weekly >85%, paid credits or the user's word |
 | Split then route (PLAN 30) | Codex | astra for hard, sol for easy sub-tasks | high / medium | start cheap when unsure; escalate after 2 failed gates; log each split here |
 | Result 6 Dec (PR #23) | Codex hard part astra high 68k; easy part and mutation check sol medium 45k to 81k; fix rounds astra medium 16k and 22k | astra / sol | high / medium | split by hard/easy worked; no escalation needed |
+
+## Mode comparison
+
+Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN point 37). Don't edit the block.
+
+<!-- mode-comparison:start -->
+| Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| budget | 1 | 18.20M | €9.42 | 0.43M | 120 | 3 | n/a | n/a |
+| normal | 2 | 80.60M | €5.32 | n/a | 320 | 3.5 | n/a | n/a |
+<!-- mode-comparison:end -->
