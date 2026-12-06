@@ -9,6 +9,8 @@ Cap: 150 lines.
 - astra high used about half the 5-hour window on c1 and hit the limit 5 min into c2.
 - Reports list skipped items honestly.
 - Does not touch tests.
+- sol medium did the gate warnings, mutation check and mutation fix in 42k to 81k tokens each; astra high did the hard first pass (68k) and astra medium the 2 small fix rounds (16k, 22k).
+- Stops and reports instead of editing when the brief contradicts a locked test (36k tokens, no files changed).
 
 ## Vibe (reviewer)
 - $0 per review.

@@ -1,29 +1,29 @@
 # STATUS
 
-Updated 2026-12-06 ~01:45 UTC (end of the learning PR session, 8890d52f).
+Updated 2026-12-06 (end of the budget-mode cleanup session, 6a3fb3d3; Sonnet medium, budget mode).
 
 ## Done
-- Merged: PRs #3–#13, #15–#21. #19 MCP server (item 6, pilot 2), #20 end of the PR (c) session, **#21 learning harvest** (master 20ec70f).
-- #21: `docs/learning/`, `docs/USAGE.md`, `scripts/gate`, `build_prompt.py`, `harvest_check.py`, Stop hook (live), PLAN points 23–27, AGENTS rules 14–16, 15 DECISIONS rows; 5 tests locked; gate Windows 767 / Linux 783.
-- Pilot 2: provisional yes (Codex stays the coder; final verdict after item 7's Claude-only baseline). Claude paid credits: PR (c) €4.18, this session €6.46 (€10.64 of €20).
-- Learning worktree removed; merged local branches deleted.
+- Merged: PRs #3–#13, #15–#23. **#23** (master 87c2b4b): budget mode, split then route, start-token cap 20,000 on our part, process-stop rule, mutation check before every lock (PLAN points 29–34, AGENTS rules 17–20), nightly tree kill + 2-hour cap, gate newline check (`runs/gate/warnings.txt`), USAGE `Mode` column.
+- 3 tests locked after a Codex mutation check (24/33 → 31/33 killed; 2 accepted); 1 locked test changed for the 20k cap. Gate Windows 834 / Linux 849.
+- Pilot 2 stays provisional; Codex did the code (astra high hard part, sol easy part, mutation checks), Vibe reviewed, Claude gated.
+- Claude paid credits: first €20 spent, second €20 at €19.91 at the start of this session (euros used today: the user gives them).
 
 ## Where things are
-- Branch `chore/end-session-2026-12-06b` (this update; PLAN point 28, AGENTS rule 11 note, 2 DECISIONS rows). No other PRs open.
-- Codex clone `C:\Worktrees\ArgusWatch-codex` is on `feat/mcp-server` (5e7ba3a); fetch master into it before PR (d).
+- Branch `chore/end-session-2026-12-06c` (this update, local). Master 87c2b4b; the Codex clone is on master, clean. No other PRs open.
+- Budget mode is ON until the Claude weekly reset, Wed 9 Dec 20:00 (Sonnet medium; no PR (d) baseline, no hook/settings changes until then).
+- Nightly task ran again clean? Not yet: the 7 Dec 02:00 run is the first with the tree kill and the 2-hour cap.
 
 ## Next step
-0. **Resume point (6 Dec, budget mode):** branch chore/budget-mode-cleanup (main checkout 98d35f2, clone same). Codex hard run (sub-tasks 1-3) in progress, run folder runs/2026-12-06T1050_budget-cleanup; then easy run (4-6), gates, Vibe, push + PR. Claude weekly 100%, credits €19.91 at start; Codex 5h 0%, W 44% at start.
-1. Next session: run `/context` first and decide the start-token cap (sessions start at ~52k vs the 40,000 cap).
-2. **PR (d):** limits, the `api` service, `PgRunStore` with Postgres transactions, the integration test (item 7, Claude-only baseline for the pilot 2 comparison).
+1. Until the reset: short sessions; Dot-checked nightly; parked items only (below). At the reset: `/context`, switch `/model` to Opus, then **PR (d)** (limits, `api` service, `PgRunStore`, integration test; item 7 Claude-only baseline for pilot 2).
+2. Parked (findings.md #22–#24): medium cap on model findings (likely one locked test), `ruff format` of 3 protected files, 3 `newline=` hits in the locked `test_harvest_check.py` (lines 46, 47, 52).
 
 ## Open questions
-- Hook gap (low): `| "sh"` / `| env sh`.
-- Queued: a `write_text` without `newline=` gate check; a CRLF pin test; a mid-copy deadline test.
+- `.py` open dialog (5 Dec ~11:37) is unexplained: the user screenshots it with the time if it returns.
+- Hook gap (low): `| "sh"` / `| env sh`. Queued: a CRLF pin test; a mid-copy deadline test.
 - Week 3: a queue consumer in the codex container; the agy login; per-run caps on notes and audit rows.
-- Skill candidates at "draft due": Vibe review run (10), Codex run (6), clone sync (6), proposed to lock (5), STATUS resume commit (10).
+- Skill candidates at "draft due": Vibe review run (12), Codex run (14), clone sync (14), proposed to lock (7), STATUS resume commit (10).
 
 ## Waiting for the user
-- Merge this end-session PR.
-- Check `runs/nightly/last_run.log` for the 6 Dec 02:00 run (next session).
-- Start-token alarms (52,083 and 52,285 vs 40,000): decide after `/context`.
+- Merge the end-session PR (after the push OK).
+- Give "My minutes", Codex 5h / W % and the euros for the USAGE row.
+- Check the 7 Dec 02:00 nightly report.

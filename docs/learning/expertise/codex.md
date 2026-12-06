@@ -1,7 +1,7 @@
 # Codex expertise
 
 A codebase guide to paste into Codex prompts.
-Updated after each Codex run (last: 5 Dec 2026, c1 fix round 2).
+Updated after each Codex run (last: 6 Dec 2026, mutation fix).
 CAP: at most 40 lines and 3,000 characters.
 
 ## Paths
@@ -33,3 +33,8 @@ CAP: at most 40 lines and 3,000 characters.
 - Outside text only as quoted data.
 - `read_file` keeps raw text.
 - Every module must import on Windows; Linux-only behaviour may refuse on Windows.
+
+## Tests and gate (6 Dec)
+- If a brief contradicts a locked test, stop and say which; never change it.
+- The gate flags `write_text` / text-mode `open` without `newline=`: pass `newline="\n"`.
+- A proposed test must be able to fail: assert the exact value, not the constant the code uses.

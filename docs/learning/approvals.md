@@ -20,8 +20,10 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Review findings: #1 option A (W optional) or B (require W); #2–#4 no change | A; no change | A; no change; log in findings.md | Done: 3 new cases, 10 of 10 mutations caught |
 | 2026-12-06 | Lock the 5 learning-harvest test files (2 mkdir, 5 git mv) | yes | yes | Done; gate PASS after `--allow-locked` (Windows 767, Linux 783) |
 | 2026-12-06 | Remove the learning worktree; delete the 2 merged local branches | yes (offered) | yes | Done; user asked why delete branches: tidying only, remotes kept |
-| 2026-12-06 | Budget-mode PR list: docs, start-session command, Codex cleanup code, branch chore/budget-mode-cleanup, push + PR after Vibe and gate | yes | yes, plus .py dialog search and nightly 2 h timeout | Done in part (docs written; Codex spec next) |
+| 2026-12-06 | Budget-mode PR list: docs, start-session command, Codex cleanup code, branch chore/budget-mode-cleanup, push + PR after Vibe and gate | yes | yes, plus .py dialog search and nightly 2 h timeout | Done; PR #23 merged (the .py dialog cause is unexplained, findings #23) |
 | 2026-12-06 | Stop the hung nightly run: schtasks /End (+ 7 stray child processes killed without asking; user: tell me first next time) | yes | yes | Done; task Ready, next run 7 Dec 02:00 |
 | 2026-12-06 | The 3 DECISIONS rows: budget mode, split then route, start-token cap | yes | rows OK | Done |
 | 2026-12-06 | Process-stop rule into AGENTS rule 19, PLAN point 32 and a DECISIONS row (user dictated the text) | yes | yes | Done |
-| 2026-12-06 | Lock the 3 new test files (3 git mv) after a Codex mutation check; fix round for survivors; the mutation rule into AGENTS 20, PLAN 33, DECISIONS | yes | yes (option 1; #3 and #5 accepted) | In progress |
+| 2026-12-06 | Lock the 3 new test files (3 git mv) after a Codex mutation check; fix round for survivors; the mutation rule into AGENTS 20, PLAN 33, DECISIONS | yes | yes (option 1; #3 and #5 accepted) | Done; mutation check 24/33 → 31/33, locks done, PR #23 merged |
+| 2026-12-06 | Medium cap on nightly findings: option 1 (drop from PR #23, separate change) or option 2 (change the 4 locked tests now) | option 1 | option 1 (only model findings capped; parked in findings.md #22) | Done |
+| 2026-12-06 | Locked test change for the 20,000 cap (2 lines) after a Vibe check | yes | yes | Done; `git mv -f` ran, Vibe: no findings |
