@@ -26,8 +26,6 @@ Written by the builder; cap: 150 lines.
 
 ## Replay candidates
 
-One line per merged PR. Spec paths under `runs/` are local (gitignored).
+One line per merged PR: task; spec path; base commit. Spec paths under `runs/` are local (gitignored).
 
-| Task | Spec path | Base commit |
-|------|-----------|-------------|
-| Nightly model findings capped at medium; mode comparison in `harvest_check` | `runs/2026-12-06T1817_nightly-medium-cap/spec.md` | 404fe62 |
+- Nightly model findings capped at medium; mode comparison in `harvest_check`; `runs/2026-12-06T1817_nightly-medium-cap/spec.md`; 404fe62
