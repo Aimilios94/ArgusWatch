@@ -1,20 +1,22 @@
-"""The check gate: one command, one result line.
+"""The check gate: one command, one final result line.
 
     sh scripts/gate.sh  [options] [-- PYTEST_ARGS...]      (Git Bash)
     scripts\\gate.ps1    [options] [-- PYTEST_ARGS...]      (PowerShell)
 
-Runs the whole suite on the Windows host and on Linux in the throwaway test container (scripts/linux_tests.sh), ruff
-on the changed Python files, a scope check, a locked-folder check and skip parity (a test skipped on both systems
-fails the gate). Writes <run>/gate_failures.md (for Codex), <run>/gate_win.txt, <run>/gate_linux.txt and
-<checkout>/runs/gate/last.json (read by the Stop hook), and prints one line:
+Runs the whole suite on the Windows host and on Linux in the throwaway test container (scripts/linux_tests.sh).
+Checks ruff and text-write newlines on changed Python files, scope, locked files and skip parity (a test skipped
+on both systems fails the gate). Writes <run>/gate_failures.md (for Codex), <run>/gate_win.txt, <run>/gate_linux.txt and
+<checkout>/runs/gate/last.json (read by the Stop hook). Newline warnings for locked files go to
+<checkout>/runs/gate/warnings.txt and print before the final result:
 
-    GATE PASS|FAIL|PARTIAL win=P/F/S linux=P/F/S ruff=ok scope=ok locked=ok parity=ok
+    GATE PASS|FAIL|PARTIAL win=P/F/S linux=P/F/S ruff=ok newline=ok scope=ok locked=ok parity=ok
 
 --linux-only skips the Windows run (always use it for Codex code before Vibe's review); the result is then PARTIAL,
 never PASS.
 """
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -101,6 +103,46 @@ def locked_violations(changed: list[str], allowed: list[str]) -> list[str]:
     return [path for path in changed if path.startswith(LOCKED) and path not in allowed_set]
 
 
+def _text_write(call: ast.Call) -> bool:
+    match call.func:
+        case ast.Attribute(attr="write_text"):
+            return True
+        case ast.Name(id="open") | ast.Attribute(value=ast.Name(id="builtins" | "io"), attr="open"):
+            positional = call.args[1] if len(call.args) > 1 else None
+            mode = next((kw.value for kw in call.keywords if kw.arg == "mode"), positional)
+            return (
+                isinstance(mode, ast.Constant)
+                and isinstance(mode.value, str)
+                and "w" in mode.value
+                and "b" not in mode.value
+            )
+        case _:
+            return False
+
+
+def check_newlines(sources: dict[str, str | bytes]) -> tuple[list[str], list[str]]:
+    """Return newline violations and locked-file warnings."""
+    problems = []
+    warnings = []
+    for path, source in sources.items():
+        try:
+            tree = ast.parse(source, filename=path)
+        except SyntaxError as exc:
+            problems.append(f"{path}:{exc.lineno or 1}: cannot parse Python for newline check")
+            continue
+        for call in ast.walk(tree):
+            if (
+                isinstance(call, ast.Call)
+                and _text_write(call)
+                and not any(kw.arg == "newline" for kw in call.keywords)
+            ):
+                if path.startswith(LOCKED):
+                    warnings.append(f"WARN newline: {path}:{call.lineno}")
+                else:
+                    problems.append(f"{path}:{call.lineno}: text write requires newline=")
+    return problems, warnings
+
+
 def parity_violations(win: dict[str, str], linux: dict[str, str]) -> list[str]:
     """Tests that exist on both systems and are skipped on both."""
     return sorted(test for test, status in win.items() if status == "SKIPPED" and linux.get(test) == "SKIPPED")
@@ -133,17 +175,20 @@ def gate_result(failed: bool, linux_only: bool) -> str:
 
 
 def _git(checkout: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True, check=True).stdout
+    proc = subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, check=True)
+    return proc.stdout.decode("utf-8", errors="surrogateescape")
 
 
 def changed_files(checkout: Path, base: str) -> tuple[list[str], bool]:
     """Files changed since the merge base with `base`, plus uncommitted ones; and whether the tree is dirty."""
-    committed = _git(checkout, "diff", "--name-only", f"{base}...HEAD").splitlines()
-    dirty = [
-        line[3:].split(" -> ")[-1]
-        for line in _git(checkout, "status", "--porcelain", "--untracked-files=all").splitlines()
-        if not line[3:].startswith("runs/")
-    ]
+    committed = _git(checkout, "diff", "--name-only", "-z", f"{base}...HEAD").split("\0")[:-1]
+    entries = iter(_git(checkout, "status", "--porcelain", "-z", "--untracked-files=all").split("\0")[:-1])
+    dirty = []
+    for entry in entries:
+        if not entry[3:].startswith("runs/"):
+            dirty.append(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            next(entries)  # With -z the destination comes first, then the original path.
     return sorted(set(committed) | set(dirty)), bool(dirty)
 
 
@@ -169,7 +214,7 @@ def run_windows(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str,
         text=True,
         check=False,
     )
-    out.write_text(proc.stdout + proc.stderr, encoding="utf-8")
+    out.write_text(proc.stdout + proc.stderr, encoding="utf-8", newline="\n")
     return out.read_text(encoding="utf-8"), proc.returncode
 
 
@@ -215,9 +260,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     checkout = args.checkout.resolve()
-    run = (args.run or checkout / "runs" / "gate").resolve()
+    state_dir = checkout / "runs" / "gate"
+    warnings_file = state_dir / "warnings.txt"
+    run = (args.run or state_dir).resolve()
     run.mkdir(parents=True, exist_ok=True)
     if not args.linux_only and _venv_is_linux(checkout):
+        warnings_file.unlink(missing_ok=True)
         print("GATE FAIL this checkout has a Linux .venv; use --linux-only here (Windows runs happen after Vibe)")
         return 2
 
@@ -225,6 +273,15 @@ def main(argv: list[str] | None = None) -> int:
     scope = scope_violations(changed, args.scope)
     locked = locked_violations(changed, args.allow_locked)
     lint = ruff(checkout, changed)
+    newlines, warnings = check_newlines(
+        {
+            path: (checkout / path).read_bytes()
+            for path in changed
+            if path.endswith(".py") and (checkout / path).is_file()
+        }
+    )
+    state_dir.mkdir(parents=True, exist_ok=True)
+    warnings_file.write_text("".join(f"{warning}\n" for warning in warnings), encoding="utf-8", newline="\n")
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         linux_job = pool.submit(run_linux, checkout, run / "gate_linux.txt", pytest_args)
@@ -246,6 +303,7 @@ def main(argv: list[str] | None = None) -> int:
         scope
         or locked
         or lint
+        or newlines
         or parity
         or failing(linux)
         or failing(win)
@@ -259,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
         "win": "/".join(map(str, counts(win))) if win_job else "skipped",
         "linux": "/".join(map(str, counts(linux))) if linux else "no-output",
         "ruff": "ok" if not lint else f"{len(lint)}",
+        "newline": "ok" if not newlines else f"{len(newlines)}",
         "scope": "ok" if not scope else f"{len(scope)}",
         "locked": "ok" if not locked else f"{len(locked)}",
         "parity": ("ok" if not parity else f"{len(parity)}") if win_job else "n/a",
@@ -270,13 +329,14 @@ def main(argv: list[str] | None = None) -> int:
         "Out of scope": scope,
         "Locked files changed without approval": locked,
         "Ruff": lint,
+        "Text write newlines": newlines,
         "Windows run": win_run,
         "Linux run": linux_run,
     }
     if no_linux:
         sections["Linux"] = ["no test output (container did not run?)"]
     (run / "gate_failures.md").write_text(
-        failures_markdown(sections, {"Windows": win_text, "Linux": linux_text}), encoding="utf-8"
+        failures_markdown(sections, {"Windows": win_text, "Linux": linux_text}), encoding="utf-8", newline="\n"
     )
     state = {
         "result": result,
@@ -286,9 +346,9 @@ def main(argv: list[str] | None = None) -> int:
         "checkout": checkout.as_posix(),
         **parts,
     }
-    state_dir = checkout / "runs" / "gate"
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / "last.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    (state_dir / "last.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
+    for warning in warnings:
+        print(warning)
     print(summary_line(result, parts))
     return 0 if result != "FAIL" else 1
 
