@@ -1,0 +1,35 @@
+# Process
+
+Changes to how we build, and whether they worked.
+Written by Claude Code; `/end-session` adds at most 3 lines per session.
+Cap: 150 lines.
+
+## Promotions
+
+Status: `active` (not measured yet), `better`, `no gain`, `worse`, `reverted`. `scripts/harvest_check.py` alarms on
+`worse` until the row says `reverted`.
+
+| Date | Name | Before → after | Expected effect | Measure (after 3–5 runs) | Status |
+|------|------|----------------|-----------------|--------------------------|--------|
+| 2026-12-05 | Test container for Codex feedback | Codex had no test feedback → throwaway container | Codex sees real failures, 2 fix rounds at most | Fix rounds per part | active |
+| 2026-12-05 | Windows after Vibe | Windows any time → only after Vibe's diff review | Unreviewed code never runs on the host | Count of pre-Vibe host runs (target 0) | active |
+| 2026-12-05 | Fix rounds on astra medium | high → medium | Less Codex usage, same pass rate | Codex % per fix round | active |
+| 2026-12-05 | Commit after every step + limit stops | End-of-task commits → every step; STATUS names limit + reset | No lost work at a limit | Lost work / clean resumes | active |
+| 2026-12-05 | Gate on Windows and Linux with skip parity | One system → both | No test runs nowhere | Tests skipped on both systems (target 0) | active |
+| 2026-12-05 | Claude model per step | Opus for everything → Opus plans, Sonnet routine, Haiku probes | Less Claude usage | Claude % per run | active |
+
+## Loop-rule exceptions
+
+Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-day review checks whether they repeat.
+
+| Date | Loop | Limit → used | Why | Outcome |
+|------|------|--------------|-----|---------|
+| 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Done: cap locked in `test_caps.py`; #19 merged |
+
+## HARNESS CHANGES log
+
+One line per change: name: before → after; how it helps; how it's measured.
+
+- 2026-12-05 Limit-stop STATUS: limit, reset, next step → plus session ID and "idle since <UTC>"; Dot can verify and resume the same session; Dot's resumes done/missed/failed in `dot.md`.
+- 2026-12-05 Test container /tmp: `--tmpfs /tmp` (noexec) → `--tmpfs /tmp:exec`; locked tests that run a git hook from tmp_path can pass on Linux (still no network, read-only root, no capabilities); gate failures caused by the container (target 0).
+- 2026-12-06 USAGE Claude cell: `S a→b, W a→b` only → also `T <total tokens>` on paid credits (token runs compared only with token runs); the usage-claude alarm keeps working after the weekly limit runs out; SKIPPED Claude cells in harvest_check output (target 0).

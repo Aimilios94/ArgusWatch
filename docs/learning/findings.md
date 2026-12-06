@@ -1,0 +1,41 @@
+# Findings log
+
+Real bugs and false positives found while building ArgusWatch, one row each.
+Written by Claude Code (`/end-session` adds at most 3 rows per session).
+Cap: 150 lines.
+
+| # | Date | Bug | Type | Caught by | Fix |
+|---|------|-----|------|-----------|-----|
+| 1 | 2026-12-05 | Locked-folder `mkdir` allow rule can't override a deny rule | config/permissions | Claude (Haiku probe) | Narrowed deny patterns `checks/locked/*/*` + `**/*.*` |
+| 2 | 2026-12-05 | Forged-cookie test broke after fastmcp pulled in httpx2 (Starlette TestClient prefers it) | dependency side effect | Claude, check gate | Test sends raw cookie headers (locked) |
+| 3 | 2026-12-05 | Spec review: "fastmcp has no `meta=` / `send_discover`" was wrong | false positive (library API) | Claude, checked installed signatures | Finding rejected |
+| 4 | 2026-12-05 | Codex `workspace-write` sandbox refuses every socket, async tests stall | environment | Claude probe | Throwaway test container `scripts/linux_tests.sh` |
+| 5 | 2026-12-05 | Coder card over the locked 2,000-char limit after a rules edit | size limit | Locked test `test_repo_context` | Card trimmed to 1,965 |
+| 6 | 2026-12-05 | Two Windows runs imported unreviewed Codex code on the host | process/safety | Claude (self-report) | Windows only after Vibe; host-safety check clean |
+| 7 | 2026-12-05 | fastmcp reads `.env` from the working folder by default (`FASTMCP_ENV_FILE`) | secret exposure via library default | Claude host-safety scan | Already guarded: `FASTMCP_ENV_FILE=os.devnull` |
+| 8 | 2026-12-05 | No byte cap on stored `read_more` continuations (~20 GiB per run) | resource exhaustion | Vibe diff review (medium) | 1 MiB per result, 8 MiB per run, "Result too large." |
+| 9 | 2026-12-05 | Result limit counted before the JSON-RPC wrapper | spec mismatch | Vibe (medium) | Accepted low: locked contract counts the CallToolResult; documented |
+| 10 | 2026-12-05 | CRLF to LF conversion changed files on read then write; a locked test relied on Windows newline translation | platform behaviour / fixture | Vibe (low) + Claude | Raw text kept; fixture uses `write_bytes` |
+| 11 | 2026-12-05 | Proposed ended-run request guard would break locked `test_ended_run` | fix conflicts with contract | Codex (fix round 2) | Left as is |
+| 12 | 2026-12-05 | Kelvin-sign spelling test skipped on both Windows and Linux, never ran | test never runs (skip parity) | Claude, Windows gate | Test makes the folder real; mutation check proves it |
+| 13 | 2026-12-05 | Ruff I001 in 6 locked tests once `backend.app.mcp` existed | lint drift | Claude, lint gate | Import order fixed (locked) |
+| 14 | 2026-12-05 | Kelvin test's folder flagged as persistent litter | false positive (missed `tmp_path` fixture) | Claude | Finding rejected |
+| 15 | 2026-12-05 | Gaps in spec and tests written on sol (default effort) | test gaps | Codex astra high gap pass | Fix rounds on the tests before locking |
+| 16 | 2026-12-05 | `test_git.py` fixtures wrote CRLF on Windows: (a) the alternates path got a trailing CR, git couldn't find the folder; (b) `make_repo` files changed only under host `autocrlf`, which the git tools ignore by design | test fixture CRLF on Windows | Claude, Windows gate; Vibe widened it (the other 24 writes) | `newline="\n"` on all 27 writes in the file (locked) |
+| 17 | 2026-12-06 | Caps added in fix rounds (continuation 1 MiB / 8 MiB per run; commit 8,000 chars / 100 paths; git copy budget 256 MiB) had only probe scripts: breaking them survived every locked test | fix-round limit without a locked test | Claude, mutation check | `checks/proposed/mcp/test_caps.py` (13 cases; each mutation now fails 2); rule: such a limit gets a locked test in the same round |
+| 18 | 2026-12-05 | Locked test helper `call(self, client, name, **arguments)` collided with a tool argument also called `name` (7 false failures) | helper kwargs collision | Claude, check gate | `call` takes its own parameters positional-only (`/`) (locked) |
+| 19 | 2026-12-06 | harvest_check accepted `S a→b` / `5h a→b` without the weekly part while the documented format required it | spec mismatch | Vibe diff review (medium) | User chose A: W optional (no alarm reads it), documented; tests pin "S only counts, W only is skipped" |
+| 20 | 2026-12-06 | Review: Stop hook on bare `python` (3.14) not uv's 3.12; paused-check ERROR repeats each session; BACK TO DOT only on newly logged alarms | false positive ×3 (by design: stdlib-only hook like the guard hook; a config error should nag; old conditions must not re-trigger) | Vibe diff review (1 medium, 2 low) | Rejected (user, 6 Dec) |
+
+## Queued (not in the current PR)
+
+From #16, the user, 5 Dec:
+1. A gate check that flags `write_text` in `checks/` without `newline=`, so the "test fixture CRLF on Windows" type is caught automatically.
+2. A possible test pinning "a CRLF file shows as changed" (the git tools ignore `core.autocrlf` by design; after #16 no test covers line endings).
+
+## Catch rate by reviewer (5 Dec)
+
+- Vibe: real 5 (#8, #9, #10, #16 widened, #19), false 5 (#3, #14, #20 ×3).
+- Claude gate and scans: real 10 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18; #10 shared), false 0.
+- Codex: real 2 (#11, #15).
+- Locked tests: real 1 (#5).

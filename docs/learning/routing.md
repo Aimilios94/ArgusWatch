@@ -1,0 +1,21 @@
+# Routing
+
+Which tool, model and effort for which task type.
+Written by Claude Code; `/end-session` adds at most 3 lines per session.
+Cap: 150 lines.
+
+| Task type | Tool | Model | Effort | Note |
+|-----------|------|-------|--------|------|
+| Spec, tests, first pass of hard code | Codex | gpt-6.2-astra | high | |
+| Fix rounds | Codex | gpt-6.2-astra | medium | |
+| Simple tools, docs, small fixes | Codex | gpt-6.2-sol | medium | |
+| Plans, security decisions, findings above low, hooks/settings, approval questions | Claude | Opus | high | |
+| Routine: gate (until `scripts/gate`), git, PR, summaries, approved small fixes | Claude | Sonnet (subagent) | medium | |
+| Probes | Claude | Haiku | default | |
+| Diff, test and spec reviews | Vibe | default | default | |
+
+## Observed cost
+- c1 astra high: 4.33M in (97% cached) / 15.6k out.
+- c1 fix round 1 astra medium: 1.07M in / 4.8k out.
+- c1 fix round 2 astra medium: 426k in / 3k out.
+- c2 astra high: hit the 5-hour limit after ~5 min (usage before c2 not measured).

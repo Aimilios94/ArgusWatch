@@ -22,18 +22,32 @@ End of a build session. Do these steps in order.
    - Never secrets, keys, full logs or private file contents.
    - Merge a lesson into an existing line instead of repeating it. Keep the file under 60 lines; past that, list the oldest lines under WAITING FOR YOU for the user to prune.
    - No new lesson: leave the file unchanged.
-4. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
-5. **Commit and push.**
+4. **Learning harvest** (`docs/learning/`, PLAN v2 point 23). Capped: at most 3 new lines per file per session; every file stays under 150 lines (past that, list the oldest lines under WAITING FOR YOU for pruning). Names and short facts only; never secrets or log excerpts.
+   - `findings.md`: each real bug or false positive this session: bug, type, who caught it, fix.
+   - `skill-candidates.md`: count repeated procedures; at 3, mark "draft due" (a draft needs the user's OK).
+   - `role-notes.md`, `routing.md`: only what changed (a model or effort that worked or didn't).
+   - `approvals.md`: each approval question this session: recommendation, decision, outcome (update earlier outcomes).
+   - `expertise/codex.md` after each Codex run, `expertise/reviewer.md` when `findings.md` got a new bug type (40 lines / 3,000 characters each).
+   - `process.md`: each promotion (expected effect; measured after 3–5 runs; revert if no gain) and each HARNESS CHANGES line (step 7).
+   - `seeds.md`: a row for every plan item added this session (which build data seeds it, where it is collected, since when); update the Data cell when a component gets its first data.
+   - `mcp.md` (from week 3, when agents use the MCP server): one row per session from the MCP call log: calls and errors per tool, fence refusals, cut results and `read_more` calls, git call time (median / max ms: is the per-call metadata copy too slow?), unused tools. Counts and tool names only. Changes to tools or limits are proposals (tests and the user's yes), never edits here.
+   - `dot.md`: if Dot sent a "Dot self-report" since the last session (its 5-day review), copy it in as one row: suggestions made/accepted, resumes done/missed/failed, relays, mistakes. Check the revert rules at the top of the file and list any that triggered under WAITING FOR YOU.
+   - `docs/USAGE.md`: one row per finished run, in the cell formats at the top of the file. Ask the user once for "My minutes" (a rough number: approvals, copies, checks) and their Claude and Codex % (when Claude runs on paid credits, there is no %: write its total tokens `T <total>`, summed from the session transcript's usage fields, then the euros the user reports); add this session's starting token overhead (from `/start-session`) to the sessions table.
+   - Then run `uv run python scripts/harvest_check.py` (zero tokens; it appends new alarms to `docs/learning/alarms.md`, which Dot reads). Put each line it prints (ALARM, REVIEW, BACK TO DOT, ERROR, SKIPPED for USAGE cells not in the agreed format) under WAITING FOR YOU; each alarm shows only once. When the user or Dot calls an alarm false, log it in the `dot.md` "False alarms" table. Dropping or loosening an alarm, or pausing a check in Dot's review, needs the user's yes and a HARNESS CHANGES line; a paused check first gets a watch alarm in `harvest_check.py` and a row in the `dot.md` "Paused checks" table.
+5. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
+6. **Commit and push.**
    - Commit on the current feature branch, never on `master`. Write the message to a file and use `git commit -F <file>`.
    - If the session is on a feature branch with an open PR, commit the end-session changes on that branch and push them to the same PR before it is merged. Never push to master; if on master, make a new branch.
    - Ask the user before pushing, unless they already said to push in this session.
-6. **Reply with this summary only, a few words per line:**
+7. **Reply with this summary only, a few words per line.** Add the HARNESS CHANGES section only if the harness changed this session (a new or changed rule, hook, script, expertise file, skill, promotion from Dot's review, model or effort change, or a revert); one line each, names only, and log the same lines in `docs/learning/process.md`:
 
 ```
 THIS SESSION
 - <done item>
 FIXED (mismatches found)
 - <item> (or "none")
+HARNESS CHANGES
+- <name>: <before> → <after>; <how it helps>; <how it's measured>
 NEXT STEPS
 1. <name>: <one-line what happens next>
 WAITING FOR YOU
