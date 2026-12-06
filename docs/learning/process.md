@@ -36,6 +36,14 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-06 | 2026-12-06T1050_budget-cleanup (PR #23) | test_gate_newlines, test_harvest_mode, test_nightly_timeout | 24/33 | 31/33 (all 7 real gaps closed, 19 cases added; 2 accepted: Mode parsed but unused, KILL_TIMEOUT_S) | 7 | 78,844 + 42,047 | 0 |
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_nightly_review | 9/10 | 10/10 | 1 | 24,070 + 14,912 | 0 |
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_harvest_modes_compare | 15/17 | 17/17 | 2 | 26,571 + 21,354 | 0 |
+## Credit estimates
+
+One row per session on paid credits. Next estimate = tokens × the last row's real rate.
+
+| Date | Session | Claude tokens | Estimate | Real | Real € per M tokens |
+|------|---------|---------------|----------|------|---------------------|
+| 2026-12-06 | c9f90899 (PR #26) | 7.1M | €3.7 (at €0.52/M) | €5.86 | 0.83 |
+
 ## HARNESS CHANGES log
 
 One line per change: name: before → after; how it helps; how it's measured.
@@ -55,3 +63,5 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-06 Nightly model severity: up to high → at most medium; fewer false urgent findings; measured by high findings per report that the user rejects; revert by reverting the PR.
 - 2026-12-06 Mode comparison: modes compared by hand → table in routing.md from USAGE (2 new columns); Dot's review sees cost and quality per mode; 3 PRs per mode, then a proposal.
 - 2026-12-06 Replay candidates: none → one seeds.md line per PR; a later model test bench has real tasks; lines vs merged PRs.
+- 2026-12-06 Mode switching: on and off by itself at thresholds → Dot suggests, the user decides, between tasks; no surprise model changes; switches accepted unchanged, limit stops (routing.md).
+- 2026-12-06 Credit estimate log: estimate told, never checked → estimate vs real per paid-credit session; the next estimate uses the last real rate; error per session.
