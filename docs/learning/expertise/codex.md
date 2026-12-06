@@ -21,6 +21,7 @@ CAP: at most 40 lines and 3,000 characters.
 - Small modules.
 - Fixed error texts that never echo input.
 - Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
+- A limit you add in a fix round needs a proposed test in the same round (boundary passes, one over refused).
 
 ## Sandbox quirks
 - No network, every socket refused, so async tests stall: run only sync tests; the gate sends failures.
