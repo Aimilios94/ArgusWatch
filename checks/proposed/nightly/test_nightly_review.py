@@ -24,7 +24,7 @@ def nr(monkeypatch, tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
     # Keep the user's git config out: no signing, hooks or default-branch surprises.
-    (tmp_path / "gitconfig").write_text("", encoding="utf-8")
+    (tmp_path / "gitconfig").write_text("", encoding="utf-8", newline="\n")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for k in ("AUTHOR", "COMMITTER"):
@@ -44,7 +44,7 @@ def git(repo: Path, *args: str) -> str:
 def commit(repo: Path, path: str, text: str, msg: str) -> str:
     f = repo / path
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(text, encoding="utf-8")
+    f.write_text(text, encoding="utf-8", newline="\n")
     git(repo, "add", path)
     git(repo, "commit", "-q", "-m", msg)
     return git(repo, "rev-parse", "HEAD")
@@ -63,8 +63,20 @@ def review_of(nr, state=None):
 
 
 def run_main(nr, monkeypatch, *extra):
-    monkeypatch.setattr(sys, "argv", ["nightly_review.py", "--repo", str(nr.test_repo),
-                                      "--out-dir", str(nr.test_out), "--date", nr.dt.date.today().isoformat(), *extra])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "nightly_review.py",
+            "--repo",
+            str(nr.test_repo),
+            "--out-dir",
+            str(nr.test_out),
+            "--date",
+            nr.dt.date.today().isoformat(),
+            *extra,
+        ],
+    )
     nr.main()
     newest = max(nr.test_out.glob("*.md"), key=lambda p: p.stat().st_mtime_ns)  # <date>-2.md sorts before <date>.md
     return newest.read_text(encoding="utf-8")
@@ -83,6 +95,7 @@ def state(nr) -> dict:
 
 # --- master check: only commits on master's first-parent line ----------------------
 
+
 def test_master_check_skips_commits_merged_through_a_pull_request(nr):
     repo = nr.test_repo
     first = commit(repo, "a.txt", "1", "first")
@@ -98,6 +111,7 @@ def test_master_check_skips_commits_merged_through_a_pull_request(nr):
 
 
 # --- locked check: README files are not checks --------------------------------------
+
 
 def test_readme_in_locked_folder_is_ignored(nr):
     repo = nr.test_repo
@@ -132,6 +146,7 @@ def test_staged_move_into_locked_folder_is_caught(nr):
 
 
 # --- only commits not reviewed before ------------------------------------------------
+
 
 def test_only_commits_after_the_stored_tip_are_reviewed(nr):
     repo = nr.test_repo
@@ -177,7 +192,7 @@ def test_state_stays_when_the_model_review_is_cut_short(nr, monkeypatch):
     repo = nr.test_repo
     old = commit(repo, "a.py", "x = 1\n", "old")
     nr.test_out.mkdir()
-    (nr.test_out / "state.json").write_text(json.dumps({"master": old}), encoding="utf-8")
+    (nr.test_out / "state.json").write_text(json.dumps({"master": old}), encoding="utf-8", newline="\n")
     commit(repo, "a.py", "x = 2\n", "new")
     fake_model(nr, monkeypatch)
     run_main(nr, monkeypatch, "--max-minutes", "0")
@@ -192,6 +207,7 @@ def test_no_model_run_leaves_the_state_alone(nr, monkeypatch):
 
 
 # --- less noise from the model -------------------------------------------------------
+
 
 def item(sev: str, line, text: str = "a bug") -> dict:
     return {"line": line, "severity": sev, "finding": text, "why": "w", "fix": "f"}
@@ -251,6 +267,7 @@ def test_diff_lines_carry_their_new_line_number(nr):
 
 # --- rejected findings are read back -------------------------------------------------
 
+
 def test_rejected_model_findings_are_read_back(nr):
     nightly = nr.test_repo / "runs" / "nightly"
     nightly.mkdir(parents=True)
@@ -259,5 +276,7 @@ def test_rejected_model_findings_are_read_back(nr):
         "### 1. [high] Loop never ends — feat/x: `a.py` line 3\n\n- User: rejected: it has a deadline\n\n"
         "### 2. [high] Real bug — feat/x: `a.py` line 9\n\n- User: _pending_\n\n"
         "### 3. [high] Locked check changed — `checks/locked/t.py`\n\n- User: rejected: approved\n",
-        encoding="utf-8")
+        encoding="utf-8",
+        newline="\n",
+    )
     assert nr.rejected_findings() == {"a.py": ["Loop never ends"], "checks/locked/t.py": ["Locked check changed"]}
