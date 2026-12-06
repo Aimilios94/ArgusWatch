@@ -223,7 +223,7 @@ def check(root: Path, today: str, *, write: bool = True) -> list[str]:
 
     if write and new_rows:
         text = _read(alarms_file) or _ALARMS_HEADER
-        alarms_file.write_text(text.rstrip("\n") + "\n" + "\n".join(new_rows) + "\n", encoding="utf-8")
+        alarms_file.write_text(text.rstrip("\n") + "\n" + "\n".join(new_rows) + "\n", encoding="utf-8", newline="\n")
     return out
 
 
