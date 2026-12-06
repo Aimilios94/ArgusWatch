@@ -5,7 +5,9 @@ import signal
 import subprocess
 import sys
 import tarfile
-from unittest.mock import Mock
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -48,8 +50,70 @@ def test_timeout_kills_tree_and_removes_checkout(tmp_path, monkeypatch, drain_ti
         nightly.TEST_TIMEOUT_S,
         nightly.KILL_TIMEOUT_S,
     ]
-    assert review.tests == [("topic", f"timed out after {nightly.TEST_TIMEOUT_S // 60} min")]
+    reason = f"timed out after {nightly.TEST_TIMEOUT_S // 60} min"
+    assert review.tests == [("topic", reason)]
+    assert len(review.findings) == 1
+    assert review.findings[0].title == "Tests could not run"
+    assert reason in review.findings[0].why
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(("platform", "os_name"), [("linux", "posix"), ("win32", "nt")])
+def test_second_timeout_polls_and_handles_drain_pipes(tmp_path, monkeypatch, platform, os_name):
+    command = ["uv"]
+    initial_timeout = subprocess.TimeoutExpired(command, nightly.TEST_TIMEOUT_S)
+    drain_timeout = subprocess.TimeoutExpired(command, nightly.KILL_TIMEOUT_S)
+    proc = Mock()
+    proc.communicate.side_effect = [initial_timeout, drain_timeout]
+    popen = Mock(return_value=proc)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200, raising=False)
+    monkeypatch.setattr(nightly, "kill_process_tree", Mock())
+
+    # Keep the simulated platform local to nightly_review so pytest can use the host paths.
+    monkeypatch.setattr(nightly, "os", SimpleNamespace(name=os_name))
+    monkeypatch.setattr(nightly, "sys", SimpleNamespace(platform=platform))
+    with pytest.raises(subprocess.TimeoutExpired) as caught:
+        nightly.run_with_tree_timeout(command, tmp_path, nightly.TEST_TIMEOUT_S)
+
+    # The helper propagates the drain deadline. run_tests renders it as the timeout report.
+    assert caught.value is drain_timeout
+    if os_name == "nt":
+        close_calls = []
+        assert popen.call_args.kwargs["creationflags"] == subprocess.CREATE_NEW_PROCESS_GROUP
+        assert "start_new_session" not in popen.call_args.kwargs
+    else:
+        close_calls = [call.stdout.close(), call.stderr.close()]
+        assert popen.call_args.kwargs["start_new_session"] is True
+        assert "creationflags" not in popen.call_args.kwargs
+    assert proc.mock_calls == [
+        call.communicate(timeout=nightly.TEST_TIMEOUT_S),
+        call.communicate(timeout=nightly.KILL_TIMEOUT_S),
+        *close_calls,
+        call.poll(),
+    ]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows process group")
+def test_windows_starts_new_process_group(tmp_path, monkeypatch):
+    proc = Mock(returncode=0)
+    proc.communicate.return_value = (b"", b"")
+    popen = Mock(return_value=proc)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+
+    nightly.run_with_tree_timeout(["uv"], tmp_path, timeout=1)
+
+    assert popen.call_args.kwargs["creationflags"] == subprocess.CREATE_NEW_PROCESS_GROUP
+    assert "start_new_session" not in popen.call_args.kwargs
+
+
+def test_windows_launcher_caps_runtime_and_kills_process_tree():
+    launcher = Path(nightly.__file__).with_suffix(".cmd")
+    with launcher.open(encoding="ascii", newline="") as file:
+        script = file.read()
+
+    assert "$p.WaitForExit(7200000)" in script  # PowerShell takes milliseconds.
+    assert "taskkill.exe /T /F /PID $p.Id" in script
 
 
 def test_hanging_grandchild_releases_output_pipe(tmp_path):
