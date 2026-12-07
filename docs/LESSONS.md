@@ -23,3 +23,4 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-07 · A long session cost about €0.20 per step on paid credits · start a fresh session for each PR when on credits, and watch the balance between PRs.
 - 2026-12-07 · The Claude status line does not run in the VS Code panel · Claude limits are only as fresh as the last terminal message.
 - 2026-12-07 · The Linux gate with a branch name as base used the clone's stale copy · pass the base as a commit id.
+- 2026-12-07 · The €3 credit line was crossed unseen because the balance can't be read · estimate it from tokens × rate and warn at €5.
