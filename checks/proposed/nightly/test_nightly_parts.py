@@ -104,19 +104,22 @@ def test_part_id_follows_path_and_text_across_branches_and_part_numbers(nr, monk
     monkeypatch.setattr(nr, "ask_model", lambda path, branch, chunk, label, rejected: calls.append((path, chunk)) or [])
     review = nr.Review(nr.dt.date.today())
     old_id = hashlib.sha256(b"a.py\0same").hexdigest()
+    other_old_id = hashlib.sha256(b"b.py\0seen").hexdigest()
     nr.model_review(
         review,
-        [("feat/renamed", "a.py", "nextsame"), ("feat/other", "b.py", "same")],
+        [("feat/renamed", "a.py", "nextsame"), ("feat/other", "b.py", "sameseen")],
         nr.time.monotonic() + 60,
-        {old_id, "0" * 64},
+        {old_id, other_old_id, "0" * 64},
     )
     assert calls == [("a.py", "next"), ("b.py", "same")]
     assert review.reviewed_parts == {
         old_id,
+        other_old_id,
         hashlib.sha256(b"a.py\0next").hexdigest(),
         hashlib.sha256(b"b.py\0same").hexdigest(),
     }
     assert (review.parts_total, review.parts_done, review.skipped, review.unfinished) == (2, 2, [], set())
+    assert review.notes == ["Diff parts reviewed on earlier nights and not repeated: 2."]
 
 
 @pytest.mark.parametrize("ollama_up", [True, False])
@@ -133,6 +136,7 @@ def test_unsuccessful_parts_are_not_saved(nr, branch, monkeypatch, ollama_up):
     report = run_nightly(nr, monkeypatch, out, "2026-12-07")
     assert calls == (["a.py"] if ollama_up else [])
     assert ("model error" if ollama_up else "Ollama not reachable") in report
+    assert "- Model review: 0 of 1 diff parts\n" in report
     assert read_json(out / "parts.json") == []
     assert read_json(out / "state.json") == {"feat/parts": base}
 
@@ -163,6 +167,29 @@ def test_no_model_or_crashed_review_keeps_both_files(nr, branch, monkeypatch, no
     assert (state.read_bytes(), parts.read_bytes()) == before
 
 
+def test_report_write_failure_keeps_progress_files(nr, branch, monkeypatch):
+    base, _, out = branch
+    parts = out / "parts.json"
+    previous_parts = json.dumps(["0" * 64]).encode() + b"\n"
+    parts.write_bytes(previous_parts)
+    calls = []
+    monkeypatch.setattr(nr, "ask_model", lambda *args: calls.append(args[0]) or [])
+    write_text = Path.write_text
+
+    def fail_report(path, *args, **kwargs):
+        if path == out / "2026-12-07.md":
+            raise OSError("report write failed")
+        return write_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", fail_report)
+    with pytest.raises(OSError, match="report write failed"):
+        run_nightly(nr, monkeypatch, out, "2026-12-07")
+
+    assert calls == ["a.py"]
+    assert parts.read_bytes() == previous_parts
+    assert read_json(out / "state.json") == {"feat/parts": base}
+
+
 @pytest.mark.parametrize(
     "contents",
     [None, "{", "{}", '"wrong type"', json.dumps(["0" * 64, 1]), json.dumps(["0" * 64, "not a hash"])],
@@ -171,4 +198,11 @@ def test_missing_corrupt_or_malformed_parts_are_ignored(nr, tmp_path, contents):
     path = tmp_path / "parts.json"
     if contents is not None:
         path.write_text(contents, encoding="utf-8", newline="\n")
+    assert nr.load_parts(path) == set()
+
+
+def test_excessively_nested_parts_are_ignored(nr, tmp_path):
+    path = tmp_path / "parts.json"
+    depth = 10_000
+    path.write_text("[" * depth + "]" * depth, encoding="utf-8", newline="\n")
     assert nr.load_parts(path) == set()
