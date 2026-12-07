@@ -419,3 +419,11 @@ def test_redirected_report_is_skipped(tmp_path):
     except OSError:
         pytest.skip("symlinks unavailable")
     assert host.nightly(tmp_path) == "unknown"
+
+
+def test_compose_gets_only_inert_settings(monkeypatch):
+    names = ("POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "REDIS_PASSWORD")
+    for name in names:
+        monkeypatch.setenv(name, "synthetic")
+    env = host.compose_env()
+    assert [env[name] for name in names] == ["unused"] * 4
