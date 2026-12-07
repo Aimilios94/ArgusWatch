@@ -33,3 +33,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Docs PR: threshold, Dot scope, usage-script note; push and PR (user dictated) | yes | yes | PR opened |
 | 2026-12-07 | PR A: settings Copy-Item, screenshot check, lock `test_usage.py`, 2 DECISIONS rows, push, PR | yes | yes if the numbers match; log the 4 low findings | Copy-Item done; Codex matched (7/55); Claude not read (status line did not run): lock and push held |
 | 2026-12-07 | PR A after the terminal check: lock `test_usage.py`, rows, push, PR | yes | yes | Claude (0/100) and Codex (7/55) matched the screenshots; locked |
+| 2026-12-07 | PR B: 3 DECISIONS rows, push and PR after #29 is merged; 5 readings | yes | yes; "near reset" per window; Codex orchestrator stays a proposal | Rows added |

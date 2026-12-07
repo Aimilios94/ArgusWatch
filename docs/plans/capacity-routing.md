@@ -26,7 +26,7 @@ Source: `runs/usage/latest.json` (the builder and Dot read the same file); scree
 
 ## Fit check (decides, not the colour alone)
 
-A task starts only if, in every window of the model: used % + estimated task % + 10 points of reserve ≤ 100. Otherwise swap the role or split the task. If a reset is near, compare waiting with swapping and take the cheaper. The fit check never widens what a colour allows.
+A task starts only if, in every window of the model: used % + estimated task % + 10 points of reserve ≤ 100. Otherwise swap the role or split the task. If a reset is near, compare waiting with swapping and take the cheaper; near means: 5-hour reset within 1 hour, weekly within 12 hours, monthly within 3 days. These three self-tune like the other thresholds (from the swap log; each change needs the user's yes; step and bounds are proposed with the first change). The fit check never widens what a colour allows.
 
 Starting estimates (guesses until the log has data; % of the window):
 
@@ -72,7 +72,7 @@ Claude runs on Sonnet medium and only orchestrates (approval questions, git, the
 - Measured by: limit stops mid-task, paid euros per week, unused % at resets, estimate error.
 - Revert: `git revert` of the PR brings back budget mode (points 29, 39, 40).
 
-## Proposal, not applied: Codex orchestrates when Claude is red
+## Proposal, not applied (pilot in a later session): Codex orchestrates when Claude is red
 
 - Codex plans and drives the task in its clone; the clone keeps no push credentials and no `.env`.
 - A plain host script (no AI) fetches the branch, runs the gate and the Vibe review, and shows the result; after the user's yes it pushes and opens the PR.
@@ -84,7 +84,7 @@ What works:
 - Codex limits are readable by script (`app-server account/rateLimits/read`), and matched the user's screen on 7 Dec.
 
 What failed:
-- Claude limits: the status line did not run in the VS Code panel (7 Dec), so Claude's numbers came from screenshots.
+- Claude limits: the status line does not run in the VS Code panel (7 Dec). From the terminal CLI it works and matched the user's screen, so the numbers are only as fresh as the last terminal message.
 - A session on paid credits has no % at all, only euros, shared with the user's other Claude chats.
 
 What the product version needs:
@@ -93,9 +93,10 @@ What the product version needs:
 - A per-task cost estimate store (size, model, estimate, real).
 - One status computation used by both the router and the notifier.
 
-## Open points (ask the user)
+## Decided (user, 7 Dec)
 
-1. "10% reserve" is read as 10 points of the window, not 10% of the estimate.
-2. Amber's "work only it does best" still has to be small (one spec at a time).
-3. "A reset is near" means within 12 hours.
-4. "Reviewer never equals coder" is read per family (no Claude model reviews Claude code).
+1. "10% reserve" is 10 points of the window.
+2. Amber's "work only it does best" is still small (one spec at a time).
+3. "Near a reset" is per window (see the fit check).
+4. "Reviewer never equals coder" is per model family.
+5. The USAGE `Mode` column keeps `budget` / `normal` until the labels are coded.
