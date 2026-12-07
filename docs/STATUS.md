@@ -11,9 +11,10 @@ Updated 2026-12-07 (session f284b811; Sonnet 5.5, budget mode). Resume point.
 - STOP and tell the user if Claude credits drop below €3 (€15.83 at the start, 7 Dec).
 
 ## Now
-- PR A built on `feat/usage-script` (local): gate Linux 864 / Windows 849, proposed 49 on both, mutation 25/25, Vibe 1 medium (fixed) + 4 low.
-- Waiting for the user's yes: settings.json Copy-Item, screenshot check, lock `test_usage.py`, 2 DECISIONS rows, push, PR. Codex live read matched 0/54 at the start.
-- Idle since 2026-12-07 ~20:40 UTC; session f284b811-eab5-46de-aab1-63c0089c345d.
+- PR A (`feat/usage-script`, local): all done except the lock, the 2 usage DECISIONS rows, push and PR. Held: the status line did not run in VS Code, so the Claude % is unverified.
+- PR B (`feat/capacity-routing`, stacked on A, local): spec, PLAN 45, AGENTS 17; Vibe 2 high + 2 medium fixed, 2 low open for the user; DECISIONS rows wait for the approval.
+- Next: the user's answers; then PR C (nightly, task 4) and task 5.
+- Idle since 2026-12-07 ~21:10 UTC; session f284b811-eab5-46de-aab1-63c0089c345d. Credits €12.69 at 20:37 (stop under €3).
 
 ## Where things are
 - #28 merged (master ecc0251). Budget mode until Wed 9 Dec 20:00.
