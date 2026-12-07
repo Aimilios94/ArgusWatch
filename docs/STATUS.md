@@ -11,10 +11,11 @@ Updated 2026-12-07 (session f284b811; Sonnet 5.5, budget mode). Resume point.
 - STOP and tell the user if Claude credits drop below €3 (€15.83 at the start, 7 Dec).
 
 ## Now
-- PR A (`feat/usage-script`, local): all done except the lock, the 2 usage DECISIONS rows, push and PR. Held: the status line did not run in VS Code, so the Claude % is unverified.
-- PR B (`feat/capacity-routing`, stacked on A, local): spec, PLAN 45, AGENTS 17; Vibe 2 high + 2 medium fixed, 2 low open for the user; DECISIONS rows wait for the approval.
-- Next: the user's answers; then PR C (nightly, task 4) and task 5.
-- Idle since 2026-12-07 ~21:10 UTC; session f284b811-eab5-46de-aab1-63c0089c345d. Credits €12.69 at 20:37 (stop under €3).
+- PR A open: #29 (waiting for the user's merge).
+- PR B (`feat/capacity-routing`): approved; push and open after #29 is merged.
+- PR C (`fix/nightly-bookmark`, stacked on B): checked; waiting for the approval (2 locks, DECISIONS rows, push after B).
+- Task 5: vault cloned and synced once; the hourly scheduled task waits for the OK.
+- Idle since 2026-12-07 ~21:55 UTC; session f284b811-eab5-46de-aab1-63c0089c345d.
 
 ## Where things are
 - #28 merged (master ecc0251). Budget mode until Wed 9 Dec 20:00.
