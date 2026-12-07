@@ -43,7 +43,7 @@ Cap: 150 lines.
 | 35 | 2026-12-07 | KNOWN, not fixed (low): `usage.py` status line prints a tiny float percentage in scientific notation | known limit | Vibe diff review (usage script) | Not fixed |
 | 36 | 2026-12-07 | KNOWN, not fixed (low): `usage.py` reads stdin and the old `latest.json` with no size cap | known limit | Vibe diff review (usage script) | Not fixed |
 | 37 | 2026-12-07 | KNOWN, not fixed (low): a failed write in `usage.py statusline` shows the old values with no note (exit 0 by design) | known limit | Vibe diff review (usage script) | Not fixed |
-| 38 | 2026-12-07 | KNOWN (low): the mutation row in `process.md` says "PR A" instead of the PR number | doc placeholder | Vibe diff review (usage script) | Filled in when the PR is opened |
+| 38 | 2026-12-07 | KNOWN (low): the mutation row in `process.md` says "PR A" instead of the PR number | doc placeholder | Vibe diff review (usage script) | Filled in (PR #29) |
 
 ## Queued (not in the current PR)
 

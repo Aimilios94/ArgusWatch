@@ -36,7 +36,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-06 | 2026-12-06T1050_budget-cleanup (PR #23) | test_gate_newlines, test_harvest_mode, test_nightly_timeout | 24/33 | 31/33 (all 7 real gaps closed, 19 cases added; 2 accepted: Mode parsed but unused, KILL_TIMEOUT_S) | 7 | 78,844 + 42,047 | 0 |
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_nightly_review | 9/10 | 10/10 | 1 | 24,070 + 14,912 | 0 |
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_harvest_modes_compare | 15/17 | 17/17 | 2 | 26,571 + 21,354 | 0 |
-| 2026-12-07 | usage script (PR A) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
+| 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
