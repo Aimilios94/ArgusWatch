@@ -49,6 +49,7 @@ Cap: 150 lines.
 | 41 | 2026-12-07 | KNOWN, not fixed (low): the 2-hour wrapper in `nightly_review.cmd` could not delete its temp folder (`_rust.pyd` access denied), leaving `argus-nightly-*` in %TEMP% | known limit | `last_run.log` | Not fixed |
 | 42 | 2026-12-07 | Review: "the bare `raise` drops the drained output"; the `raise` is inside the inner handler and re-raises the updated exception | false positive | Vibe diff review (high) | None; the test for that case passes on both systems |
 | 43 | 2026-12-07 | KNOWN (low): the nightly parts tests compute part ids with the code's own formula; the timeout-log test pins an exact byte count; the last-test pattern is loose | known limit | Vibe diff review | Not fixed |
+| 44 | 2026-12-07 | Claude listed open PRs with `gh` although the session rule said GitHub MCP only (no GitHub MCP in the session) | rule slip | Claude, own report | User, 7 Dec: `gh` is fine for read-only PR listing |
 
 ## Queued (not in the current PR)
 

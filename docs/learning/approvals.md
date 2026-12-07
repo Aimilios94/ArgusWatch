@@ -35,3 +35,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-07 | PR A after the terminal check: lock `test_usage.py`, rows, push, PR | yes | yes | Claude (0/100) and Codex (7/55) matched the screenshots; locked |
 | 2026-12-07 | PR B: 3 DECISIONS rows, push and PR after #29 is merged; 5 readings | yes | yes; "near reset" per window; Codex orchestrator stays a proposal | Rows added |
 | 2026-12-07 | PR C and vault task: 2 locks, DECISIONS rows, schtasks, pushes in order; 2 questions | yes | yes, with the sync script moved into the repo first; Q1 yes, Q2 yes | Locked; task waits for the reviewed script |
+| 2026-12-07 | Session start: sync `master`, Codex clone, vault, delete `chore/usage-minutes`; start the pilot (plan first); fix the leaking nightly test | yes | yes to all three; Dot starting sessions decided after the pilot works | Synced; pilot plan being drafted; test fix goes with the leftovers |

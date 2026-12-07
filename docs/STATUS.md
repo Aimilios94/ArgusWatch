@@ -14,8 +14,12 @@ Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 
 ## Paid balance rule (user, 7 Dec; PLAN 48, AGENTS 23)
 - Keep a running estimate: last screenshot balance minus tokens since × latest real rate, plus a margin for the planning chat (25% now; self-tunes from estimate vs real, 10 to 100%); say it between tasks; warn at an estimated €5; never cross €3 blind.
-- Last: €12.82 after the top-up, about €11 left by estimate (rate €0.83/M).
-- First thing next session: if the `chore/usage-minutes` PR is merged, sync `master`, the Codex clone and the vault; until then they don't have this rule.
+- Last: €10.09 (screenshot, 7 Dec about 22:45 UTC); rate €0.58/M, margin 10%.
+- #32 merged; `master`, the Codex clone and the vault were synced on 7 Dec.
+
+## Now (session 8c3a0636, branch `chore/codex-orchestrator`)
+- Codex is drafting the pilot plan (`docs/plans/codex-orchestrator.md`); nothing is built until the user OKs it.
+- The leftovers also fix `test_nightly_timeout.py` writing into the real `runs/nightly/tests_timeout.log` (user yes, proposed first).
 
 ## Next session, in this order
 1. Codex orchestrator pilot (PLAN point 47a).

@@ -43,5 +43,5 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - Claude: session and weekly % (also in `runs/usage/latest.json` when the status line has run), paid credits left in € (screenshot).
 - ChatGPT / Codex: 5-hour and weekly % (`uv run python scripts/usage.py codex`).
 - Mistral (Vibe): monthly budget, screenshot of admin.mistral.ai → Billing → Subscription (Vibe € of €255, resets on the 1st; pay-as-you-go off). 7 Dec 2026: €1.62 of €255.
-- Last screenshot, 2026-12-07 (end of day): Claude paid credits €12.82 left (after a €10 top-up); Mistral (Vibe) €1.76 of €255.
+- Last screenshot, 2026-12-07 about 22:45 UTC: Claude paid credits €10.09 left; Mistral (Vibe) €1.76 of €255.
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.
