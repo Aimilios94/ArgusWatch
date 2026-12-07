@@ -29,4 +29,4 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `.claude/`: Claude Code project settings, the path guard hook, the Stop hook (`stop_gate.py`: no "finished" claim without a passing gate), the GitHub MCP header helper, and `commands/` (/start-session, /end-session). Claude Code may edit `commands/`; settings, hooks and helpers are fenced.
 - `.vibe/`: Vibe project config (its fences; Vibe is read-only for now).
 - `runs/` (local): one folder per task run, each with a `summary.md` (4 lines and a `## Usage` block, AGENTS.md rule 9); `runs/nightly/` holds the night reviews, `parts.json` (diff parts already reviewed), `tests_timeout.log` and `state.json` (last reviewed commit per branch).
-- `C:\Vault\ArgusWatch` (local, outside the repo): the user's read-only Obsidian copy; `C:\Vault\tools\vault_sync.py` updates it (PLAN point 46).
+- `C:\Vault\ArgusWatch` (local): outside the repo, the user's read-only Obsidian copy; `C:\Vault\tools\vault_sync.py` updates it (PLAN point 46).
