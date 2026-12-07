@@ -45,6 +45,9 @@ One row per session on paid credits. Next estimate = tokens × the last row's re
 |------|---------|---------------|----------|------|---------------------|
 | 2026-12-06 | c9f90899 (PR #26) | 7.1M | €3.7 (at €0.52/M) | €5.86 | 0.83 |
 | 2026-12-06 | c9f90899 (whole session, second reading) | about 9.6M | €7.9 (€2.7 left) | €8.91 (€1.67 left) | 0.93 |
+| 2026-12-07 | f284b811 (up to the 20:37 screenshot) | 5.6M | €5.2 (at €0.93/M) | €3.14 (€15.83 → €12.69), planning chat included | at most 0.56 |
+
+The user's claude.ai planning chat uses the same credits: log its share separately as real spend minus the builder's estimate, and never correct the builder's rate by that whole gap. 7 Dec: the estimate was above the real total, so the share is unknown.
 
 ## HARNESS CHANGES log
 
@@ -72,3 +75,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-07 Usage file: screenshots only → `scripts/usage.py` into `runs/usage/latest.json` (Claude via the status line, Codex via app-server); Dot and the builder see limits without asking; values that differ from the user's screenshots (target 0), `unknown` readings; revert: remove the status line entry and the script.
 - 2026-12-07 Usage checks: Claude (and sometimes Codex) → every paid model and service, list in USAGE.md; no service forgotten; checks missing a service (target 0).
 - 2026-12-07 STATUS "For me" box: none → 5 plain lines on top, written by /end-session; the user sees the state without jargon; Dot's review asks if it was enough.
+- 2026-12-07 Rules for one model: applied only to that model → to all models unless the user says model-specific, else ask; no rule gaps between models; cases where the user had to repeat a rule for another model (target 0); revert: remove AGENTS rule 21.
