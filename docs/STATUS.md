@@ -11,8 +11,9 @@ Updated 2026-12-07 (session f284b811; Sonnet 5.5, budget mode). Resume point.
 - STOP and tell the user if Claude credits drop below €3 (€15.83 at the start, 7 Dec).
 
 ## Now
-- PR A: Codex (sol medium) writing the script and proposed tests in the clone.
-- Next: commit in the clone, fetch here, gate, ask for the settings.json Copy-Item, verify against screenshots, mutation check, Vibe, approval question.
+- PR A built on `feat/usage-script` (local): gate Linux 864 / Windows 849, proposed 49 on both, mutation 25/25, Vibe 1 medium (fixed) + 4 low.
+- Waiting for the user's yes: settings.json Copy-Item, screenshot check, lock `test_usage.py`, 2 DECISIONS rows, push, PR. Codex live read matched 0/54 at the start.
+- Idle since 2026-12-07 ~20:40 UTC; session f284b811-eab5-46de-aab1-63c0089c345d.
 
 ## Where things are
 - #28 merged (master ecc0251). Budget mode until Wed 9 Dec 20:00.
