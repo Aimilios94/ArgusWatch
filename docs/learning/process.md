@@ -39,6 +39,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
 | 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
 | 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
+| 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 expected (test added) | 1 | 35,001 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -90,3 +91,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-07 Next-session orchestrator pilot agreed (PLAN point 47): Claude only → Codex pilot; sessions can run without Claude credits; sessions per orchestrator, gate passes, fix rounds, cost; revert: Claude orchestrates.
 - 2026-12-07 Paid balance estimate: only the user's screenshots (the €3 line was crossed unseen, €2.82) → running estimate and a warning at €5; times the line is crossed without a warning (target 0), estimate error at each screenshot; revert: screenshots only.
 - 2026-12-07 Orchestrator pilot approved: Claude leads and publishes → in pilot sessions Codex leads, host scripts check, the user publishes (rule 11 exception); sessions without Claude credits; sessions per orchestrator, gate passes, fix rounds, cost, the user's manual steps per PR; revert: drop the exception, Claude orchestrates.
+- 2026-12-07 `scripts/session_host.py` (pilot part 1): chat started by hand → one command with facts, untrusted folder and refusals; Codex can lead a session; sessions per orchestrator and the user's manual steps; revert: delete the script and prompts, Claude orchestrates.

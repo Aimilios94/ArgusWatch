@@ -50,6 +50,9 @@ Cap: 150 lines.
 | 42 | 2026-12-07 | Review: "the bare `raise` drops the drained output"; the `raise` is inside the inner handler and re-raises the updated exception | false positive | Vibe diff review (high) | None; the test for that case passes on both systems |
 | 43 | 2026-12-07 | KNOWN (low): the nightly parts tests compute part ids with the code's own formula; the timeout-log test pins an exact byte count; the last-test pattern is loose | known limit | Vibe diff review | Not fixed |
 | 44 | 2026-12-07 | Claude listed open PRs with `gh` although the session rule said GitHub MCP only (no GitHub MCP in the session) | rule slip | Claude, own report | User, 7 Dec: `gh` is fine for read-only PR listing |
+| 45 | 2026-12-07 | Launcher: a linked clone root passed the check; no re-check before launch; a filled `.env` in the clone was not refused | safety gap | Vibe diff review | Fixed in fix round 2 |
+| 46 | 2026-12-07 | Review: "the expertise-file link check can never fire"; it compares the resolved path with the given one and does fire | false positive | Vibe diff review (medium) | None |
+| 47 | 2026-12-07 | Review: the clone check can refuse a safe folder on Linux/macOS when a parent is a link; the launcher runs only on the Windows host | known limit | Vibe re-check (medium) | Not fixed |
 
 ## Queued (not in the current PR)
 

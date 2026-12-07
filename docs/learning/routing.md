@@ -67,3 +67,5 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 
 - plan draft; Codex 52k; 250k.
 - chat test (two turns); Codex about 14k; 250k.
+- part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 157k, Vibe 2 reviews (tokens not reported); 250k.
+- 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
