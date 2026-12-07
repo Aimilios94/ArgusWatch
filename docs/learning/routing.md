@@ -56,3 +56,14 @@ One line per task: date; task; size; model; estimate; real.
 
 - 2026-12-07; usage script (PR A); small; Codex sol; 5h 10 / W 2; 5h 7 / W 1.
 - 2026-12-07: Codex sol medium did a script, its tests and its mutation check in 3 runs per feature with no escalation.
+
+## Orchestrator pilot
+
+One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails; fix rounds; cost; the user's manual steps for that PR.
+
+## Pilot part cap
+
+One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
+
+- plan draft; Codex 52k; 250k.
+- chat test (two turns); Codex about 14k; 250k.
