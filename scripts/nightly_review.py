@@ -8,8 +8,8 @@ temporary copy outside the repo. Fixed checks run first; then qwen2.5-coder:7b o
 local Ollama reviews the diff file by file, as quoted data, and reports at most
 MAX_MODEL_FINDINGS concrete problems, each with a file and line.
 
-Writes only runs/nightly/<date>.md (or <date>-2.md, ... if that exists) and
-runs/nightly/state.json. A branch's state moves on only when its whole diff was reviewed.
+Writes runs/nightly/<date>.md (or <date>-2.md, ... if that exists), state.json and
+parts.json. A branch's state moves on only when its whole diff was reviewed.
 Never edits, commits or pushes; it only runs read-only git commands.
 
 Usage: uv run --no-project --python 3.12 python scripts/nightly_review.py [--date YYYY-MM-DD]
@@ -43,12 +43,14 @@ MODEL = "qwen2.5-coder:7b"
 CHUNK_CHARS = 12_000  # per model call; qwen2.5-coder:7b has a 32k-token window
 MODEL_TIMEOUT_S = 300
 TEST_TIMEOUT_S = 600
+TEST_LOG_BYTES = 20_000
 KILL_TIMEOUT_S = 5
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 LOCKED_PREFIX = "checks/locked/"
 PROPOSED_PREFIX = "checks/proposed/"
 MASTER = "master"
 STATE_FILE = "state.json"  # in the report folder: {branch: last reviewed commit}
+PARTS_FILE = "parts.json"  # in the report folder: reviewed diff part IDs
 MAX_MODEL_FINDINGS = 10  # per report, most serious first; fixed checks are never cut
 MAX_FINDINGS_PER_CALL = 3
 MAX_REJECTED_PER_PATH = 20
@@ -98,6 +100,8 @@ class Review:
     parts_done: int = 0
     skipped: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    reviewed_parts: set[str] = field(default_factory=set)
+    out_dir: Path = field(default_factory=lambda: REPO / "runs" / "nightly")
 
 
 # --- read-only git -------------------------------------------------------------
@@ -128,6 +132,25 @@ def load_state(path: Path) -> dict[str, str]:
     except (OSError, ValueError):
         return {}
     return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
+def load_parts(path: Path) -> set[str]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return set()
+    if not isinstance(data, list) or not all(
+        isinstance(part, str) and re.fullmatch(r"[a-f0-9]{64}", part) for part in data
+    ):
+        return set()
+    return set(data)
+
+
+def save_parts(path: Path, parts: set[str]) -> None:
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        pending = Path(tmp) / path.name
+        pending.write_text(json.dumps(sorted(parts), indent=2) + "\n", encoding="utf-8", newline="\n")
+        pending.replace(path)
 
 
 def new_state(review: Review, old: dict[str, str]) -> dict[str, str]:
@@ -449,7 +472,9 @@ def run_with_tree_timeout(command: list[str], cwd: Path, timeout: float) -> subp
         kill_process_tree(proc)
         try:
             expired.output, expired.stderr = proc.communicate(timeout=KILL_TIMEOUT_S)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as drain:
+            drain.output = drain.output or expired.output
+            drain.stderr = drain.stderr or expired.stderr
             # Windows reader threads close their own pipes when the last writer exits.
             if os.name != "nt":
                 proc.stdout.close()
@@ -458,6 +483,34 @@ def run_with_tree_timeout(command: list[str], cwd: Path, timeout: float) -> subp
             raise
         raise
     return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+
+
+def timeout_tail(data: bytes, limit: int) -> str:
+    text = data[-limit:].decode("utf-8", errors="replace").replace("\r\n", "\n")
+    # Replacement characters can take more bytes than the original invalid input.
+    return text.encode("utf-8")[-limit:].decode("utf-8", errors="ignore")
+
+
+def log_test_timeout(review: Review, branch: str, expired: subprocess.TimeoutExpired) -> None:
+    path = review.out_dir / "tests_timeout.log"
+    stdout, stderr = expired.stdout or b"", expired.stderr or b""
+    starts = re.findall(rb"(?m)^\S[^\r\n]*?\.py::[^\r\n]+", stdout)
+    if starts:
+        last_test = starts[-1].decode("utf-8", errors="replace").rstrip()
+        detail = f"Last started test: {last_test}"
+    else:
+        detail = "No test start line was captured." if stdout or stderr else "No test output was captured."
+    note = f"Tests timed out on `{branch}`. `{path.name}`. {detail}"
+    # Give each stream half when both are large, with unused space available to the other.
+    stderr_limit = max(TEST_LOG_BYTES // 2, TEST_LOG_BYTES - len(stdout))
+    stderr_tail = timeout_tail(stderr, stderr_limit)
+    stdout_tail = timeout_tail(stdout, TEST_LOG_BYTES - len(stderr_tail.encode("utf-8"))) if stdout else ""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{note}\n\nstdout\n{stdout_tail}\n\nstderr\n{stderr_tail}\n", encoding="utf-8", newline="\n")
+    except OSError:
+        note += " Could not write the log."
+    review.notes.append(note)
 
 
 def run_tests(review: Review) -> None:
@@ -470,7 +523,8 @@ def run_tests(review: Review) -> None:
             if not (tmp / "pyproject.toml").exists():
                 review.tests.append((branch, "no pyproject.toml yet: no tests to run"))
                 continue
-            proc = run_with_tree_timeout([uv_exe(), "run", "--python", "3.12", "pytest", "-q"], tmp, TEST_TIMEOUT_S)
+            command = [uv_exe(), "run", "--python", "3.12", "pytest", "-v", "-o", "faulthandler_timeout=240"]
+            proc = run_with_tree_timeout(command, tmp, TEST_TIMEOUT_S)
             tail = proc.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
             result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
             review.tests.append((branch, f"{result}: {tail[0]}"))
@@ -485,8 +539,9 @@ def run_tests(review: Review) -> None:
                         "fixed check",
                     )
                 )
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as expired:
             tests_not_run(review, branch, f"timed out after {TEST_TIMEOUT_S // 60} min")
+            log_test_timeout(review, branch, expired)
         except Exception as exc:  # noqa: BLE001 - report it, never crash the review
             tests_not_run(review, branch, f"could not run: {exc!r}")
         finally:
@@ -576,13 +631,24 @@ def rejected_findings() -> dict[str, list[str]]:
     return {p: list(dict.fromkeys(reversed(t)))[:MAX_REJECTED_PER_PATH] for p, t in out.items()}
 
 
-def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadline: float) -> None:
+def model_review(
+    review: Review, file_diffs: list[tuple[str, str, str]], deadline: float, previous_parts: set[str] | None = None
+) -> None:
+    previous_parts = previous_parts or set()
     parts = []
+    already_reviewed = 0
     for branch, path, diff in file_diffs:
         diff = number_lines(diff)
         chunks = [diff[i : i + CHUNK_CHARS] for i in range(0, len(diff), CHUNK_CHARS)] or [""]
         for n, chunk in enumerate(chunks, 1):
-            parts.append((branch, path, chunk, f"part {n} of {len(chunks)}"))
+            part_id = hashlib.sha256(f"{path}\0{chunk}".encode()).hexdigest()
+            if part_id in previous_parts:
+                review.reviewed_parts.add(part_id)
+                already_reviewed += 1
+                continue
+            parts.append((branch, path, chunk, f"part {n} of {len(chunks)}", part_id))
+    if already_reviewed:
+        review.notes.append(f"Diff parts reviewed on earlier nights and not repeated: {already_reviewed}.")
     # Code first, docs last: the time budget goes to what can break.
     parts.sort(key=lambda p: Path(p[1]).suffix.lower() in (".md", ".txt", ""))
     review.parts_total = len(parts)
@@ -590,25 +656,26 @@ def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadlin
         return
     if not ollama_up():
         review.notes.append(f"Ollama not reachable at {OLLAMA_URL}: model review skipped.")
-        review.skipped = [f"{b}: {p} ({lbl})" for b, p, _, lbl in parts]
+        review.skipped = [f"{b}: {p} ({lbl})" for b, p, _, lbl, _ in parts]
         for b, p, *_ in parts:
             review.unfinished |= review.shared.get((b, p), {b})
         return
     rejected = rejected_findings()
     found: list[Finding] = []
     no_line = 0
-    for branch, path, chunk, label in parts:
+    for branch, path, chunk, label, part_id in parts:
         if time.monotonic() > deadline:
             review.skipped.append(f"{branch}: {path} ({label}), time budget used up")
             review.unfinished |= review.shared.get((branch, path), {branch})
             continue
         try:
             items = ask_model(path, branch, chunk, label, rejected.get(path, []))
-            review.parts_done += 1
         except Exception as exc:  # noqa: BLE001 - one bad answer must not stop the review
             review.skipped.append(f"{branch}: {path} ({label}), model error: {exc!r}")
             review.unfinished |= review.shared.get((branch, path), {branch})
             continue
+        review.parts_done += 1
+        review.reviewed_parts.add(part_id)
         for item in items:
             line = item.get("line")
             if isinstance(line, bool) or not isinstance(line, int) or line < 1:
@@ -804,9 +871,10 @@ def main() -> int:
     args.out_dir = args.out_dir or REPO / "runs" / "nightly"
     started = dt.datetime.now()
     day = dt.date.fromisoformat(args.date) if args.date else started.date() - dt.timedelta(days=1)
-    review = Review(day)
+    review = Review(day, out_dir=args.out_dir)
     deadline = time.monotonic() + args.max_minutes * 60
     state_path = args.out_dir / STATE_FILE
+    parts_path = args.out_dir / PARTS_FILE
     state = load_state(state_path)
     finished = False
     try:
@@ -821,7 +889,7 @@ def main() -> int:
         if args.no_model:
             review.notes.append("Model review turned off (--no-model).")
         else:
-            model_review(review, file_diffs, deadline)
+            model_review(review, file_diffs, deadline, load_parts(parts_path))
         text = render(review, started)
         finished = not args.no_model
     except Exception:  # noqa: BLE001 - always leave a report, even on a crash
@@ -836,6 +904,7 @@ def main() -> int:
     print(f"Report written: {path}")
     if finished:  # only after the report exists, so no reviewed commit goes unreported
         state_path.write_text(json.dumps(new_state(review, state), indent=2) + "\n", encoding="utf-8", newline="\n")
+        save_parts(parts_path, review.reviewed_parts)
     return 0
 
 

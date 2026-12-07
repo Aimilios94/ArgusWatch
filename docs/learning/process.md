@@ -37,6 +37,8 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_nightly_review | 9/10 | 10/10 | 1 | 24,070 + 14,912 | 0 |
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_harvest_modes_compare | 15/17 | 17/17 | 2 | 26,571 + 21,354 | 0 |
 | 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
+| 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
+| 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -46,6 +48,7 @@ One row per session on paid credits. Next estimate = tokens × the last row's re
 | 2026-12-06 | c9f90899 (PR #26) | 7.1M | €3.7 (at €0.52/M) | €5.86 | 0.83 |
 | 2026-12-06 | c9f90899 (whole session, second reading) | about 9.6M | €7.9 (€2.7 left) | €8.91 (€1.67 left) | 0.93 |
 | 2026-12-07 | f284b811 (up to the 20:37 screenshot) | 5.6M | €5.2 (at €0.93/M) | €3.14 (€15.83 → €12.69), planning chat included | at most 0.56 |
+| 2026-12-07 | f284b811 (20:37 to 22:02) | about 9.8M | €5.5 (at €0.56/M) | €6.97 (€12.69 → €5.72), planning chat included | about 0.71 at most |
 
 The user's claude.ai planning chat uses the same credits: log its share separately as real spend minus the builder's estimate, and never correct the builder's rate by that whole gap. 7 Dec: the estimate was above the real total, so the share is unknown.
 
@@ -73,7 +76,13 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-06 Mode threshold: fixed 85% → tuned weekly with the user's yes (60–95%); fewer weeks running out or left unused; paid euros and unused % per week (routing.md).
 - 2026-12-06 Dot scope: broader remote hands → approval cards, alerts, read STATUS/handoff, resume only; smaller reach on the PC; check-in gaps and mistakes in dot.md.
 - 2026-12-07 Usage file: screenshots only → `scripts/usage.py` into `runs/usage/latest.json` (Claude via the status line, Codex via app-server); Dot and the builder see limits without asking; values that differ from the user's screenshots (target 0), `unknown` readings; revert: remove the status line entry and the script.
+- 2026-12-07 Nightly test timeout: result text only → report note with branch and last test plus capped output in `tests_timeout.log`; Dot checks on the five-day review how many timeouts have a test name and a stack dump; revert the timeout diagnostics change.
 - 2026-12-07 Usage checks: Claude (and sometimes Codex) → every paid model and service, list in USAGE.md; no service forgotten; checks missing a service (target 0).
 - 2026-12-07 STATUS "For me" box: none → 5 plain lines on top, written by /end-session; the user sees the state without jargon; Dot's review asks if it was enough.
 - 2026-12-07 Rules for one model: applied only to that model → to all models unless the user says model-specific, else ask; no rule gaps between models; cases where the user had to repeat a rule for another model (target 0); revert: remove AGENTS rule 21.
 - 2026-12-07 Capacity routing: one budget mode for Claude → statuses, fit check and role swaps for every model; fewer limit stops and unused limits; limit stops mid-task, paid euros per week, estimate error (routing.md); revert: `git revert` of the PR.
+- 2026-12-07 Nightly progress: bookmark per branch only → per diff part; the whole diff gets reviewed over several nights; parts left per night in the report (target: falling to 0), repeated findings; revert: `git revert` of the PR.
+- 2026-12-07 Nightly 6 Dec verdicts: of 3 high and 11 medium findings 1 agreed (tests not run), 13 disagreed (written on the report's Orchestrator lines; the user's rejections go on the User lines).
+- 2026-12-07 Obsidian vault: none → read-only copy with hourly sync and a usage page; the user can read state and limits without the builder; bookmarks seen in the recently-opened list (`_me/opened.json`), the user's answer on 21 Dec; revert: delete the scheduled task and `C:\Vault`.
+- 2026-12-07 Vault question in approvals: none → every new feature, log or file says vault yes/no and why; the vault stays complete without extra questions; items the user had to ask for (target 0).
+- 2026-12-07 Next-session orchestrator pilot agreed (PLAN point 47): Claude only → Codex pilot; sessions can run without Claude credits; sessions per orchestrator, gate passes, fix rounds, cost; revert: Claude orchestrates.

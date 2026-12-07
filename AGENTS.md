@@ -40,6 +40,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 19. Stopping processes: Claude Code may stop processes it started itself in the current session (a background Codex or test run, a Vibe call) without asking, and then tells the user which and why. Anything else (the user's processes, scheduled tasks, other sessions, stray children it did not start) needs the user's OK first, with the exact command read out. Launch a Codex run only in its own call, after the brief, prompt and clone sync succeeded.
 20. Mutation check before every lock (PLAN point 33): Codex (sol, medium) mutates the code each proposed test covers, one change at a time, and reports killed/survived; surviving real gaps get a fix round before the lock (an equivalent mutation or one the user accepts is logged, not chased); each run adds a row to `docs/learning/process.md` (score before/after, Codex tokens). After 3 locks in a row with no real gap, Claude proposes dropping or slimming the rule.
 21. Rules for one model (PLAN point 44): any rule or idea stated for one model applies to all models by default, unless the user says it is model-specific; if unclear, ask the user, never assume.
+22. Obsidian vault (PLAN point 46): whenever a new feature, log or file is added, the approval question also says whether it should go in the user's Obsidian vault (a bookmark, or a line on `_live/usage.md`) and why; the user's yes covers it.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).

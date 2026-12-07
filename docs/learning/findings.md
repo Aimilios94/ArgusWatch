@@ -44,6 +44,11 @@ Cap: 150 lines.
 | 36 | 2026-12-07 | KNOWN, not fixed (low): `usage.py` reads stdin and the old `latest.json` with no size cap | known limit | Vibe diff review (usage script) | Not fixed |
 | 37 | 2026-12-07 | KNOWN, not fixed (low): a failed write in `usage.py statusline` shows the old values with no note (exit 0 by design) | known limit | Vibe diff review (usage script) | Not fixed |
 | 38 | 2026-12-07 | KNOWN (low): the mutation row in `process.md` says "PR A" instead of the PR number | doc placeholder | Vibe diff review (usage script) | Filled in (PR #29) |
+| 39 | 2026-12-07 | The nightly re-reviewed the same first diff parts every night (25 of 193) and its bookmark stayed at 3 Dec, so old findings repeated | design gap | Claude (session start) | Progress saved per diff part (`parts.json`) |
+| 40 | 2026-12-07 | Nightly tests time out after 10 min at 02:00; by hand 178 to 200 s, also with the task's TMPDIR, priority and open stdin; no sleep events | open, cause unknown | nightly report | A timeout now records the last test and stack dumps (`tests_timeout.log`) |
+| 41 | 2026-12-07 | KNOWN, not fixed (low): the 2-hour wrapper in `nightly_review.cmd` could not delete its temp folder (`_rust.pyd` access denied), leaving `argus-nightly-*` in %TEMP% | known limit | `last_run.log` | Not fixed |
+| 42 | 2026-12-07 | Review: "the bare `raise` drops the drained output"; the `raise` is inside the inner handler and re-raises the updated exception | false positive | Vibe diff review (high) | None; the test for that case passes on both systems |
+| 43 | 2026-12-07 | KNOWN (low): the nightly parts tests compute part ids with the code's own formula; the timeout-log test pins an exact byte count; the last-test pattern is loose | known limit | Vibe diff review | Not fixed |
 
 ## Queued (not in the current PR)
 

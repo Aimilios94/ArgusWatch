@@ -1,25 +1,23 @@
 # STATUS
 
-Updated 2026-12-07 (session f284b811; Sonnet 5.5, budget mode). Resume point.
+## For me
+- Where we are: usage numbers and the routing rules are in; the night-review fix is up for you to merge; your vault opens.
+- Next: try Codex as the leader, let it finish the leftovers, then the next product step after Wednesday.
+- Waiting for you: merge the night-review PR, and tell me your minutes.
+- Costs this week: Claude credits €5.72 at 22:02 (less now; stop at €3); Codex week 57%; Mistral €1.76 of €255.
+- Open risks: why the night tests time out is unknown; the vault updates only when run by hand.
 
-## Plan (user, 7 Dec)
-- PR A (`feat/usage-script`): task 1 usage script (`scripts/usage.py` → `runs/usage/latest.json`), task 2 docs (usage-check rule, paid list in USAGE.md, "For me" box in STATUS).
-- PR B: task 3 capacity routing (docs + proposal, spec `docs/plans/capacity-routing.md`, DECISIONS exception to rule 8).
-- PR C: task 4 nightly (bookmark per diff part; findings #6, #12; 10-min test timeout; `_rust.pyd` leftover as low; log verdicts).
-- Task 5 last (no PR): Obsidian read-only clone at `C:\Vault\ArgusWatch`, hourly pull task after the user's OK.
-- Per PR: proposed tests, mutation check, Vibe, one approval question (locks, Copy-Item, scheduled task, push, PR).
-- STOP and tell the user if Claude credits drop below €3 (€15.83 at the start, 7 Dec).
+Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 
-## Now
-- PR A (`feat/usage-script`, local): all done except the lock, the 2 usage DECISIONS rows, push and PR. Held: the status line did not run in VS Code, so the Claude % is unverified.
-- PR B (`feat/capacity-routing`, stacked on A, local): spec, PLAN 45, AGENTS 17; Vibe 2 high + 2 medium fixed, 2 low open for the user; DECISIONS rows wait for the approval.
-- Next: the user's answers; then PR C (nightly, task 4) and task 5.
-- Idle since 2026-12-07 ~21:10 UTC; session f284b811-eab5-46de-aab1-63c0089c345d. Credits €12.69 at 20:37 (stop under €3).
+## Done
+- #29 (usage file) and #30 (capacity routing) merged. PR C `fix/nightly-bookmark`: nightly per-part progress, timeout log, vault rule; 2 tests locked.
 
-## Where things are
-- #28 merged (master ecc0251). Budget mode until Wed 9 Dec 20:00.
+## Next session, in this order
+1. Codex orchestrator pilot (PLAN point 47a).
+2. The leftovers as the pilot's first real test, run by Codex (47b): vault script into `scripts/` with tests; board screenshot values and Codex refresh; the 3-failed-nights rule. After that merge, show the user this line before running it: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
+3. PR (d) after the Claude reset (Wed 9 Dec 20:00).
 
-## Open questions
-- Hook gap (low): `| "sh"` / `| env sh`. Queued: a CRLF pin test; a mid-copy deadline test.
-- Week 3: a queue consumer in the codex container; the agy login; per-run caps on notes and audit rows.
-- Parked: `ruff format` of 2 `.claude/` files (findings #24); the `.py` dialog (#23). PR (d) after the reset.
+## Open
+- Vault until then: `python C:\Vault\tools\vault_sync.py`. Ask on 21 Dec if the vault was used.
+- Hook gap (low): `| "sh"` / `| env sh`. Parked: findings #23, #24. Week 3: codex queue consumer, agy login, run caps.
+- Dot: add `runs/usage/latest.json` to its Desktop Commander read scope.
