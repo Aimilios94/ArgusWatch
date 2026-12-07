@@ -120,17 +120,33 @@ def compose_env():
     return env
 
 
+def is_reparse_point(info):
+    # Windows junctions can have directory mode but redirect to another location.
+    return bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def check_clone(clone_path):
-    if not clone_path.is_dir():
+    info = clone_path.lstat()
+    if not stat.S_ISDIR(info.st_mode) or is_reparse_point(info):
         raise ValueError
+    if os.path.normcase(clone_path.resolve()) != os.path.normcase(clone_path.absolute()):
+        raise ValueError
+
+    try:
+        info = (clone_path / ".env").lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        if not stat.S_ISREG(info.st_mode) or is_reparse_point(info) or info.st_size != 0:
+            raise ValueError
+
     for name in (".codex", ".agents"):
         path = clone_path / name
         try:
             info = path.lstat()
         except FileNotFoundError:
             continue
-        # Windows junctions can have directory mode but redirect to another location.
-        if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        if not stat.S_ISDIR(info.st_mode) or is_reparse_point(info):
             raise ValueError
         if next(path.iterdir(), None) is not None:
             raise ValueError
@@ -180,7 +196,9 @@ def main(argv=None, *, root=ROOT, clone_path=CLONE):
             if prompt is not None:
                 print("\n" + prompt)
             return 0
-        return subprocess.run(command, cwd=root, env=compose_env(), check=False).returncode
+        env = compose_env()
+        check_clone(clone_path)
+        return subprocess.run(command, cwd=root, env=env, check=False).returncode
     except (OSError, ValueError, build_prompt.PromptError):
         print("Session launcher unavailable.", file=sys.stderr)
         return 1

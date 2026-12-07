@@ -1,6 +1,12 @@
+import builtins
+import io
 import json
+import ntpath
+import os
+import stat
 import subprocess
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from types import SimpleNamespace
 
 import pytest
 
@@ -260,6 +266,117 @@ def test_missing_clone_refused(checkout, calls, capsys):
     assert host.main(["start"], root=checkout, clone_path=checkout / "missing") == 1
     assert capsys.readouterr() == ("", "Session launcher unavailable.\n")
     assert history == []
+
+
+def test_clone_root_symlink_refused(tmp_path):
+    target = tmp_path / "target"
+    target.mkdir()
+    clone = tmp_path / "clone"
+    try:
+        clone.symlink_to(target, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError):
+        host.check_clone(clone)
+
+
+def test_clone_root_reparse_point_refused(tmp_path, monkeypatch):
+    original_lstat = Path.lstat
+    info = SimpleNamespace(st_mode=tmp_path.lstat().st_mode, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    monkeypatch.setattr(Path, "lstat", lambda path: info if path == tmp_path else original_lstat(path))
+    with pytest.raises(ValueError):
+        host.check_clone(tmp_path)
+
+
+def test_clone_root_redirected_by_parent_refused(tmp_path):
+    target = tmp_path / "target"
+    (target / "clone").mkdir(parents=True)
+    parent = tmp_path / "parent"
+    try:
+        parent.symlink_to(target, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks unavailable")
+    with pytest.raises(ValueError):
+        host.check_clone(parent / "clone")
+
+
+def test_clone_root_windows_case_and_slash_variants_allowed(tmp_path, monkeypatch):
+    clone = tmp_path / "Clone"
+    clone.mkdir()
+    resolved = PureWindowsPath(clone.parent / "clone")
+    monkeypatch.setattr(Path, "resolve", lambda path: resolved)
+    monkeypatch.setattr(host, "os", SimpleNamespace(path=ntpath))
+    host.check_clone(clone)
+
+
+@pytest.mark.parametrize("kind", ["nonempty", "directory", "link"])
+def test_unsafe_clone_env_refused_before_any_subprocess(checkout, calls, capsys, kind):
+    history, _ = calls
+    path = checkout / ".env"
+    if kind == "directory":
+        path.mkdir()
+    else:
+        fixture = checkout / "synthetic-placeholder"
+        if kind == "nonempty":
+            write(fixture, "synthetic\n")
+            fixture.replace(path)
+        else:
+            fixture.touch()
+            try:
+                path.symlink_to(fixture)
+            except OSError:
+                pytest.skip("symlinks unavailable")
+    assert host.main(["start"], root=checkout, clone_path=checkout) == 1
+    assert capsys.readouterr() == ("", "Session launcher unavailable.\n")
+    assert history == []
+
+
+def test_empty_clone_env_placeholder_allowed(checkout, calls):
+    history, _ = calls
+    fixture = checkout / "empty-placeholder"
+    fixture.touch()
+    fixture.replace(checkout / ".env")
+    assert host.main(["resume"], root=checkout, clone_path=checkout) == 3
+    assert history == [DOCKER + ["resume", "--last"] + DEFAULTS]
+
+
+@pytest.mark.parametrize("content", [b"", b"synthetic\n"])
+def test_clone_env_never_opened(tmp_path, monkeypatch, content):
+    path = tmp_path / ".env"
+    fixture = tmp_path / "placeholder"
+    fixture.write_bytes(content)
+    fixture.replace(path)
+
+    def forbid_open(opener):
+        def guarded_open(file, *args, **kwargs):
+            if not isinstance(file, int):
+                assert Path(os.fsdecode(file)) != path, "clone .env must never be opened"
+            return opener(file, *args, **kwargs)
+
+        return guarded_open
+
+    for module in (builtins, io, os):
+        monkeypatch.setattr(module, "open", forbid_open(module.open))
+    if content:
+        with pytest.raises(ValueError):
+            host.check_clone(tmp_path)
+    else:
+        host.check_clone(tmp_path)
+
+
+def test_env_appearing_during_host_facts_refuses_launch(checkout, calls, capsys, monkeypatch):
+    history, _ = calls
+    fixture = checkout / "synthetic-placeholder"
+    write(fixture, "synthetic\n")
+
+    def nightly(directory):
+        fixture.replace(checkout / ".env")
+        return "unknown"
+
+    monkeypatch.setattr(host, "nightly", nightly)
+    assert host.main(["start"], root=checkout, clone_path=checkout) == 1
+    assert capsys.readouterr() == ("", "Session launcher unavailable.\n")
+    assert history == READS
 
 
 @pytest.mark.parametrize("over", [0, 1])
