@@ -21,6 +21,7 @@ Written by the builder; cap: 150 lines.
 | Usage and capacity data | Build workflow, PLAN points 42, 43 | limit readings per window; differences from the user's screenshots | `runs/usage/latest.json`, `docs/USAGE.md` | 7 Dec 2026 | yes |
 | Capacity router (pilot) | PLAN point 45 | swaps, estimate vs real, limit stops, unused % at resets | `docs/learning/routing.md`, `docs/plans/capacity-routing.md` | 7 Dec 2026 | yes |
 | Obsidian vault (user's viewer) | PLAN point 46 | which bookmarks appear in the recently-opened list; the user's answer after 2 weeks | the vault's `_me/opened.json` (local), `docs/learning/process.md` | 7 Dec 2026 | no data yet |
+| Codex as orchestrator (pilot) | PLAN point 47 | sessions per orchestrator, gate passes, fix rounds, cost | `docs/USAGE.md`, `docs/learning/routing.md` | next session | no data yet |
 | Mutation check before every lock | Build workflow, PLAN point 33 | survivors per lock, score before/after, Codex tokens | `docs/learning/process.md` (mutation table) | 6 Dec 2026 | yes |
 | Start-token cap on our part; process-stop rule; gate newline check | PLAN points 31, 32, 34 | start tokens per session (our part), kills asked/unasked, WARN lines per session | `docs/USAGE.md` sessions table, `docs/learning/findings.md`, `runs/gate/warnings.txt` | 6 Dec 2026 | yes |
 | Mode comparison | Build workflow, PLAN point 37 | cost, minutes, fix rounds and findings per mode | `docs/USAGE.md`, `docs/learning/routing.md` | 6 Dec 2026 | partly |
@@ -36,3 +37,6 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Nightly model findings capped at medium; mode comparison in `harvest_check`; `runs/2026-12-06T1817_nightly-medium-cap/spec.md`; 404fe62
 - Mode switching through Dot (docs only); `docs/plans/mode-switch-proposal.md`; 0851808
 - Mode threshold and Dot scope (docs only); `runs/2026-12-06T2000_mode-threshold/spec.md`; a85e6b9
+- Usage script (#29); `runs/2026-12-07T2000_usage-script/spec.md`; base ecc0251.
+- Capacity routing, docs only (#30); `docs/plans/capacity-routing.md`; base #29.
+- Nightly per-part progress and timeout log (PR C); `runs/2026-12-07T2110_nightly-parts/spec.md`; base #30.

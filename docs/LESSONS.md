@@ -20,3 +20,6 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-06 · A brief said the new feature "adds no SKIPPED line" and Codex switched off the existing cell check for every row with a mode; 12 new tests and a 17/17 mutation check missed it · say "existing checks stay unchanged" in the brief, and mutate every changed line of existing functions (from the diff), not only the new feature.
 - 2026-12-06 · A locked test copied to `checks/proposed/` failed the gate on its own old formatting and missing `newline=` · the first brief for a locked-test change says: run `ruff format` and add `newline=` in the copy.
 - 2026-12-06 · A new three-column table in `seeds.md` broke a locked shape test, found only in the Windows run · after editing `docs/learning/` or USAGE run `pytest -k learning` before the gate.
+- 2026-12-07 · A long session cost about €0.20 per step on paid credits · start a fresh session for each PR when on credits, and watch the balance between PRs.
+- 2026-12-07 · The Claude status line does not run in the VS Code panel · Claude limits are only as fresh as the last terminal message.
+- 2026-12-07 · The Linux gate with a branch name as base used the clone's stale copy · pass the base as a commit id.

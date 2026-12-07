@@ -1,28 +1,23 @@
 # STATUS
 
 ## For me
-- Where we are: the usage file is merged; the routing rules and the nightly fix are ready; your vault works.
-- Next: in a fresh, short session, move the vault script into the project; then pilot Codex as the leader.
-- Waiting for you: merge the routing PR, so the nightly PR can follow.
-- Costs this week: Claude credits €5.72 left (stop at €3); Codex week 57%; Mistral €1.76 of €255.
-- Open risks: why the night tests time out is unknown; the vault only updates when run by hand for now.
+- Where we are: usage numbers and the routing rules are in; the night-review fix is up for you to merge; your vault opens.
+- Next: try Codex as the leader, let it finish the leftovers, then the next product step after Wednesday.
+- Waiting for you: merge the night-review PR, and tell me your minutes.
+- Costs this week: Claude credits €5.72 at 22:02 (less now; stop at €3); Codex week 57%; Mistral €1.76 of €255.
+- Open risks: why the night tests time out is unknown; the vault updates only when run by hand.
 
-Updated 2026-12-07 (session f284b811, id f284b811-eab5-46de-aab1-63c0089c345d; stopped to save credits).
+Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 
-## Where things are
-- #29 merged. PR B `feat/capacity-routing` pushed. PR C `fix/nightly-bookmark` local (2 tests locked): push and PR after B merges.
-- Vault: `C:\Vault\ArgusWatch`, synced by hand with `python C:\Vault\tools\vault_sync.py`; no scheduled task yet.
+## Done
+- #29 (usage file) and #30 (capacity routing) merged. PR C `fix/nightly-bookmark`: nightly per-part progress, timeout log, vault rule; 2 tests locked.
 
-## Rest of PR C (fresh session, approved 7 Dec)
-- Move `C:\Vault\tools\vault_sync.py` to `scripts/vault_sync.py` with tests, mutation check, Vibe, lock.
-- Board: Claude credits and Mistral from the "Last screenshot" line in USAGE.md, with its date, marked "from screenshot".
-- Hourly run refreshes Codex read-only (`usage.py codex`) first; every value keeps its read time.
-- Nightly: a part failing 3 nights is "not reviewed", move on, log in findings.md, show in the For me box.
-- After the merge, show the user this line BEFORE running it: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
-
-## Next session's first task (before PR (d))
-- Pilot Codex as orchestrator: Codex versions of /start-session and /end-session, same gates, one approval question; a plain push/PR script run after the user's yes; Dot may start a session (claude or codex, whichever is green in the usage file) via Desktop Commander, with a scope change the user approves. Full checks; learning log: sessions per orchestrator, gate passes, fix rounds, cost.
-- PR (d) right after Wednesday's Claude reset (9 Dec 20:00).
+## Next session, in this order
+1. Codex orchestrator pilot (PLAN point 47a).
+2. The leftovers as the pilot's first real test, run by Codex (47b): vault script into `scripts/` with tests; board screenshot values and Codex refresh; the 3-failed-nights rule. After that merge, show the user this line before running it: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
+3. PR (d) after the Claude reset (Wed 9 Dec 20:00).
 
 ## Open
+- Vault until then: `python C:\Vault\tools\vault_sync.py`. Ask on 21 Dec if the vault was used.
 - Hook gap (low): `| "sh"` / `| env sh`. Parked: findings #23, #24. Week 3: codex queue consumer, agy login, run caps.
+- Dot: add `runs/usage/latest.json` to its Desktop Commander read scope.

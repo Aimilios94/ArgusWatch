@@ -55,3 +55,4 @@ One line per swap (PLAN point 45): date; role; from → to; reason; result; wait
 One line per task: date; task; size; model; estimate; real.
 
 - 2026-12-07; usage script (PR A); small; Codex sol; 5h 10 / W 2; 5h 7 / W 1.
+- 2026-12-07: Codex sol medium did a script, its tests and its mutation check in 3 runs per feature with no escalation.
