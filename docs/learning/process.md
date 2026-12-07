@@ -37,6 +37,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_nightly_review | 9/10 | 10/10 | 1 | 24,070 + 14,912 | 0 |
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_harvest_modes_compare | 15/17 | 17/17 | 2 | 26,571 + 21,354 | 0 |
 | 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
+| 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -73,6 +74,7 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-06 Mode threshold: fixed 85% → tuned weekly with the user's yes (60–95%); fewer weeks running out or left unused; paid euros and unused % per week (routing.md).
 - 2026-12-06 Dot scope: broader remote hands → approval cards, alerts, read STATUS/handoff, resume only; smaller reach on the PC; check-in gaps and mistakes in dot.md.
 - 2026-12-07 Usage file: screenshots only → `scripts/usage.py` into `runs/usage/latest.json` (Claude via the status line, Codex via app-server); Dot and the builder see limits without asking; values that differ from the user's screenshots (target 0), `unknown` readings; revert: remove the status line entry and the script.
+- 2026-12-07 Nightly test timeout: result text only → report note with branch and last test plus capped output in `tests_timeout.log`; Dot checks on the five-day review how many timeouts have a test name and a stack dump; revert the timeout diagnostics change.
 - 2026-12-07 Usage checks: Claude (and sometimes Codex) → every paid model and service, list in USAGE.md; no service forgotten; checks missing a service (target 0).
 - 2026-12-07 STATUS "For me" box: none → 5 plain lines on top, written by /end-session; the user sees the state without jargon; Dot's review asks if it was enough.
 - 2026-12-07 Rules for one model: applied only to that model → to all models unless the user says model-specific, else ask; no rule gaps between models; cases where the user had to repeat a rule for another model (target 0); revert: remove AGENTS rule 21.

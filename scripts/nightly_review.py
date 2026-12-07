@@ -43,6 +43,7 @@ MODEL = "qwen2.5-coder:7b"
 CHUNK_CHARS = 12_000  # per model call; qwen2.5-coder:7b has a 32k-token window
 MODEL_TIMEOUT_S = 300
 TEST_TIMEOUT_S = 600
+TEST_LOG_BYTES = 20_000
 KILL_TIMEOUT_S = 5
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 LOCKED_PREFIX = "checks/locked/"
@@ -100,6 +101,7 @@ class Review:
     skipped: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     reviewed_parts: set[str] = field(default_factory=set)
+    out_dir: Path = field(default_factory=lambda: REPO / "runs" / "nightly")
 
 
 # --- read-only git -------------------------------------------------------------
@@ -470,7 +472,9 @@ def run_with_tree_timeout(command: list[str], cwd: Path, timeout: float) -> subp
         kill_process_tree(proc)
         try:
             expired.output, expired.stderr = proc.communicate(timeout=KILL_TIMEOUT_S)
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as drain:
+            drain.output = drain.output or expired.output
+            drain.stderr = drain.stderr or expired.stderr
             # Windows reader threads close their own pipes when the last writer exits.
             if os.name != "nt":
                 proc.stdout.close()
@@ -479,6 +483,34 @@ def run_with_tree_timeout(command: list[str], cwd: Path, timeout: float) -> subp
             raise
         raise
     return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
+
+
+def timeout_tail(data: bytes, limit: int) -> str:
+    text = data[-limit:].decode("utf-8", errors="replace").replace("\r\n", "\n")
+    # Replacement characters can take more bytes than the original invalid input.
+    return text.encode("utf-8")[-limit:].decode("utf-8", errors="ignore")
+
+
+def log_test_timeout(review: Review, branch: str, expired: subprocess.TimeoutExpired) -> None:
+    path = review.out_dir / "tests_timeout.log"
+    stdout, stderr = expired.stdout or b"", expired.stderr or b""
+    starts = re.findall(rb"(?m)^\S[^\r\n]*?\.py::[^\r\n]+", stdout)
+    if starts:
+        last_test = starts[-1].decode("utf-8", errors="replace").rstrip()
+        detail = f"Last started test: {last_test}"
+    else:
+        detail = "No test start line was captured." if stdout or stderr else "No test output was captured."
+    note = f"Tests timed out on `{branch}`. `{path.name}`. {detail}"
+    # Give each stream half when both are large, with unused space available to the other.
+    stderr_limit = max(TEST_LOG_BYTES // 2, TEST_LOG_BYTES - len(stdout))
+    stderr_tail = timeout_tail(stderr, stderr_limit)
+    stdout_tail = timeout_tail(stdout, TEST_LOG_BYTES - len(stderr_tail.encode("utf-8"))) if stdout else ""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{note}\n\nstdout\n{stdout_tail}\n\nstderr\n{stderr_tail}\n", encoding="utf-8", newline="\n")
+    except OSError:
+        note += " Could not write the log."
+    review.notes.append(note)
 
 
 def run_tests(review: Review) -> None:
@@ -491,7 +523,8 @@ def run_tests(review: Review) -> None:
             if not (tmp / "pyproject.toml").exists():
                 review.tests.append((branch, "no pyproject.toml yet: no tests to run"))
                 continue
-            proc = run_with_tree_timeout([uv_exe(), "run", "--python", "3.12", "pytest", "-q"], tmp, TEST_TIMEOUT_S)
+            command = [uv_exe(), "run", "--python", "3.12", "pytest", "-v", "-o", "faulthandler_timeout=240"]
+            proc = run_with_tree_timeout(command, tmp, TEST_TIMEOUT_S)
             tail = proc.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
             result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
             review.tests.append((branch, f"{result}: {tail[0]}"))
@@ -506,8 +539,9 @@ def run_tests(review: Review) -> None:
                         "fixed check",
                     )
                 )
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as expired:
             tests_not_run(review, branch, f"timed out after {TEST_TIMEOUT_S // 60} min")
+            log_test_timeout(review, branch, expired)
         except Exception as exc:  # noqa: BLE001 - report it, never crash the review
             tests_not_run(review, branch, f"could not run: {exc!r}")
         finally:
@@ -837,7 +871,7 @@ def main() -> int:
     args.out_dir = args.out_dir or REPO / "runs" / "nightly"
     started = dt.datetime.now()
     day = dt.date.fromisoformat(args.date) if args.date else started.date() - dt.timedelta(days=1)
-    review = Review(day)
+    review = Review(day, out_dir=args.out_dir)
     deadline = time.monotonic() + args.max_minutes * 60
     state_path = args.out_dir / STATE_FILE
     parts_path = args.out_dir / PARTS_FILE
