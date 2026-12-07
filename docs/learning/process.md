@@ -76,3 +76,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-07 Usage checks: Claude (and sometimes Codex) → every paid model and service, list in USAGE.md; no service forgotten; checks missing a service (target 0).
 - 2026-12-07 STATUS "For me" box: none → 5 plain lines on top, written by /end-session; the user sees the state without jargon; Dot's review asks if it was enough.
 - 2026-12-07 Rules for one model: applied only to that model → to all models unless the user says model-specific, else ask; no rule gaps between models; cases where the user had to repeat a rule for another model (target 0); revert: remove AGENTS rule 21.
+- 2026-12-07 Capacity routing: one budget mode for Claude → statuses, fit check and role swaps for every model; fewer limit stops and unused limits; limit stops mid-task, paid euros per week, estimate error (routing.md); revert: `git revert` of the PR.

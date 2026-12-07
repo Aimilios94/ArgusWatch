@@ -45,3 +45,13 @@ One line per week (PLAN point 40). Threshold now: 85%.
 Line: week ending; threshold; % at the switch; ran out before the reset (paid €); unused % at the reset.
 
 - 2026-12-07: Mistral (Vibe) is about 1% used (€1.62 of €255 this month): candidate for more Vibe reviews later.
+
+## Swaps
+
+One line per swap (PLAN point 45): date; role; from → to; reason; result; wait hours avoided.
+
+## Capacity log
+
+One line per task: date; task; size; model; estimate; real.
+
+- 2026-12-07; usage script (PR A); small; Codex sol; 5h 10 / W 2; 5h 7 / W 1.
