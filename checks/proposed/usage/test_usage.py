@@ -4,6 +4,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
+from unittest.mock import Mock
 
 import pytest
 
@@ -192,6 +193,7 @@ def app_server(tmp_path):
 import json
 import sys
 import threading
+from pathlib import Path
 
 mode, response = sys.argv[1:]
 if mode == "down":
@@ -224,6 +226,7 @@ if mode != "timeout":
     print('{"method":"notification","params":{"accountId":"private"}}')
     print(response, flush=True)
 threading.Event().wait(10)
+Path(__file__).with_suffix(".exited").touch()
 """,
         encoding="utf-8",
         newline="\n",
@@ -235,7 +238,7 @@ threading.Event().wait(10)
     return command
 
 
-def test_codex_preferred_snapshot_maps_by_duration(output, app_server, capsys, monkeypatch):
+def test_codex_preferred_snapshot_maps_by_duration(output, app_server, capsys, monkeypatch, tmp_path):
     store(output, {"claude": CLAUDE})
     preferred = {
         "accountId": "private",
@@ -255,6 +258,7 @@ def test_codex_preferred_snapshot_maps_by_duration(output, app_server, capsys, m
 
     def track_process(*args, **kwargs):
         process = popen(*args, **kwargs)
+        process.stdin.write = Mock(wraps=process.stdin.write)
         processes.append(process)
         return process
 
@@ -263,6 +267,9 @@ def test_codex_preferred_snapshot_maps_by_duration(output, app_server, capsys, m
     assert len(processes) == 1
     assert processes[0].poll() is not None
     assert processes[0].stdin.closed and processes[0].stdout.closed
+    sent_methods = [json.loads(call.args[0])["method"] for call in processes[0].stdin.write.call_args_list]
+    assert sent_methods == ["initialize", "initialized", "account/rateLimits/read"]
+    assert not (tmp_path / "fake_server.exited").exists()
     assert read(output) == {
         "claude": CLAUDE,
         "codex": {
@@ -298,13 +305,14 @@ def test_codex_fallback_and_ignored_windows(output, app_server, capsys, ignored)
         ("down", None, "app-server unavailable"),
         ("init_error", None, "app-server returned an error"),
         ("normal", {"id": 2, "error": {"message": "private account data"}}, "app-server returned an error"),
+        ("normal", {"id": 2, "result": {}}, "invalid rate limits response"),
         ("normal", {"id": 2, "result": {"rateLimits": []}}, "invalid rate limits response"),
         ("normal", {"id": 2, "result": {"rateLimits": {"primary": "private"}}}, "invalid rate limits response"),
         ("timeout", None, "app-server timed out"),
         ("missing", None, "app-server unavailable"),
     ],
 )
-def test_codex_failure_clears_its_section(output, app_server, capsys, mode, reply, reason):
+def test_codex_failure_clears_its_section(output, app_server, capfd, mode, reply, reason):
     store(output, {"claude": CLAUDE, "codex": CLAUDE})
     command = [str(output.parent / "missing")] if mode == "missing" else app_server(reply, mode=mode)
     timeout = 0.3 if mode == "timeout" else 3
@@ -313,7 +321,21 @@ def test_codex_failure_clears_its_section(output, app_server, capsys, mode, repl
     if mode == "timeout":
         assert monotonic() - started < 3
     assert read(output) == {"claude": CLAUDE, "codex": {**UNKNOWN_SECTION, "read_at": READ_AT}}
-    assert capsys.readouterr() == ("", f"codex: {reason}\n")
+    assert capfd.readouterr() == ("", f"codex: {reason}\n")
+
+
+def test_codex_write_failure_returns_error(output, app_server, monkeypatch, capsys):
+    saved = {"claude": CLAUDE, "codex": CLAUDE}
+    store(output, saved)
+    reply = {"id": 2, "result": {"rateLimits": {"primary": {"usedPercent": 54, "windowDurationMins": 300}}}}
+
+    def fail_replace(source, target):
+        raise PermissionError("private path")
+
+    monkeypatch.setattr(usage.os, "replace", fail_replace)
+    assert usage.main(["codex"], output=output, command=app_server(reply), timeout=3) == 1
+    assert read(output) == saved
+    assert capsys.readouterr() == ("", "codex: could not write usage file\n")
 
 
 def test_defaults_follow_script_path():

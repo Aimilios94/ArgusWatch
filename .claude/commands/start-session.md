@@ -14,7 +14,7 @@ Start of a build session. AGENTS.md is already loaded; don't read it again.
 2. Open `docs/PLAN.md`, `DECISIONS.md` or `MAP.md` only for the sections the next step needs, not whole files.
 3. Reply in a few lines:
    - the mode (budget on/off) and which `/model` to use now: Sonnet medium in budget mode, Opus otherwise
-   - ask for the user's Claude session % and weekly % if they have not given them (for the USAGE row and the mode)
+   - run `uv run python scripts/usage.py codex` (writes only `runs/usage/latest.json`; allowed before the OK), then ask for the usage of every paid model and service on the list at the end of `docs/USAGE.md` that the user has not given, never just one (for the USAGE row and the mode)
    - where we stand (branch, open PRs, what was last done)
    - nightly review findings, if any, each with your view: agree, disagree or unsure, and why
    - the next step, from `docs/STATUS.md`

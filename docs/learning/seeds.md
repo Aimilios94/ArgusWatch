@@ -18,6 +18,7 @@ Written by the builder; cap: 150 lines.
 | Dot (remote hands, later the app's restricted API) | Build workflow v2, points 1, 14 | Dot's self-reports: suggestions accepted, resumes, relays, mistakes | `docs/learning/dot.md` | first 5-day review | no data yet |
 | Compliance and watchers | Phase 4, items 35, 39 | rule breaks and bug types; nightly findings | `docs/learning/findings.md`, `runs/nightly/` reports | nightly 3 Dec 2026; findings 5 Dec 2026 | yes |
 | Budget mode and split then route | Build workflow, PLAN points 29, 30 | mode per run; split runs vs unsplit (fix rounds, tokens, euros) | `docs/USAGE.md` (mode column), `docs/learning/routing.md` | 6 Dec 2026 | no data yet |
+| Usage and capacity data | Build workflow, PLAN points 42, 43 | limit readings per window; differences from the user's screenshots | `runs/usage/latest.json`, `docs/USAGE.md` | 7 Dec 2026 | yes |
 | Mutation check before every lock | Build workflow, PLAN point 33 | survivors per lock, score before/after, Codex tokens | `docs/learning/process.md` (mutation table) | 6 Dec 2026 | yes |
 | Start-token cap on our part; process-stop rule; gate newline check | PLAN points 31, 32, 34 | start tokens per session (our part), kills asked/unasked, WARN lines per session | `docs/USAGE.md` sessions table, `docs/learning/findings.md`, `runs/gate/warnings.txt` | 6 Dec 2026 | yes |
 | Mode comparison | Build workflow, PLAN point 37 | cost, minutes, fix rounds and findings per mode | `docs/USAGE.md`, `docs/learning/routing.md` | 6 Dec 2026 | partly |

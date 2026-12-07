@@ -8,7 +8,10 @@ Mode switches (PLAN points 39, 40): at usage above the threshold or a reset, sen
 the user's screenshots; never switch without the user's yes.
 
 Scope now (PLAN point 41): phone approval cards; PR and check alerts every 30 minutes; the 5-day review; mode briefs. Desktop Commander: read
-STATUS and handoff files and resume the same builder session only (plus the usage file once it exists).
+STATUS and handoff files and resume the same builder session only, plus the usage file `runs/usage/latest.json` (read only).
+
+Accepted suggestions:
+- 7 Dec 2026: the usage script (Dot's finding), built as `scripts/usage.py` (PLAN point 42).
 
 Check-in gaps:
 - 6 Dec 2026: Dot's instructions had out-of-date thresholds.
