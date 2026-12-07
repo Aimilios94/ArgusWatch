@@ -18,7 +18,7 @@ Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 - #32 merged; `master`, the Codex clone and the vault were synced on 7 Dec.
 
 ## Now (session 8c3a0636, branch `chore/codex-orchestrator`)
-- Codex is drafting the pilot plan (`docs/plans/codex-orchestrator.md`); nothing is built until the user OKs it.
+- Pilot plan drafted (`docs/plans/codex-orchestrator.md`), waiting for the user's answers; nothing is built.
 - The leftovers also fix `test_nightly_timeout.py` writing into the real `runs/nightly/tests_timeout.log` (user yes, proposed first).
 
 ## Next session, in this order
