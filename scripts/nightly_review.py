@@ -8,8 +8,8 @@ temporary copy outside the repo. Fixed checks run first; then qwen2.5-coder:7b o
 local Ollama reviews the diff file by file, as quoted data, and reports at most
 MAX_MODEL_FINDINGS concrete problems, each with a file and line.
 
-Writes only runs/nightly/<date>.md (or <date>-2.md, ... if that exists) and
-runs/nightly/state.json. A branch's state moves on only when its whole diff was reviewed.
+Writes runs/nightly/<date>.md (or <date>-2.md, ... if that exists), state.json and
+parts.json. A branch's state moves on only when its whole diff was reviewed.
 Never edits, commits or pushes; it only runs read-only git commands.
 
 Usage: uv run --no-project --python 3.12 python scripts/nightly_review.py [--date YYYY-MM-DD]
@@ -49,6 +49,7 @@ LOCKED_PREFIX = "checks/locked/"
 PROPOSED_PREFIX = "checks/proposed/"
 MASTER = "master"
 STATE_FILE = "state.json"  # in the report folder: {branch: last reviewed commit}
+PARTS_FILE = "parts.json"  # in the report folder: reviewed diff part IDs
 MAX_MODEL_FINDINGS = 10  # per report, most serious first; fixed checks are never cut
 MAX_FINDINGS_PER_CALL = 3
 MAX_REJECTED_PER_PATH = 20
@@ -98,6 +99,7 @@ class Review:
     parts_done: int = 0
     skipped: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    reviewed_parts: set[str] = field(default_factory=set)
 
 
 # --- read-only git -------------------------------------------------------------
@@ -128,6 +130,25 @@ def load_state(path: Path) -> dict[str, str]:
     except (OSError, ValueError):
         return {}
     return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
+def load_parts(path: Path) -> set[str]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return set()
+    if not isinstance(data, list) or not all(
+        isinstance(part, str) and re.fullmatch(r"[a-f0-9]{64}", part) for part in data
+    ):
+        return set()
+    return set(data)
+
+
+def save_parts(path: Path, parts: set[str]) -> None:
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        pending = Path(tmp) / path.name
+        pending.write_text(json.dumps(sorted(parts), indent=2) + "\n", encoding="utf-8", newline="\n")
+        pending.replace(path)
 
 
 def new_state(review: Review, old: dict[str, str]) -> dict[str, str]:
@@ -576,13 +597,24 @@ def rejected_findings() -> dict[str, list[str]]:
     return {p: list(dict.fromkeys(reversed(t)))[:MAX_REJECTED_PER_PATH] for p, t in out.items()}
 
 
-def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadline: float) -> None:
+def model_review(
+    review: Review, file_diffs: list[tuple[str, str, str]], deadline: float, previous_parts: set[str] | None = None
+) -> None:
+    previous_parts = previous_parts or set()
     parts = []
+    already_reviewed = 0
     for branch, path, diff in file_diffs:
         diff = number_lines(diff)
         chunks = [diff[i : i + CHUNK_CHARS] for i in range(0, len(diff), CHUNK_CHARS)] or [""]
         for n, chunk in enumerate(chunks, 1):
-            parts.append((branch, path, chunk, f"part {n} of {len(chunks)}"))
+            part_id = hashlib.sha256(f"{path}\0{chunk}".encode()).hexdigest()
+            if part_id in previous_parts:
+                review.reviewed_parts.add(part_id)
+                already_reviewed += 1
+                continue
+            parts.append((branch, path, chunk, f"part {n} of {len(chunks)}", part_id))
+    if already_reviewed:
+        review.notes.append(f"Diff parts reviewed on earlier nights and not repeated: {already_reviewed}.")
     # Code first, docs last: the time budget goes to what can break.
     parts.sort(key=lambda p: Path(p[1]).suffix.lower() in (".md", ".txt", ""))
     review.parts_total = len(parts)
@@ -590,25 +622,26 @@ def model_review(review: Review, file_diffs: list[tuple[str, str, str]], deadlin
         return
     if not ollama_up():
         review.notes.append(f"Ollama not reachable at {OLLAMA_URL}: model review skipped.")
-        review.skipped = [f"{b}: {p} ({lbl})" for b, p, _, lbl in parts]
+        review.skipped = [f"{b}: {p} ({lbl})" for b, p, _, lbl, _ in parts]
         for b, p, *_ in parts:
             review.unfinished |= review.shared.get((b, p), {b})
         return
     rejected = rejected_findings()
     found: list[Finding] = []
     no_line = 0
-    for branch, path, chunk, label in parts:
+    for branch, path, chunk, label, part_id in parts:
         if time.monotonic() > deadline:
             review.skipped.append(f"{branch}: {path} ({label}), time budget used up")
             review.unfinished |= review.shared.get((branch, path), {branch})
             continue
         try:
             items = ask_model(path, branch, chunk, label, rejected.get(path, []))
-            review.parts_done += 1
         except Exception as exc:  # noqa: BLE001 - one bad answer must not stop the review
             review.skipped.append(f"{branch}: {path} ({label}), model error: {exc!r}")
             review.unfinished |= review.shared.get((branch, path), {branch})
             continue
+        review.parts_done += 1
+        review.reviewed_parts.add(part_id)
         for item in items:
             line = item.get("line")
             if isinstance(line, bool) or not isinstance(line, int) or line < 1:
@@ -807,6 +840,7 @@ def main() -> int:
     review = Review(day)
     deadline = time.monotonic() + args.max_minutes * 60
     state_path = args.out_dir / STATE_FILE
+    parts_path = args.out_dir / PARTS_FILE
     state = load_state(state_path)
     finished = False
     try:
@@ -821,7 +855,7 @@ def main() -> int:
         if args.no_model:
             review.notes.append("Model review turned off (--no-model).")
         else:
-            model_review(review, file_diffs, deadline)
+            model_review(review, file_diffs, deadline, load_parts(parts_path))
         text = render(review, started)
         finished = not args.no_model
     except Exception:  # noqa: BLE001 - always leave a report, even on a crash
@@ -836,6 +870,7 @@ def main() -> int:
     print(f"Report written: {path}")
     if finished:  # only after the report exists, so no reviewed commit goes unreported
         state_path.write_text(json.dumps(new_state(review, state), indent=2) + "\n", encoding="utf-8", newline="\n")
+        save_parts(parts_path, review.reviewed_parts)
     return 0
 
 
