@@ -38,6 +38,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-06 | 2026-12-06T1817_nightly-medium-cap | test_harvest_modes_compare | 15/17 | 17/17 | 2 | 26,571 + 21,354 | 0 |
 | 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
 | 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
+| 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -79,3 +80,5 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-07 STATUS "For me" box: none → 5 plain lines on top, written by /end-session; the user sees the state without jargon; Dot's review asks if it was enough.
 - 2026-12-07 Rules for one model: applied only to that model → to all models unless the user says model-specific, else ask; no rule gaps between models; cases where the user had to repeat a rule for another model (target 0); revert: remove AGENTS rule 21.
 - 2026-12-07 Capacity routing: one budget mode for Claude → statuses, fit check and role swaps for every model; fewer limit stops and unused limits; limit stops mid-task, paid euros per week, estimate error (routing.md); revert: `git revert` of the PR.
+- 2026-12-07 Nightly progress: bookmark per branch only → per diff part; the whole diff gets reviewed over several nights; parts left per night in the report (target: falling to 0), repeated findings; revert: `git revert` of the PR.
+- 2026-12-07 Nightly 6 Dec verdicts: of 3 high and 11 medium findings 1 agreed (tests not run), 13 disagreed (written on the report's Orchestrator lines; the user's rejections go on the User lines).
