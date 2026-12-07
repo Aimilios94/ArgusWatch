@@ -13,9 +13,9 @@ Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 - #29 (usage file) and #30 (capacity routing) merged. PR C `fix/nightly-bookmark`: nightly per-part progress, timeout log, vault rule; 2 tests locked.
 
 ## Paid balance rule (user, 7 Dec; PLAN 48, AGENTS 23)
-- Keep a running estimate: last screenshot balance minus tokens since × latest real rate, +25% for the planning chat; say it between tasks; warn at an estimated €5; never cross €3 blind.
+- Keep a running estimate: last screenshot balance minus tokens since × latest real rate, plus a margin for the planning chat (25% now; self-tunes from estimate vs real, 10 to 100%); say it between tasks; warn at an estimated €5; never cross €3 blind.
 - Last: €12.82 after the top-up, about €11 left by estimate (rate €0.83/M).
-- First thing next session: put branch `chore/usage-minutes` (local, not pushed) into a PR; `master` and the Codex clone don't have this rule yet.
+- First thing next session: if the `chore/usage-minutes` PR is merged, sync `master`, the Codex clone and the vault; until then they don't have this rule.
 
 ## Next session, in this order
 1. Codex orchestrator pilot (PLAN point 47a).
