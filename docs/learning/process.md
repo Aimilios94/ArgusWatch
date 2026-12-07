@@ -49,6 +49,7 @@ One row per session on paid credits. Next estimate = tokens × the last row's re
 | 2026-12-06 | c9f90899 (whole session, second reading) | about 9.6M | €7.9 (€2.7 left) | €8.91 (€1.67 left) | 0.93 |
 | 2026-12-07 | f284b811 (up to the 20:37 screenshot) | 5.6M | €5.2 (at €0.93/M) | €3.14 (€15.83 → €12.69), planning chat included | at most 0.56 |
 | 2026-12-07 | f284b811 (20:37 to 22:02) | about 9.8M | €5.5 (at €0.56/M) | €6.97 (€12.69 → €5.72), planning chat included | about 0.71 at most |
+| 2026-12-07 | f284b811 (whole session) | 19.2M | €13.6 (at €0.71/M) | €15.93 (€18.75 → €2.82), planning chat included | 0.83 at most |
 
 The user's claude.ai planning chat uses the same credits: log its share separately as real spend minus the builder's estimate, and never correct the builder's rate by that whole gap. 7 Dec: the estimate was above the real total, so the share is unknown.
 
@@ -86,3 +87,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-07 Obsidian vault: none → read-only copy with hourly sync and a usage page; the user can read state and limits without the builder; bookmarks seen in the recently-opened list (`_me/opened.json`), the user's answer on 21 Dec; revert: delete the scheduled task and `C:\Vault`.
 - 2026-12-07 Vault question in approvals: none → every new feature, log or file says vault yes/no and why; the vault stays complete without extra questions; items the user had to ask for (target 0).
 - 2026-12-07 Next-session orchestrator pilot agreed (PLAN point 47): Claude only → Codex pilot; sessions can run without Claude credits; sessions per orchestrator, gate passes, fix rounds, cost; revert: Claude orchestrates.
+- 2026-12-07 Paid balance estimate: only the user's screenshots (the €3 line was crossed unseen, €2.82) → running estimate and a warning at €5; times the line is crossed without a warning (target 0), estimate error at each screenshot; revert: screenshots only.

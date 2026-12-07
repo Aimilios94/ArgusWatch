@@ -41,6 +41,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 20. Mutation check before every lock (PLAN point 33): Codex (sol, medium) mutates the code each proposed test covers, one change at a time, and reports killed/survived; surviving real gaps get a fix round before the lock (an equivalent mutation or one the user accepts is logged, not chased); each run adds a row to `docs/learning/process.md` (score before/after, Codex tokens). After 3 locks in a row with no real gap, Claude proposes dropping or slimming the rule.
 21. Rules for one model (PLAN point 44): any rule or idea stated for one model applies to all models by default, unless the user says it is model-specific; if unclear, ask the user, never assume.
 22. Obsidian vault (PLAN point 46): whenever a new feature, log or file is added, the approval question also says whether it should go in the user's Obsidian vault (a bookmark, or a line on `_live/usage.md`) and why; the user's yes covers it.
+23. Paid balances (PLAN point 48): on any paid balance with a stop line, whoever runs the session keeps a running estimate (last screenshot balance minus tokens since × the latest real rate, with a margin for the user's planning chat (25% at the start; after each screenshot it self-tunes like the rate: real spend ÷ (tokens × rate) − 1, kept between 10% and 100%, logged with the estimate)), states it between tasks, and warns at an estimated €5, so the €3 stop line is never crossed blind.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).

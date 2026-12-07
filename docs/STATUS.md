@@ -12,6 +12,11 @@ Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 ## Done
 - #29 (usage file) and #30 (capacity routing) merged. PR C `fix/nightly-bookmark`: nightly per-part progress, timeout log, vault rule; 2 tests locked.
 
+## Paid balance rule (user, 7 Dec; PLAN 48, AGENTS 23)
+- Keep a running estimate: last screenshot balance minus tokens since × latest real rate, plus a margin for the planning chat (25% now; self-tunes from estimate vs real, 10 to 100%); say it between tasks; warn at an estimated €5; never cross €3 blind.
+- Last: €12.82 after the top-up, about €11 left by estimate (rate €0.83/M).
+- First thing next session: if the `chore/usage-minutes` PR is merged, sync `master`, the Codex clone and the vault; until then they don't have this rule.
+
 ## Next session, in this order
 1. Codex orchestrator pilot (PLAN point 47a).
 2. The leftovers as the pilot's first real test, run by Codex (47b): vault script into `scripts/` with tests; board screenshot values and Codex refresh; the 3-failed-nights rule. After that merge, show the user this line before running it: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
