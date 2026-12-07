@@ -53,6 +53,7 @@ Cap: 150 lines.
 | 45 | 2026-12-07 | Launcher: a linked clone root passed the check; no re-check before launch; a filled `.env` in the clone was not refused | safety gap | Vibe diff review | Fixed in fix round 2 |
 | 46 | 2026-12-07 | Review: "the expertise-file link check can never fire"; it compares the resolved path with the given one and does fire | false positive | Vibe diff review (medium) | None |
 | 47 | 2026-12-07 | Review: the clone check can refuse a safe folder on Linux/macOS when a parent is a link; the launcher runs only on the Windows host | known limit | Vibe re-check (medium) | Not fixed |
+| 48 | 2026-12-07 | KNOWN (low): `ruff format --check .` fails on 2 older protected files (`.claude/helpers/github_mcp_headers.py`, `.claude/hooks/guard_paths.py`) | known limit | Claude, Windows checks | Not fixed (protected files) |
 
 ## Queued (not in the current PR)
 

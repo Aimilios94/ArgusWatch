@@ -21,6 +21,7 @@ Cap: 150 lines.
 | 2026-12-07 | 2026-12-07T2000_usage-script | PR #29: usage file, usage-check rule, rules for all models; 1 test locked | Claude Sonnet 5.5 (orchestrate; budget mode); Codex gpt-6.2-sol medium | T 7.1M (approx. share), about €5.9 paid credits | 5h 0→7, W 54→55, T 0.08M | 1 | 1 | 100 | Merged (#29); gate Linux 913 / Windows 898; mutation check 25/25 | budget | 0 | 5 |
 | 2026-12-07 | 2026-12-07T2045_capacity-routing | PR #30: capacity routing, docs only | Claude Sonnet 5.5 (orchestrate; budget mode); Codex gpt-6.2-sol medium | T 4.0M (approx. share), about €3.4 paid credits | n/a | 1 | 1 | 60 | Merged (#30) | budget | 0 | 6 |
 | 2026-12-07 | 2026-12-07T2110_nightly-parts | PR C: nightly per-part progress and timeout log; Obsidian vault; 2 tests locked | Claude Sonnet 5.5 (orchestrate; budget mode); Codex gpt-6.2-sol medium | T 8.1M (approx. share), about €6.6 paid credits | 5h 7→20, W 55→57, T 0.19M | 1 | 2 | 110 | Pushed; gate Linux 934 / Windows 919; mutation checks 12/12 and 8/8 | budget | 1 | 6 |
+| 2026-12-07 | 2026-12-07T2250_pilot-session-host | Orchestrator pilot: plan, approval, part 1 (session_host), 1 test locked | Claude Sonnet 5.5 (orchestrate; low: Claude); Codex gpt-6.2-astra high (plan, build), gpt-6.2-sol medium (fixes, mutation) | T 10.2M, about €5 paid credits | 5h 20→64, W 57→64, T 0.25M | 2 | 2 | 60 | Pushed, no PR; Windows 919, new test 40 on Linux; mutation 14/14 | budget | 0 | 8 |
 
 ## Sessions
 
@@ -43,5 +44,5 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - Claude: session and weekly % (also in `runs/usage/latest.json` when the status line has run), paid credits left in € (screenshot).
 - ChatGPT / Codex: 5-hour and weekly % (`uv run python scripts/usage.py codex`).
 - Mistral (Vibe): monthly budget, screenshot of admin.mistral.ai → Billing → Subscription (Vibe € of €255, resets on the 1st; pay-as-you-go off). 7 Dec 2026: €1.62 of €255.
-- Last screenshot, 2026-12-07 about 22:45 UTC: Claude paid credits €10.09 left; Mistral (Vibe) €1.76 of €255.
+- Last screenshot, 2026-12-07 about 23:45 UTC: Claude paid credits €5.62 left; Mistral (Vibe) €1.82 of €255.
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.

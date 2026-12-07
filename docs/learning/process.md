@@ -39,7 +39,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
 | 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
 | 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
-| 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 expected (test added) | 1 | 35,001 | 0 |
+| 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 (missed one re-run: killed) | 1 | 57,321 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -52,6 +52,7 @@ One row per session on paid credits. Next estimate = tokens × the last row's re
 | 2026-12-07 | f284b811 (20:37 to 22:02) | about 9.8M | €5.5 (at €0.56/M) | €6.97 (€12.69 → €5.72), planning chat included | about 0.71 at most |
 | 2026-12-07 | f284b811 (whole session) | 19.2M | €13.6 (at €0.71/M) | €15.93 (€18.75 → €2.82), planning chat included | 0.83 at most |
 | 2026-12-07 | f284b811 end + 8c3a0636 start (after the €10 top-up) | about 4.7M | about €11 left (stale: this session repeated it without adding new tokens) | €2.73 (€12.82 → €10.09), planning chat included | about 0.58 at most; margin 25% → 10% (the floor) |
+| 2026-12-07 | 8c3a0636 (22:45 screenshot to the end of part 1) | about 8.3M | €5.3 spent, €4.80 left (at €0.58/M, margin 10%) | €4.47 (€10.09 → €5.62), planning chat included | about 0.54 at most; margin stays 10% |
 
 The user's claude.ai planning chat uses the same credits: log its share separately as real spend minus the builder's estimate, and never correct the builder's rate by that whole gap. 7 Dec: the estimate was above the real total, so the share is unknown.
 

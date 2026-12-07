@@ -61,11 +61,13 @@ One line per task: date; task; size; model; estimate; real.
 
 One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails; fix rounds; cost; the user's manual steps for that PR.
 
+- 2026-12-07; Claude (building the pilot); no PR yet; Linux gate pass, Windows tests pass; 2 fix rounds; about €5 and Codex 0.25M; user: 2 chat screen tests, 1 lock approval.
+
 ## Pilot part cap
 
 One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
 
 - plan draft; Codex 52k; 250k.
 - chat test (two turns); Codex about 14k; 250k.
-- part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 157k, Vibe 2 reviews (tokens not reported); 250k.
+- part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
 - 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
