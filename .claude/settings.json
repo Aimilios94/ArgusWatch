@@ -44,6 +44,10 @@
     { "serverName": "plugin:playwright:playwright" },
     { "serverName": "plugin:context7:context7" }
   ],
+  "statusLine": {
+    "type": "command",
+    "command": "python C:/Projects/ArgusWatch/scripts/usage.py statusline"
+  },
   "hooks": {
     "PreToolUse": [
       {

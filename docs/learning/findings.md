@@ -40,6 +40,10 @@ Cap: 150 lines.
 | 32 | 2026-12-06 | Mode table written with LF into a CRLF `routing.md` (mixed endings); a new test sliced `alarms.md` by the header's length | platform behaviour / brittle test | Vibe diff review (2 low) | Fixed before the lock: the block takes the file's endings; the test filters the row |
 | 33 | 2026-12-06 | A 3-column replay table in `seeds.md` broke the locked six-cell rule | doc shape | locked test (Windows run) | Replay candidates written as a list |
 | 34 | 2026-12-06 | Review said new plan points had no `seeds.md` row; the rows existed but the diff sent to it left `seeds.md` out | false positive (partial diff) | Vibe docs review (medium) | None; send every changed file when a rule needs it |
+| 35 | 2026-12-07 | KNOWN, not fixed (low): `usage.py` status line prints a tiny float percentage in scientific notation | known limit | Vibe diff review (usage script) | Not fixed |
+| 36 | 2026-12-07 | KNOWN, not fixed (low): `usage.py` reads stdin and the old `latest.json` with no size cap | known limit | Vibe diff review (usage script) | Not fixed |
+| 37 | 2026-12-07 | KNOWN, not fixed (low): a failed write in `usage.py statusline` shows the old values with no note (exit 0 by design) | known limit | Vibe diff review (usage script) | Not fixed |
+| 38 | 2026-12-07 | KNOWN (low): the mutation row in `process.md` says "PR A" instead of the PR number | doc placeholder | Vibe diff review (usage script) | Filled in (PR #29) |
 
 ## Queued (not in the current PR)
 

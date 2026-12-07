@@ -31,3 +31,5 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-06 | Lock `test_harvest_modes_compare.py` (1 git mv), docs, gate, push, PR | yes | yes, after fixing the 2 low leftovers; credits below €5 allowed to finish the session | Locked, PR opened |
 | 2026-12-06 | Mode-switch proposal: approve, change or leave | (open) | Approved with the fallback (usage pages, else Codex script + screenshot); apply now, docs only | Done in the docs PR |
 | 2026-12-06 | Docs PR: threshold, Dot scope, usage-script note; push and PR (user dictated) | yes | yes | PR opened |
+| 2026-12-07 | PR A: settings Copy-Item, screenshot check, lock `test_usage.py`, 2 DECISIONS rows, push, PR | yes | yes if the numbers match; log the 4 low findings | Copy-Item done; Codex matched (7/55); Claude not read (status line did not run): lock and push held |
+| 2026-12-07 | PR A after the terminal check: lock `test_usage.py`, rows, push, PR | yes | yes | Claude (0/100) and Codex (7/55) matched the screenshots; locked |

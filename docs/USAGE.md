@@ -31,3 +31,11 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-06 | c9f90899 (nightly cap and mode comparison, PR #26) | 3,100 | est.: auto-loaded files, characters / 4 |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
+
+## Paid models and services
+
+Every usage check asks the user for all of these, never just one (PLAN point 43). A new paid service is added here in the same change that adds it.
+
+- Claude: session and weekly % (also in `runs/usage/latest.json` when the status line has run), paid credits left in € (screenshot).
+- ChatGPT / Codex: 5-hour and weekly % (`uv run python scripts/usage.py codex`).
+- Mistral (Vibe): monthly budget, screenshot of admin.mistral.ai → Billing → Subscription (Vibe € of €255, resets on the 1st; pay-as-you-go off). 7 Dec 2026: €1.62 of €255.

@@ -44,3 +44,4 @@ One line per switch (PLAN point 39): date; from → to; usage at the switch; sug
 One line per week (PLAN point 40). Threshold now: 85%.
 Line: week ending; threshold; % at the switch; ran out before the reset (paid €); unused % at the reset.
 
+- 2026-12-07: Mistral (Vibe) is about 1% used (€1.62 of €255 this month): candidate for more Vibe reviews later.
