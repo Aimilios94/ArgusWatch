@@ -18,7 +18,8 @@ Updated 2026-12-07 (end of session f284b811; Sonnet 5.5, low: Claude).
 - #32 merged; `master`, the Codex clone and the vault were synced on 7 Dec.
 
 ## Now (session 8c3a0636, branch `chore/codex-orchestrator`)
-- Pilot plan drafted (`docs/plans/codex-orchestrator.md`), waiting for the user's answers; nothing is built.
+- Part 1 (`session_host.py`) is commit 88d24c9 on `feat/orchestrator-pilot` in the Codex clone; Linux gate and 28 proposed tests pass. Vibe: 1 high, 1 medium (false), 2 low; waiting for the user's yes on a fix round.
+- 7 Dec about 23:10: power cut; nothing lost. Part 2 waits for the Codex 5-hour reset (01:06 UTC), new session.
 - The leftovers also fix `test_nightly_timeout.py` writing into the real `runs/nightly/tests_timeout.log` (user yes, proposed first).
 
 ## Next session, in this order
