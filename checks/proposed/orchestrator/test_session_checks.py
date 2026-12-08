@@ -55,6 +55,7 @@ def host(tmp_path):
                 (result / "export.json").write_bytes(replies["export"])
         elif str(root / "scripts/gate.py") in command:
             out = "GATE PARTIAL win=skipped" if "--linux-only" in command else "GATE PASS win=1/0/0"
+            code = replies.get("gate_exit", 0)
         return subprocess.CompletedProcess(command, code, out, "")
 
     def invoke(action, *args):
@@ -76,6 +77,7 @@ def test_invalid_branch(host, branch):
         ("NO FINDINGS", 0, True, True),
         ("SEVERITY: low | a.py:1 | typo", 0, True, True),
         ("SEVERITY: medium | a.py:1 | unsafe", 0, True, False),
+        pytest.param("SEVERITY: high | a.py:1 | unsafe", 0, True, False, id="high-finding"),
         ("\r\nSEVERITY: low | a.py:1 | typo\r\n \t\r\nSEVERITY: medium | b.py:2 | unsafe\r\n", 0, True, False),
         ("", 0, False, False),
         (" \n\t", 0, False, False),
@@ -93,7 +95,11 @@ def test_review_and_full_gate(host, output, code, completed, clean):
     assert invoke("review", "feat/x") == int(not completed)
     record = json.loads((directory / "review.json").read_text())
     assert record["clean"] is clean and record["commit"] == COMMIT
-    assert record["counts"] == {"low": int("low | a.py:1" in output), "medium": int("medium" in output), "high": 0}
+    assert record["counts"] == {
+        "low": int("low | a.py:1" in output),
+        "medium": int("medium" in output),
+        "high": int("SEVERITY: high |" in output),
+    }
     assert record["model"] == "default" and record["seconds"] >= 0
     assert record["tokens"] is None and record["cost_usd"] is None
     assert (directory / "review_output.txt").read_bytes() == output.encode("utf-8")
@@ -193,14 +199,34 @@ def test_gate_refuses_leftover_protected_files(host):
     assert calls[-1] == ["git", "ls-tree", "-rz", COMMIT]
 
 
-def test_missing_or_wrong_commit(host):
+@pytest.mark.parametrize(
+    ("commit", "low"),
+    [
+        pytest.param(None, 0, id="missing"),
+        pytest.param(BASE, 0, id="wrong-commit"),
+        pytest.param(COMMIT, True, id="boolean-low"),
+    ],
+)
+def test_full_gate_requires_valid_review(host, commit, low):
     invoke, calls, _, _, directory = host
+    if commit is not None:
+        directory.mkdir(parents=True)
+        (directory / "review.json").write_bytes(
+            json.dumps({"clean": True, "commit": commit, "counts": {"high": 0, "medium": 0, "low": low}}).encode()
+        )
     assert invoke("gate", "feat/x", "--full") == 1
-    (directory / "review.json").write_text(
-        json.dumps({"clean": True, "commit": BASE, "counts": {"high": 0, "medium": 0, "low": 0}}), newline="\n"
-    )
-    assert invoke("gate", "feat/x", "--full") == 1
+    assert "Full gate requires a clean review of this commit." in (directory / "summary.txt").read_text()
     assert all(call[0] == "git" for call in calls)
+
+
+def test_full_gate_pass_output_with_nonzero_exit(host):
+    invoke, _, replies, _, directory = host
+    assert invoke("review", "feat/x") == 0
+    replies["gate_exit"] = 1
+    assert invoke("gate", "feat/x", "--full") == 1
+    assert (directory / "gate.txt").read_text() == "GATE PASS win=1/0/0"
+    assert (directory / "summary.txt").read_text() == f"GATE FAIL\n{COMMIT}\n"
+    assert not (directory / "full_gate.json").exists()
 
 
 @pytest.mark.parametrize("component", ["runs", "runs/host", f"runs/host/{COMMIT}.txt"])

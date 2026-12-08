@@ -1,7 +1,10 @@
 import io
 import json
+import os
+import stat
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -84,7 +87,9 @@ def test_publish_retry_and_reuse(repos, capsys):
     assert "private diagnostic" not in err
     assert git(origin, "rev-parse", BRANCH) == tip
     gh["create"] = ""
+    gh["list"] = '[{"number":11,"isCrossRepository":true}]'
     assert publish("--title", "Owner title") == 0
+    assert calls[-1][:3] == ["gh", "pr", "create"]
     assert "Owner title" in calls[-1] and "--base" in calls[-1]
     assert all(value in gh["body"] for value in ("deliver feature", "low=1", PASS))
     gh["list"] = '[{"number":12,"isCrossRepository":false}]'
@@ -120,10 +125,16 @@ def test_base_must_be_contained_and_have_new_commits(repos, capsys):
     assert "extend origin master" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("kind", ["env", "token", "link", "lock"])
+@pytest.mark.parametrize("kind", ["env", "token", "link", "lock", "mixed-case-lock"])
 def test_intermediate_changes(repos, kind):
     _, clone, _, git, _, _, commit, publish = repos
-    name = {"env": ".env.local", "token": "config", "link": "link", "lock": "checks/locked/old.py"}[kind]
+    name = {
+        "env": ".env.local",
+        "token": "config",
+        "link": "link",
+        "lock": "checks/locked/old.py",
+        "mixed-case-lock": "Checks/Locked/x.py",
+    }[kind]
     path = clone / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"ghp_" + b"A" * 36 if kind == "token" else b"file")
@@ -139,9 +150,19 @@ def test_intermediate_changes(repos, kind):
         (clone / "moved").unlink()
     commit("second")
     assert publish("--print") == 1
-    if kind == "lock":
+    if kind.endswith("lock"):
         assert publish("--print", "--allow-locked", "checks/locked/*") == 1
         assert publish("--print", "--allow-locked", name) == 0
+
+
+def test_credential_in_commit_body_refused(repos, capsys):
+    *_, commit, publish = repos
+    fake_token = "ghp_" + "A" * 36
+    commit(f"feature\n\nSynthetic credential {fake_token}")
+    assert publish("--print") == 1
+    captured = capsys.readouterr()
+    assert captured.err == "Possible credential refused.\n"
+    assert captured.out == ""
 
 
 @pytest.mark.parametrize(
@@ -151,6 +172,7 @@ def test_intermediate_changes(repos, kind):
         ("review", {"clean": False}),
         ("review", {"counts": {"high": 1}}),
         ("full_gate", {"line": PASS.replace("PASS", "PARTIAL")}),
+        pytest.param("full_gate", {"line": PASS.removesuffix(" parity=ok")}, id="incomplete-pass"),
         ("full_gate", {"commit": "b" * 40}),
         ("full_gate", None),
     ],
@@ -163,6 +185,28 @@ def test_bad_evidence(repos, file, change):
     else:
         record.write_bytes(json.dumps(json.loads(record.read_bytes()) | change).encode())
     assert publish("--print") == 1
+
+
+def test_symlinked_gate_receipt_refused(repos, capsys, monkeypatch):
+    *_, commit, publish = repos
+    record = commit("feature") / "full_gate.json"
+    target = record.rename(record.with_suffix(".target"))
+    try:
+        record.symlink_to(target)
+    except OSError:
+        if os.name != "nt":
+            raise
+        # Windows can refuse symlink creation without developer mode or elevated rights.
+        target.rename(record)
+        original_lstat = type(record).lstat
+
+        def lstat(path):
+            return SimpleNamespace(st_mode=stat.S_IFLNK) if path == record else original_lstat(path)
+
+        monkeypatch.setattr(type(record), "lstat", lstat)
+
+    assert publish("--print") == 1
+    assert capsys.readouterr().err == "Linked path refused.\n"
 
 
 def test_divergent_remote_preserved(repos):
