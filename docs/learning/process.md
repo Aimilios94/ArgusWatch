@@ -57,6 +57,7 @@ One row per session on paid credits. Next estimate = tokens × the last row's re
 | 2026-12-08 | 8e216d12 (start reading to the end of the compaction) | about 1.2M (compaction call estimated) | about €0.7 spent, €3.8 left (at €0.54/M, margin 10%) | €3.75 (€4.54 → about €0.79, the user's figure before the €10 top-up), planning chat included | rate kept at 0.54; planning chat share about €3.1; margin 10% → 100% (the cap) |
 | 2026-12-08 | 8e216d12 (top-up to after part 2) | about 2.5M | about €2.7 spent, €8 left (at €0.54/M, margin 100%) | €0.87 (€10.79 → €9.92), planning chat included | about 0.35 at most; margin now 42% (average of 17%, 10% and 100% for the last 3 sessions; floor 30%) |
 | 2026-12-08 | 8e216d12 (after part 2 to the 02:01 screenshot) | about 2.9M | €1.4 spent, about €8.5 left (at €0.35/M, margin 42%) | €1.16 (€9.92 → €8.76), planning chat included | about 0.40 at most; margin stays 42% |
+| 2026-12-08 | 8e216d12 (whole session, to the approval) | about 11M | €5.9 at €0.54/M | €6.63 (€4.54 → €0.79, top-up, €10.79 → €7.91), planning chat included | 0.60 at most; session margin value 12%; average of 17%, 10%, 12% is 13%, so the 30% floor applies |
 
 The user's claude.ai planning chat uses the same credits: log its share separately as real spend minus the builder's estimate, and never correct the builder's rate by that whole gap. 7 Dec: the estimate was above the real total, so the share is unknown.
 

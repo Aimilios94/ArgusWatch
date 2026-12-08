@@ -31,7 +31,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 <!-- mode-comparison:start -->
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| budget | 5 | 8.90M | €6.24 | 0.22M (n=4) | 102 | 2.2 | 0.8 (n=4) | 5 (n=4) |
+| budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
 | normal | 2 | 80.60M | €5.32 | n/a | 320 | 3.5 | n/a | n/a |
 <!-- mode-comparison:end -->
 
@@ -93,6 +93,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails; fix rounds; cost; the user's manual steps for that PR.
 
 - 2026-12-07; Claude (building the pilot); no PR yet; Linux gate pass, Windows tests pass; 2 fix rounds; about €5 and Codex 0.25M; user: 2 chat screen tests, 1 lock approval.
+- 2026-12-08; Claude (building the pilot); PR from chore/codex-orchestrator; host gate Linux pass, full gate red only for approved locks; 3 fix rounds; about €6.63 and Codex 0.37M; user: 1 approval, balance screenshots.
 
 ## Pilot part cap
 
@@ -103,3 +104,5 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
 - 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
 - parts 2 and 3 together (mutation check and test fixes covered both): Codex 374k + Vibe 153k = 527k; cap 500k (2 × 250k), about 5% over, from the 8 test gaps.
+
+- 2026-12-08: astra medium built both host scripts with 1 gate pass each; sol medium did every fix and test round; no astra high needed.

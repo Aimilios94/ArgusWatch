@@ -1,7 +1,7 @@
 # Codex expertise
 
 A codebase guide to paste into Codex prompts.
-Updated after each Codex run (last: 6 Dec 2026, mutation fix).
+Updated after each Codex run (last: 8 Dec 2026, pilot host scripts).
 CAP: at most 40 lines and 3,000 characters.
 
 ## Paths
@@ -17,7 +17,7 @@ CAP: at most 40 lines and 3,000 characters.
 - Python 3.12; use `.venv/bin`, not uv.
 - `ruff check` + `ruff format`.
 - No new dependencies.
-- Never read `.env`. Don't commit.
+- Never read `.env`. Don't commit (`.git` is read-only).
 - Small modules.
 - Fixed error texts that never echo input.
 - Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
@@ -32,7 +32,7 @@ CAP: at most 40 lines and 3,000 characters.
 - Over 1 MiB raises `ResultTooLarge` and returns "Result too large."
 - Outside text only as quoted data.
 - `read_file` keeps raw text.
-- Every module must import on Windows; Linux-only behaviour may refuse on Windows.
+- Every module must import on Windows; Linux-only behaviour may refuse on Windows. The owner's console is cp1253: print must replace unencodable characters.
 
 ## Tests and gate (6 Dec)
 - If a brief contradicts a locked test, stop and say which; never change it. A new feature never switches off an existing check.

@@ -41,4 +41,5 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Usage script (#29); `runs/2026-12-07T2000_usage-script/spec.md`; base ecc0251.
 - Capacity routing, docs only (#30); `docs/plans/capacity-routing.md`; base #29.
 - Nightly per-part progress and timeout log (PR C); `runs/2026-12-07T2110_nightly-parts/spec.md`; base #30.
+- Pilot host gate, review and publisher; `runs/2026-12-08T0108_pilot-host-publish/spec.md`; base 09a0785.
 | Orchestrator choice | PLAN 47a | sessions per orchestrator, gate passes, fix rounds, cost, user steps | `docs/learning/routing.md` | 7 Dec 2026 | no data yet |

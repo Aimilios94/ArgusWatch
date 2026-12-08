@@ -67,4 +67,6 @@ From #16, the user, 5 Dec:
 - Claude gate and scans: real 11 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18, #21; #10 shared), false 0.
 - Codex: real 4 (#11, #15, #28 stop, #30 mutation check).
 - Locked tests: real 1 (#5).
-
+- 2026-12-08: host review rejected a real answer with blank lines between findings (fail closed); type: parser too strict; caught by the first live run; fixed.
+- 2026-12-08: host review printed nothing on a Greek (cp1253) console because of one "é"; type: console encoding; caught live; fixed.
+- 2026-12-08: Vibe said the junction test skips on Linux; false positive (junctions exist only on Windows, where it runs).
