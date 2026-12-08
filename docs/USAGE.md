@@ -37,6 +37,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-07 | f284b811 (PRs #29, #30, nightly) | 3,200 | est.: auto-loaded files, characters / 4 |
 | 2026-12-08 | 8e216d12 (pilot parts 2 and 3) | 3,600 | est.: auto-loaded files, characters / 4 |
 | 2026-12-08 | 01a254d4 (pilot leftovers) | 4,900 | est.: loaded project prompt and memory, characters / 4 |
+| 2026-12-08 | 2026-12-08T1136_pilot-resume | 4,260 | est.: AGENTS.md, Codex expertise and startup prompt, characters / 4. No project skills, exposed MCP server tools or subagents |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 

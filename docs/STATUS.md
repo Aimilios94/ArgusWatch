@@ -1,30 +1,29 @@
 # STATUS
 
 ## For me
-- Where we are: task counts and timeout isolation are in c5c84ac, which passed the Linux gate. Host review safety is in 0d183e6.
-- Next: close the Codex connector exposure. Then resume the remaining work locally with commits and Linux gates.
-- Waiting for you: commit and copy the approved Codex launcher, then verify the restarted session's tool list. Vibe review is parked for Claude.
-- Costs: Claude credits €1.37, below the €3 floor. Mistral €1.96 of €255. Codex week 82%, session stop 91%.
-- Open risks: connected apps were exposed outside the clone boundary, and the worker review path has not passed startup checks.
+- Where we are: 8a24afd closes the Codex connector exposure in this session. Its Linux gate failed (1006 passed, 40 failed, 16 skipped) on locked tests for the old launchers.
+- Next: lock the two approved launcher test replacements and commit the bookkeeping. All 14 mutations were killed, seven per file.
+- Waiting for you: run the two approved moves and commit on the host. Worker review of 8a24afd was clean with no findings.
+- Costs: last Claude credits €1.37, below the €3 floor. Last Mistral spend €1.96 of €255. Codex week 84% at 12:06 UTC, owner-approved session stop 95%.
+- Open risks: the clean worker review covers 8a24afd. The new commit needs a clean worker review through the host receipt writer before the full gate.
 
 Updated 2026-12-08 (Codex gpt-6.2-sol medium, low: Claude).
 
 ## Done locally
-- Clone branch `chore/pilot-leftovers` is based on `master` at `5fa6152`. Host tree clean and no open PRs at the 08:45 UTC start.
-- `scripts/task_usage.py` captures real Codex counts excluding cached input. The first two task counts are in `docs/learning/routing.md`.
-- `checks/proposed/nightly/test_nightly_timeout.py` writes to a temporary report directory. Its locked replacement needs separate approval after review.
+- Clone `chore/pilot-leftovers` is based on `master` at `5fa6152`, with no open PRs in the host snapshot. The copied launchers are local changes on host `master`: `scripts/session_checks.py` (0d183e6) and `scripts/session_host.py` (8a24afd). Reconcile those copies before merging or updating the main checkout.
+- 0d183e6 requires explicit Ask and `read_file` for Vibe. 8a24afd disables apps, plugins and remote plugins, checks empty runtime inventories, and the restarted session exposes no connector or MCP server tools.
+- The two safety-only Windows exceptions covered the capped Vibe startup check at 0d183e6 and the isolated Codex startup at 8a24afd. Regular review, test locking, the full gate and release still follow the pilot rules.
 
 ## Next
-- Codex launcher now uses `--disable apps --disable plugins --disable remote_plugin` and verifies empty local app/MCP inventories before starting its TUI. After the approved host copy, start fresh and verify the restarted model-facing tool inventory before work. Dot's ChatGPT connection stays available.
-- Claude review preflight: `docker inspect --format '{{json .Mounts}}' arguswatch-worker-1`; select destination `/home/agent/.vibe`, then `docker volume inspect --format '{{json .Labels}}' <actual-name>`. Verify it is the intended Compose `cli-auth` volume and live settings enforce Ask with bypass and auto-approval disabled.
-- On the verified trusted bind mount, test `docker exec -w /projects/ArgusWatch -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/projects/ArgusWatch arguswatch-worker-1 git rev-parse --git-common-dir`. If it passes, reuse the same per-process Git variables for the capped Ask/read-only worker probe. No global Git change or Vibe trust flag.
-- For a committed candidate, run from the host main checkout: `uv run python scripts/session_host.py gate --branch chore/pilot-leftovers`. Check the per-commit clone report. Vibe review and the full gate wait for Claude after Wed 9 Dec 20:00 UTC.
-- After connector isolation is verified, resume Astra Medium for the three-failed-nights rule. Recheck fit before each part and stop at 91% weekly.
+- Worker review of 8a24afd: Mistral Large 4, Medium, 156.0 s and 51,594 reported tokens. The clone report is `runs/host/worker_review_8a24afd.txt`.
+- The owner approved the moves of `checks/proposed/orchestrator/test_session_checks.py` and `checks/proposed/orchestrator/test_session_host.py` to their corresponding locked paths after mutation testing. The nightly timeout replacement remains a separate lock.
+- From the main checkout use `uv run --no-env-file python C:/Worktrees/ArgusWatch-codex/runs/host/worker_review.py --branch chore/pilot-leftovers --commit <full-sha>` to review the new commit through the worker and record its receipt. Run the full Linux and Windows gate with only the two approved locked paths, then read `runs/host/<commit>.txt` in the clone. The owner publishes after the full gate passes.
+- Nightly findings 1–3 from 7 Dec were approved locks. The three-failed-nights rule remains open. Use `/model` → gpt-6.2-astra, medium, for a small slice that fits with the 10-point reserve.
 - After Wed 9 Dec 20:00 UTC, Claude diagnoses the `master` timeout from the host's `runs/nightly/tests_timeout.log` and takes the vault script, its tests, dated balances and read-only Codex refresh for the board. Verify Claude per-task counts with a real transcript if possible. PR (d) stays the Claude-only baseline.
 - After that merge, show the user before running: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
 
 ## Open
-- Last Claude balance €1.37. Pause paid Claude work until a fresh reading confirms room above the €3 floor.
+- Last Claude balance €1.37. Pause paid Claude work until a fresh reading confirms room above the €3 floor. Windows Vibe startup and diagnostics remain parked for Claude.
 - Vault until then: `python C:\Vault\tools\vault_sync.py`. Ask on 21 Dec if the vault was used.
 - Hook gap (low): `| "sh"` / `| env sh`. Parked: findings #23, #24. Week 3: codex queue consumer, agy login, run caps.
 - Dot: add `runs/usage/latest.json` to its Desktop Commander read scope.

@@ -77,6 +77,10 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | isolate nightly timeout test | tests, small | Codex gpt-6.2-sol, medium | n/a (local 7 passed, 1 skipped) | 0 | 4,442; 5h +1, W +0 | 08:53:09–08:53:48 |
 | 2026-12-08 | require non-editing host Vibe review and probe | host fix, small | Codex gpt-6.2-sol, medium | n/a (local 129 passed, 1 skipped) | 1 | 24,578; 5h +5, W +1 | 10:39:56–10:49:30 |
 | 2026-12-08 | isolate Codex CLI connector startup | host safety fix, small | Codex gpt-6.2-sol, medium | n/a (local 119 passed, 1 skipped) | 0 | 38,283; 5h +11, W +2 | 11:23:43–11:31:27 |
+| 2026-12-08 | verify session tool inventory and nightly baseline | startup verification, small | Codex gpt-6.2-sol, medium | n/a (local 84 passed, 2 skipped) | 0 | 49,425; 5h +1, W +1 | 11:36:07–11:36:53 |
+| 2026-12-08 | verify host gate failures and prepare worker probe | gate diagnosis, small | Codex gpt-6.2-sol, medium | 0 of 1 (host Linux 1006 passed, 40 failed, 16 skipped; local proposals 119 passed, 1 skipped) | 0 | 25,837; 5h +2, W +0 | 11:38:19–11:50:51 |
+| 2026-12-08 | prepare pinned worker review of 8a24afd | review tooling, small | Codex gpt-6.2-sol, medium | n/a (five mocked outcomes verified) | 0 | 17,554; 5h +2, W +1 | 12:03:10–12:06:51 |
+| 2026-12-08 | mutate launcher tests and connect worker review to host receipts | mutation check and review tooling, small | Codex gpt-6.2-sol, medium | n/a (14 mutations killed, 4 receipt scenarios verified) | 0 | 17,253; 5h +3, W +0 | 12:15:05–12:18:55 |
 
 ## Reviews
 
@@ -95,6 +99,8 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-08 | tests for the 8 gaps | Mistral Large 4 | 0 (none reported) | 0 | 27,834 | 02:08:28–02:10:25 |
 | 2026-12-08 | c5c84ac review rerun 1, timed out | n/a | n/a | n/a | n/a | n/a |
 | 2026-12-08 | c5c84ac review rerun 2, timed out | mistral-large-4-0, effort n/a | n/a | n/a | 0 | n/a (901.11 s elapsed, $0 reported) |
+| 2026-12-08 | 8a24afd worker startup probe, passed | model n/a, Medium requested | n/a | n/a | 10,987 reported total | n/a (10.9 s elapsed, $0.00 reported) |
+| 2026-12-08 | 8a24afd worker review, clean | mistral-large-4-0, medium | 0 | 0 | 51,594 reported total | n/a (156.0 s elapsed, $0.00 reported) |
 
 ## Orchestrator pilot
 

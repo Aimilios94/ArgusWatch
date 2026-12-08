@@ -47,6 +47,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 (missed one re-run: killed) | 1 | 57,321 | 0 |
 | 2026-12-08 | pilot parts 2 and 3 (host checks, publisher) | test_session_checks, test_publish_pr | 12/20 | 20/20 | 8 | 44,549 + 79,291 | 0 |
 | 2026-12-08 | proposed nightly timeout isolation | test_nightly_timeout | 1/1 | 1/1 | 0 | Within the 4,442-token task | n/a (lock pending) |
+| 2026-12-08 | pilot launcher test replacements | test_session_checks, test_session_host | 14/14 (7 each) | 14/14 | 0 | Within 17,253 tokens including worker-review transport | n/a (locks pending) |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
