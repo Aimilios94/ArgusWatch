@@ -56,6 +56,26 @@ One line per task: date; task; size; model; estimate; real.
 
 - 2026-12-07; usage script (PR A); small; Codex sol; 5h 10 / W 2; 5h 7 / W 1.
 - 2026-12-07: Codex sol medium did a script, its tests and its mutation check in 3 runs per feature with no escalation.
+- 2026-12-08; pilot part 2 (first logged fit check: Codex 5h 0, W 64 + 10 reserve, fits); medium; Codex astra medium; 5h 20 / W 4; 5h 32 / W 5 (build), 5h 2 / W 0 (fix, sol).
+- 2026-12-08; pilot part 3; medium; Codex astra medium; 5h 30 / W 5 (34→74, 69→84 with the reserve: fits, barely).
+
+## Tasks
+
+One row per task, every model (user, 8 Dec). After 5 tasks of a type, propose the cheapest model+effort that still passes; step back up if fix rounds rise. Capacity routing uses these rows for fit estimates.
+
+| Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Time |
+|------|------|------------|---------------|-------------|------------|-------------|------|
+| 2026-12-08 | part 2 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 73.9k; 5h +32 | 10 min |
+| 2026-12-08 | part 2 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 65.3k; 5h +2 | 2 min |
+
+## Reviews
+
+One row per review (user, 8 Dec). Large 4 stays the default; after 5 reviews, propose trying a Flash model on small diffs.
+
+| Date | Diff | Reviewer model | Real findings | False positives | Tokens, cost | Time |
+|------|------|----------------|---------------|-----------------|--------------|------|
+| 2026-12-08 | part 2, 38k chars | Mistral Large 4 | 3 (1 medium, 2 low) | 0 | 39.5k; $0 reported | 190 s |
+| 2026-12-08 | part 2 fixes | Mistral Large 4 | 1 (medium) | 1 (low) | 27.1k; $0 reported | 101 s |
 
 ## Orchestrator pilot
 
