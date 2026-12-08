@@ -73,6 +73,8 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | part 3 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 48,372; 5h +2, W +1 | 01:52:18–01:54:26 |
 | 2026-12-08 | mutation check, parts 2 and 3 | mutation check, small | Codex sol, medium | n/a | 0 | 44,549; 5h +2 | 02:00:26–02:03:36 |
 | 2026-12-08 | close 8 test gaps | tests, small | Codex sol, medium | 1 of 1 | 0 | 79,291; 5h +5, W +1 | 02:03:53–02:07:57 |
+| 2026-12-08 | pilot per-task token capture | tooling, small | Codex gpt-6.2-sol, medium | n/a (local 52 passed) | 0 | 34,131; 5h +3, W +1 | 08:50:18–08:53:09 |
+| 2026-12-08 | isolate nightly timeout test | tests, small | Codex gpt-6.2-sol, medium | n/a (local 7 passed, 1 skipped) | 0 | 4,442; 5h +1, W +0 | 08:53:09–08:53:48 |
 
 ## Reviews
 
@@ -104,5 +106,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
 - 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
 - parts 2 and 3 together (mutation check and test fixes covered both): Codex 374k + Vibe 153k = 527k; cap 500k (2 × 250k), about 5% over, from the 8 test gaps.
+- 47b per-task token capture and timeout-test isolation, separately: Codex 34,131 and 4,442 of 250,000 each. Vibe pending. Fit estimate per small part 5h +7 / W +1, with 10-point reserve; actual +3 / +1 and +1 / +0.
 
 - 2026-12-08: astra medium built both host scripts with 1 gate pass each; sol medium did every fix and test round; no astra high needed.

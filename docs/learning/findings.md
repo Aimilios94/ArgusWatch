@@ -54,6 +54,7 @@ Cap: 150 lines.
 | 46 | 2026-12-07 | Review: "the expertise-file link check can never fire"; it compares the resolved path with the given one and does fire | false positive | Vibe diff review (medium) | None |
 | 47 | 2026-12-07 | Review: the clone check can refuse a safe folder on Linux/macOS when a parent is a link; the launcher runs only on the Windows host | known limit | Vibe re-check (medium) | Not fixed |
 | 48 | 2026-12-07 | KNOWN (low): `ruff format --check .` fails on 2 older protected files (`.claude/helpers/github_mcp_headers.py`, `.claude/hooks/guard_paths.py`) | known limit | Claude, Windows checks | Not fixed (protected files) |
+| 49 | 2026-12-08 | Pilot commit handoff: Codex leads and prepares the diff and message, but its clone's `.git` is read-only in the container and escalation is unavailable. The host checks need a committed candidate | pilot workflow gap | First Codex-led leftovers session | Owner stages the listed files and commits in the host-side clone for this candidate. Permanent commit ownership is open |
 
 ## Queued (not in the current PR)
 
@@ -70,3 +71,4 @@ From #16, the user, 5 Dec:
 - 2026-12-08: host review rejected a real answer with blank lines between findings (fail closed); type: parser too strict; caught by the first live run; fixed.
 - 2026-12-08: host review printed nothing on a Greek (cp1253) console because of one "é"; type: console encoding; caught live; fixed.
 - 2026-12-08: Vibe said the junction test skips on Linux; false positive (junctions exist only on Windows, where it runs).
+- 2026-12-08: Nightly report for 7 Dec, findings 1–3, flagged approved historical locks. Commits `9b0ba61` and `f25c899` record the owner's OK for the three paths. The current approval log starts later.

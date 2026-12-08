@@ -41,6 +41,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
 | 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 (missed one re-run: killed) | 1 | 57,321 | 0 |
 | 2026-12-08 | pilot parts 2 and 3 (host checks, publisher) | test_session_checks, test_publish_pr | 12/20 | 20/20 | 8 | 44,549 + 79,291 | 0 |
+| 2026-12-08 | proposed nightly timeout isolation | test_nightly_timeout | 1/1 | 1/1 | 0 | Within the 4,442-token task | n/a (lock pending) |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -65,6 +66,7 @@ The user's claude.ai planning chat uses the same credits: log its share separate
 
 One line per change: name: before → after; how it helps; how it's measured.
 
+- 2026-12-08 Pilot Codex task usage: manual figures or n/a → transcript token deltas and limit readings at task boundaries. Dot measures routing rows with actual counts against Codex session totals.
 - 2026-12-05 Limit-stop STATUS: limit, reset, next step → plus session ID and "idle since <UTC>"; Dot can verify and resume the same session; Dot's resumes done/missed/failed in `dot.md`.
 - 2026-12-05 Test container /tmp: `--tmpfs /tmp` (noexec) → `--tmpfs /tmp:exec`; locked tests that run a git hook from tmp_path can pass on Linux (still no network, read-only root, no capabilities); gate failures caused by the container (target 0).
 - 2026-12-06 USAGE Claude cell: `S a→b, W a→b` only → also `T <total tokens>` on paid credits (token runs compared only with token runs); the usage-claude alarm keeps working after the weekly limit runs out; SKIPPED Claude cells in harvest_check output (target 0).
