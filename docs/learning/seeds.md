@@ -29,6 +29,7 @@ Written by the builder; cap: 150 lines.
 | Self-tuning mode threshold | Build workflow, PLAN point 40 | % at switch, ran out (paid €), unused % per week | `docs/learning/routing.md` | week ending 9 Dec 2026 | no data yet |
 | Codex usage script | Build workflow, PLAN point 39 | usage readings and their age | its small file (not built) | next session | no data yet |
 | Model test bench | later, after the MVP (PLAN point 38) | replay candidates: task, spec, base commit | `docs/learning/seeds.md` (below) | 6 Dec 2026 | yes |
+| Model tracking per task and review | PLAN point 49 | gate passes, fix rounds, tokens, time per model and effort; real findings vs false positives per reviewer model | `docs/learning/routing.md` (Tasks, Reviews) | 8 Dec 2026 | yes |
 
 ## Replay candidates
 
