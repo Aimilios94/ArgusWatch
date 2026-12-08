@@ -12,9 +12,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 if __package__:
-    from . import build_prompt, usage
+    from . import build_prompt, session_checks, usage
 else:  # Direct invocation from the Windows host
     import build_prompt
+    import session_checks
     import usage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -153,7 +154,12 @@ def check_clone(clone_path):
 
 
 def main(argv=None, *, root=ROOT, clone_path=CLONE):
-    parser = argparse.ArgumentParser(description=__doc__)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] in (["review"], ["gate"]):
+        return session_checks.main(argv, root, clone_path, check_clone)
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog="Branch checks: review --branch BRANCH or gate --branch BRANCH [--full]."
+    )
     parser.add_argument("action", choices=("start", "resume", "end"))
     parser.add_argument("--model", default="gpt-6.2-sol")
     parser.add_argument("--effort", default="medium", choices=("none", "minimal", "low", "medium", "high", "xhigh"))

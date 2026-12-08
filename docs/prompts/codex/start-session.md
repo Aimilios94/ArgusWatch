@@ -10,3 +10,8 @@ Give a short brief with the following information.
 - Recommend the next step from STATUS. Group questions in one numbered list, with a suggestion for each. For approval name the exact files and commands, recommendation, reason, risk, consequence of no and vault choice (AGENTS rules 14 and 22).
 
 Wait for the owner's start OK before edits, writes or starting the task. The host usage refresh is the permitted pre-OK write. During the pilot Codex leads, the host runs gate and Vibe, locks need separate file-specific approval and the owner runs the publish script. Respect two fix rounds and 250,000 combined Codex and Vibe tokens per part.
+
+For a committed candidate, ask the owner to run these from the main checkout with the actual branch.
+Run `uv run python scripts/session_host.py gate --branch <branch>` for Linux checks.
+Run `uv run python scripts/session_host.py review --branch <branch>` for the diff and proposed tests.
+After each command read `runs/host/<commit>.txt` in the clone. Request the full gate only after a clean review.

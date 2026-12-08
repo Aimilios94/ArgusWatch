@@ -53,6 +53,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 7. Decision helpers (e.g. Jev) are never MCP tools.
 
 ## Pointers
+- Pilot host gate and review commands → `docs/prompts/codex/start-session.md` and `scripts/session_host.py`
 - MCP server and tool reference → `backend/app/mcp/` and `docs/mcp-tools.md`
 - Where the build stands → `docs/STATUS.md` (sessions start with `/start-session` and end with `/end-session`)
 - This week's approved plan → `docs/plans/`
