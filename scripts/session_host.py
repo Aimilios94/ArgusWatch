@@ -8,8 +8,10 @@ import re
 import stat
 import subprocess
 import sys
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Event, Timer
 
 if __package__:
     from . import build_prompt, session_checks, usage
@@ -25,6 +27,60 @@ CUT = "\n[cut]"
 REPORT_LIMIT = 3000
 FACTS_LIMIT = 8000
 REPORT_NAME = re.compile(r"(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.md", re.ASCII)
+
+
+CODEX_EXEC = ("docker", "compose", "exec", "codex", "codex")
+CONNECTOR_FEATURES = ("apps", "plugins", "remote_plugin")
+ISOLATION_FLAGS = tuple(flag for feature in CONNECTOR_FEATURES for flag in ("--disable", feature))
+TOOL_CHECK_TIMEOUT = 15
+
+
+class ToolInventoryError(ValueError):
+    """The CLI connector and MCP inventory could not be verified."""
+
+
+def verify_tool_inventory(root, env):
+    # Query runtime discovery rather than the static servers shown by codex mcp list.
+    command = [*CODEX_EXEC[:3], "-T", *CODEX_EXEC[3:], "app-server", *ISOLATION_FLAGS, "--stdio"]
+    with subprocess.Popen(
+        command, cwd=root, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    ) as process:
+        expired = Event()
+
+        def stop():
+            with suppress(ProcessLookupError):
+                process.kill()
+
+        def expire():
+            expired.set()
+            stop()
+
+        timer = Timer(TOOL_CHECK_TIMEOUT, expire)
+        timer.start()
+        try:
+            init = {
+                "clientInfo": {"name": "arguswatch-tool-check", "version": "1"},
+                "capabilities": {"experimentalApi": True},
+            }
+            usage.rpc(process, {"id": 1, "method": "initialize", "params": init})
+            usage.rpc(process, {"method": "initialized"})
+            settings = usage.rpc(process, {"id": 2, "method": "config/read", "params": {"cwd": "/worktrees/codex"}})
+            config = usage.object_or_empty(usage.object_or_empty(settings).get("config"))
+            features = usage.object_or_empty(config.get("features"))
+            if any(features.get(name) is not False for name in CONNECTOR_FEATURES) or config.get("mcp_servers"):
+                raise ToolInventoryError
+            for request_id, method in enumerate(("mcpServerStatus/list", "app/list"), 3):
+                result = usage.rpc(process, {"id": request_id, "method": method, "params": {}})
+                if not isinstance(result, dict) or result.get("data") != [] or "nextCursor" not in result:
+                    raise ToolInventoryError
+                if result["nextCursor"] is not None:
+                    raise ToolInventoryError
+        finally:
+            timer.cancel()
+            stop()
+            timer.join()
+        if expired.is_set():
+            raise ToolInventoryError
 
 
 def cut(text, limit):
@@ -165,11 +221,12 @@ def main(argv=None, *, root=ROOT, clone_path=CLONE):
     parser.add_argument("--effort", default="medium", choices=("none", "minimal", "low", "medium", "high", "xhigh"))
     parser.add_argument("--print", dest="preview", action="store_true", help="use cached files only, launch nothing")
     args = parser.parse_args(argv)
-    command = ["docker", "compose", "exec", "codex", "codex"]
+    command = list(CODEX_EXEC)
     if args.action != "start":
         command += ["resume", "--last"]
     command += [
         "--no-daemon",
+        *ISOLATION_FLAGS,
         "--sandbox",
         "workspace-write",
         "-m",
@@ -204,6 +261,12 @@ def main(argv=None, *, root=ROOT, clone_path=CLONE):
             return 0
         env = compose_env()
         check_clone(clone_path)
+        try:
+            verify_tool_inventory(root, env)
+        except (OSError, ValueError, usage.AppServerError, subprocess.SubprocessError):
+            print("Codex session refused: connector and MCP inventory must be complete and empty.", file=sys.stderr)
+            return 1
+        session_checks.console_print("Codex CLI connector and MCP inventory: empty.")
         return subprocess.run(command, cwd=root, env=env, check=False).returncode
     except (OSError, ValueError, build_prompt.PromptError):
         print("Session launcher unavailable.", file=sys.stderr)

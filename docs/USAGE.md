@@ -36,8 +36,16 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-06 | c9f90899 (nightly cap and mode comparison, PR #26) | 3,100 | est.: auto-loaded files, characters / 4 |
 | 2026-12-07 | f284b811 (PRs #29, #30, nightly) | 3,200 | est.: auto-loaded files, characters / 4 |
 | 2026-12-08 | 8e216d12 (pilot parts 2 and 3) | 3,600 | est.: auto-loaded files, characters / 4 |
+| 2026-12-08 | 01a254d4 (pilot leftovers) | 4,900 | est.: loaded project prompt and memory, characters / 4 |
+| 2026-12-08 | 2026-12-08T1136_pilot-resume | 4,260 | est.: AGENTS.md, Codex expertise and startup prompt, characters / 4. No project skills, exposed MCP server tools or subagents |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
+
+## Codex-led task counts
+
+Before a task in the Codex clone, run `.venv/bin/python scripts/task_usage.py` and save its `at` value. After the work, run the same command with `--since <at>` to get reported tokens excluding cached input, model, effort, and the latest limit windows. Use `--until <at>` to reproduce a count later, or `--session <id>` to select its Codex thread. Finish any later review or fix work in its own measured interval. Log the count and measured UTC task times in `docs/learning/routing.md`. If a response has yet to reach the transcript, sample again after it completes. Record `n/a` if the tool cannot read both samples.
+
+Dot's five-day review compares the number of Codex-led task rows with real counts and checks them against Codex's own session totals. Revert the helper and its prompt references to return to manual counts.
 
 ## Paid models and services
 

@@ -1,29 +1,29 @@
 # STATUS
 
 ## For me
-- Where we are: all three pieces of the Codex-leads pilot are built and tested; the pull request waits for your merge.
-- Next: you merge, then start the leftovers session with Codex leading.
-- Waiting for you: merge; your minutes for this session.
-- Costs: Claude credits €7.91 (about €6.60 used tonight); Codex week 74%; Mistral €1.96 of €255.
-- Open risks: the publish script has never really pushed; Codex's weekly limit is close to full until 10 Dec.
+- Where we are: 06ca93f locked the two approved launcher tests. Linux passed 1074 tests. Windows stalled on the oversized Git diff test, which also failed on master.
+- Next: commit the Windows Git runner fix separately and run the unchanged oversized test with a 120 s process-tree limit. Then review and gate that commit.
+- Waiting for you: run the Windows test, worker review and full gate for the Git fix before publishing `chore/pilot-leftovers`.
+- Costs: last Claude credits €1.37, below the €3 floor. Last Mistral spend €1.96 of €255. Codex week 85%, owner-approved session stop 95% after the current task.
+- Open risks: Windows Git job and pipe handling need host verification. The host gate subprocess still lacks a timeout and is parked for Claude.
 
-Updated 2026-12-08 about 02:30 UTC (session 8e216d12; Sonnet 5.5, low: Claude).
+Updated 2026-12-08 (Codex gpt-6.2-sol medium, low: Claude).
 
-## Done (branch `chore/codex-orchestrator`, PR open)
-- Pilot part 2: `session_host.py review|gate --branch`; part 3: `scripts/publish_pr.py` (only the owner runs it); 2 tests locked.
-- Model tracking per task and review (PLAN 49); paid balance margin smoothed (PLAN 48).
+## Done locally
+- Clone `chore/pilot-leftovers` is based on `master` at `5fa6152`, with no open PRs in the host snapshot. The copied launchers are local changes on host `master`: `scripts/session_checks.py` (0d183e6) and `scripts/session_host.py` (8a24afd). Reconcile those copies before merging or updating the main checkout.
+- 0d183e6 requires explicit Ask and `read_file` for Vibe. 8a24afd disables apps, plugins and remote plugins, checks empty runtime inventories, and the restarted session exposes no connector or MCP server tools.
+- The two safety-only Windows exceptions covered the capped Vibe startup check at 0d183e6 and the isolated Codex startup at 8a24afd. Regular review, test locking, the full gate and release still follow the pilot rules.
 
-## Next session: leftovers (47b), Codex leading. After the merge, in `C:\Projects\ArgusWatch`:
-1. `git switch master; git pull --ff-only`
-2. `git -C C:\Worktrees\ArgusWatch-codex -c core.hooksPath=/dev/null fetch C:\Projects\ArgusWatch master`
-3. `git -C C:\Worktrees\ArgusWatch-codex -c core.hooksPath=/dev/null switch -c chore/pilot-leftovers FETCH_HEAD`
-4. `uv run python scripts/session_host.py start`
-- Work: vault script into `scripts/` with tests; board screenshot values and Codex refresh; the 3-failed-nights rule; `test_nightly_timeout.py` writing into the real `runs/nightly/` (proposed first); why master's nightly tests time out; per-task tokens for Codex-led sessions (and per-task Claude tokens if possible), so rows don't stay `n/a`.
+## Next
+- Worker review of 8a24afd: Mistral Large 4, Medium, 156.0 s and 51,594 reported tokens. The clone report is `runs/host/worker_review_8a24afd.txt`.
+- The approved launcher test replacements are locked in `06ca93f` after all 14 mutations were caught. The nightly timeout replacement remains a separate lock.
+- From the main checkout use `uv run --no-env-file python C:/Worktrees/ArgusWatch-codex/runs/host/worker_review.py --branch chore/pilot-leftovers --commit <full-sha>` to review the new commit through the worker and record its receipt. Run the full Linux and Windows gate with only the two approved locked paths, then read `runs/host/<commit>.txt` in the clone. The owner publishes after the full gate passes.
+- Nightly findings 1–3 from 7 Dec were approved locks. The three-failed-nights rule remains open. Use `/model` → gpt-6.2-astra, medium, for a small slice that fits with the 10-point reserve.
+- After Wed 9 Dec 20:00 UTC, Claude takes the host gate timeout and process-tree cleanup (#56), diagnoses the `master` nightly timeout from `runs/nightly/tests_timeout.log`, and takes the vault script, its tests, dated balances and read-only Codex refresh. Verify Claude per-task counts if possible. PR (d) stays the Claude-only baseline.
 - After that merge, show the user before running: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
-- Then PR (d) after the Claude reset (Wed 9 Dec 20:00).
 
 ## Open
-- Balance estimate: €7.91 at 02:20 UTC; rate €0.60/M, margin 30%; monthly cap €82 (€69.21 used at 01:25).
+- Last Claude balance €1.37. Pause paid Claude work until a fresh reading confirms room above the €3 floor. Windows Vibe startup and diagnostics remain parked for Claude.
 - Vault until then: `python C:\Vault\tools\vault_sync.py`. Ask on 21 Dec if the vault was used.
 - Hook gap (low): `| "sh"` / `| env sh`. Parked: findings #23, #24. Week 3: codex queue consumer, agy login, run caps.
 - Dot: add `runs/usage/latest.json` to its Desktop Commander read scope.

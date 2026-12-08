@@ -19,6 +19,7 @@ During the build: Claude Code, interactive, on Claude Pro. In the app (MVP item 
 **Context pack:** task · coder card · `AGENTS.md` · exact files to open or create · tests to pass · limits (turns, time).
 **Tools (build):** Context7, GitHub MCP (repos, pull requests), git, uv, `vibe --worktree <branch> --max-turns N --time-limit S -p` (read-only: main diff review, test review, plan review), `docker compose exec codex codex exec --sandbox workspace-write` (the Coder, from MVP item 6, in its own `codex` container).
 **Pilot:** Owner runs `session_host.py review`, then `gate --full` on the same commit, then `publish_pr.py --branch <branch>` from the main checkout.
+Pilot task usage: `scripts/task_usage.py` in the clone.
 **Plan review:** Vibe reviews each week plan before it is shown to the user; its points are shown with the plan.
 
 **Must**

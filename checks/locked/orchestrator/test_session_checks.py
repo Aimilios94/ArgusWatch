@@ -11,6 +11,10 @@ from scripts.session_host import check_clone
 
 COMMIT = "a" * 40
 BASE = "b" * 40
+SAFE_HELP = (
+    b"--worktree --approval-policy [ask|accept-edits] --enabled-tools --thinking [low|medium|high] "
+    b"--prompt-file --max-turns --max-price --max-tokens --time-limit --output-dir"
+)
 
 
 @pytest.fixture
@@ -45,14 +49,22 @@ def host(tmp_path):
             kw["stdout"].write(replies["diff"])
         elif command[:3] == ["git", "worktree", "list"] and replies["ref"]:
             out = f"worktree {tmp_path / 'review'}\0branch refs/heads/{replies['ref']}\0\0"
+        elif command == ["vibe", "--help"]:
+            assert kw["timeout"] == 10 and kw["stdin"] == subprocess.DEVNULL
+            return subprocess.CompletedProcess(command, 0, replies.get("help", SAFE_HELP), b"")
         elif command[0] == "vibe":
             replies["ref"] = "vibe/" + command[2]
             assert kw["encoding"] is None
+            assert kw["stdin"] == subprocess.DEVNULL
+            assert kw["timeout"] == int(command[-3]) + 15
+            if replies.get("timeout"):
+                raise subprocess.TimeoutExpired(command, kw["timeout"], stderr=replies.get("stderr", b""))
             out, code = replies["review"].encode("utf-8"), replies["exit"]
             if "export" in replies:
-                result = directory / command[2]
+                result = type(directory)(command[-1])
                 result.mkdir()
                 (result / "export.json").write_bytes(replies["export"])
+            return subprocess.CompletedProcess(command, code, out, replies.get("stderr", b""))
         elif str(root / "scripts/gate.py") in command:
             out = "GATE PARTIAL win=skipped" if "--linux-only" in command else "GATE PASS win=1/0/0"
             code = replies.get("gate_exit", 0)
@@ -100,32 +112,155 @@ def test_review_and_full_gate(host, output, code, completed, clean):
         "medium": int("medium" in output),
         "high": int("SEVERITY: high |" in output),
     }
-    assert record["model"] == "default" and record["seconds"] >= 0
+    assert record["model"] == "default" and record["effort"] == "medium" and record["seconds"] >= 0
     assert record["tokens"] is None and record["cost_usd"] is None
     assert (directory / "review_output.txt").read_bytes() == output.encode("utf-8")
-    vibe = next(call for call in calls if call[0] == "vibe")
+    vibe = next(call for call in calls if call[:2] == ["vibe", "--worktree"])
     name = vibe[2]
     assert not name.startswith("vibe")
     assert vibe == [
         "vibe",
         "--worktree",
         name,
+        "--approval-policy",
+        "ask",
+        "--enabled-tools",
+        "read_file",
+        "--thinking",
+        "medium",
         "--prompt-file",
         str(directory / "prompt.txt"),
         "--max-turns",
         "6",
         "--max-price",
         "0.5",
+        "--max-tokens",
+        "80000",
         "--time-limit",
-        "900",
+        "300",
         "--output-dir",
-        str(directory / name),
+        str(directory / "vibe-export"),
     ]
     assert calls[-2] == ["git", "worktree", "remove", str(clone.parent / "review")]
     assert calls[-1] == ["git", "branch", "-d", "vibe/" + name]
     assert "diff about x" in (directory / "prompt.txt").read_text()
     assert invoke("gate", "feat/x", "--full") == int(not clean)
     assert any(call[0] == "docker" for call in calls) is clean
+
+
+@pytest.mark.parametrize("unsupported", [b"--approval-policy", b"--enabled-tools", b"--max-tokens", b"ask", b"medium"])
+def test_refuses_review_and_probe_if_vibe_lacks_safety_options(host, unsupported):
+    invoke, calls, replies, _, directory = host
+    replies["help"] = SAFE_HELP.replace(unsupported, b"")
+    for opts, location in [((), directory), (("--probe",), directory / "probe")]:
+        assert invoke("review", "feat/x", *opts) == 1
+        assert "Vibe safety options could not be verified." in (location / "summary.txt").read_text()
+        assert not json.loads((location / "review.json").read_text())["clean"]
+    assert [call for call in calls if call[0] == "vibe"] == [["vibe", "--help"]] * 2
+
+
+@pytest.mark.parametrize(
+    ("flag", "replacement"),
+    [
+        ("--approval-policy", None),
+        ("--enabled-tools", None),
+        ("--max-tokens", None),
+        ("--approval-policy", "accept-edits"),
+        ("--enabled-tools", "bash"),
+        ("--thinking", "high"),
+        ("--max-tokens", "--trust"),
+        ("--max-tokens", "4001"),
+        ("--time-limit", "31"),
+    ],
+)
+def test_refuses_unsafe_command_before_spawning_vibe(flag, replacement):
+    command = [
+        "vibe",
+        "--worktree",
+        "review-test",
+        "--approval-policy",
+        "ask",
+        "--enabled-tools",
+        "read_file",
+        "--thinking",
+        "medium",
+        "--prompt-file",
+        "prompt.txt",
+        "--max-turns",
+        "1",
+        "--max-price",
+        "0.05",
+        "--max-tokens",
+        "4000",
+        "--time-limit",
+        "30",
+        "--output-dir",
+        "vibe-export",
+    ]
+    index = command.index(flag)
+    if replacement is None:
+        del command[index : index + 2]
+    else:
+        command[index + 1] = replacement
+    with pytest.raises(checks.Refused, match="Unsafe Vibe review command refused"):
+        checks.run_vibe(lambda *_args, **_kw: pytest.fail("launched Vibe"), command, timeout=45)
+
+
+def test_probe_uses_safe_mode_and_cannot_create_review_receipt(host):
+    invoke, calls, _, clone, directory = host
+    assert invoke("review", "feat/x", "--probe") == 0
+    probe_dir = directory / "probe"
+    assert (probe_dir / "summary.txt").read_text() == f"PROBE CLEAN {COMMIT}\nNO FINDINGS\n"
+    assert (probe_dir / "prompt.txt").read_text() == "Reply exactly NO FINDINGS. Do not use tools."
+    assert not (clone / "runs/host" / f"{COMMIT}.txt").exists()
+    assert not (directory / "review.json").exists()
+    assert all(call[:2] != ["git", "diff"] for call in calls)
+    vibe = next(call for call in calls if call[:2] == ["vibe", "--worktree"])
+    assert vibe[3:] == [
+        "--approval-policy",
+        "ask",
+        "--enabled-tools",
+        "read_file",
+        "--thinking",
+        "medium",
+        "--prompt-file",
+        str(probe_dir / "prompt.txt"),
+        "--max-turns",
+        "1",
+        "--max-price",
+        "0.05",
+        "--max-tokens",
+        "4000",
+        "--time-limit",
+        "30",
+        "--output-dir",
+        str(probe_dir / "vibe-export"),
+    ]
+
+
+def test_review_failure_reports_trust_without_copying_stderr(host):
+    invoke, _, replies, _, directory = host
+    replies.update(
+        review="",
+        exit=1,
+        stderr=b"Trust this folder? Credential: example-secret",
+        export=b'{"stop_reason":"time_limit","usage":{"total_tokens":0}}',
+    )
+    assert invoke("review", "feat/x") == 1
+    record = json.loads((directory / "review.json").read_text())
+    assert (record["stop_reason"], record["tokens"], record["exit_code"]) == ("time_limit", 0, 1)
+    assert record["diagnostic"] == "Vibe requested folder trust. The host did not grant it."
+    assert record["diagnostic"] in (directory / "summary.txt").read_text()
+    assert "example-secret" not in (directory / "summary.txt").read_text()
+
+
+def test_probe_timeout_keeps_setup_diagnostic(host):
+    invoke, _, replies, _, directory = host
+    replies.update(timeout=True, stderr=b"Setup required")
+    assert invoke("review", "feat/x", "--probe") == 1
+    diagnostic = json.loads((directory / "probe/review.json").read_text())
+    assert diagnostic["exit_code"] is None
+    assert diagnostic["diagnostic"] == "Vibe requested setup. Complete it on the host before retrying."
 
 
 @pytest.mark.parametrize(
@@ -296,7 +431,7 @@ def test_oversized_prompt_revokes_old_review(host):
     replies["diff"] += b"x"
     assert invoke("review", "feat/x") == 1
     assert "Diff too big" in (directory / "summary.txt").read_text()
-    assert sum(call[0] == "vibe" for call in calls) == 1
+    assert sum(call[:2] == ["vibe", "--worktree"] for call in calls) == 1
     assert invoke("gate", "feat/x", "--full") == 1
 
 

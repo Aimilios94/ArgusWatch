@@ -11,6 +11,8 @@ Give a short brief with the following information.
 
 Wait for the owner's start OK before edits, writes or starting the task. The host usage refresh is the permitted pre-OK write. During the pilot Codex leads, the host runs gate and Vibe, locks need separate file-specific approval and the owner runs the publish script. Respect two fix rounds and 250,000 combined Codex and Vibe tokens per part.
 
+At each Codex task boundary sample `.venv/bin/python scripts/task_usage.py`. Use the prior sample's `at` with `--since` for the task's token count. Record measured UTC times, model and effort in `docs/learning/routing.md`.
+
 For a committed candidate, ask the owner to run these from the main checkout with the actual branch.
 Run `uv run python scripts/session_host.py gate --branch <branch>` for Linux checks.
 Run `uv run python scripts/session_host.py review --branch <branch>` for the diff and proposed tests.

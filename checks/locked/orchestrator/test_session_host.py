@@ -37,8 +37,10 @@ READS = [
     ["gh", "pr", "list"],
 ]
 DOCKER = ["docker", "compose", "exec", "codex", "codex"]
+ISOLATION = ["--disable", "apps", "--disable", "plugins", "--disable", "remote_plugin"]
 DEFAULTS = [
     "--no-daemon",
+    *ISOLATION,
     "--sandbox",
     "workspace-write",
     "-m",
@@ -79,6 +81,7 @@ def calls(monkeypatch, checkout):
         return subprocess.CompletedProcess(command, 3)
 
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(host, "verify_tool_inventory", lambda root, env: None)
     return history, replies
 
 
@@ -180,6 +183,7 @@ def test_continue(checkout, calls, action):
         "resume",
         "--last",
         "--no-daemon",
+        *ISOLATION,
         "--sandbox",
         "workspace-write",
         "-m",
@@ -208,8 +212,112 @@ def test_preview_starts_nothing(checkout, calls, capsys, action):
     assert history == []
     output = capsys.readouterr().out
     assert "docker compose exec codex codex" in output
+    assert "--disable apps --disable plugins --disable remote_plugin" in output
     if action != "resume":
         assert "<host_facts>" in output and "Open PRs:\nunknown" in output
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"data": [{"name": "desktop-commander", "tools": {"read_file": {}}}], "nextCursor": None},
+        {"data": [{"name": "arbitrary-mcp"}], "nextCursor": None},
+        {"data": [], "nextCursor": "there-are-more"},
+        {"data": []},
+        {"nextCursor": None},
+        None,
+    ],
+)
+def test_refuses_unverified_inventory(checkout, calls, capsys, monkeypatch, reply):
+    history, _ = calls
+    monkeypatch.setattr(
+        host,
+        "verify_tool_inventory",
+        lambda root, env: capture_inventory(monkeypatch, root, env, [reply, {"data": [], "nextCursor": None}]),
+    )
+    assert host.main(["resume"], root=checkout, clone_path=checkout) == 1
+    assert history == []
+    assert capsys.readouterr().err == "Codex session refused: connector and MCP inventory must be complete and empty.\n"
+
+
+def capture_inventory(monkeypatch, root, env, pages, *, settings=None):
+    process = SimpleNamespace(kill=lambda: None)
+    seen = []
+
+    def request(actual, message):
+        assert actual is process
+        method = message["method"]
+        seen.append(method)
+        if method == "config/read":
+            assert message["params"] == {"cwd": "/worktrees/codex"}
+            return {
+                "config": settings
+                if settings is not None
+                else {"features": {"apps": False, "plugins": False, "remote_plugin": False}}
+            }
+        if method in ("mcpServerStatus/list", "app/list"):
+            return pages.pop(0)
+        return {}
+
+    class Process:
+        def __enter__(self):
+            return process
+
+        def __exit__(self, *_args):
+            return False
+
+    def spawn(command, **options):
+        assert command == [
+            "docker",
+            "compose",
+            "exec",
+            "-T",
+            "codex",
+            "codex",
+            "app-server",
+            *ISOLATION,
+            "--stdio",
+        ]
+        assert options["cwd"] == root
+        assert options["env"] == env
+        return Process()
+
+    monkeypatch.setattr(host.subprocess, "Popen", spawn)
+    monkeypatch.setattr(host.usage, "rpc", request)
+    VERIFY_TOOL_INVENTORY(root, env)
+    return seen
+
+
+VERIFY_TOOL_INVENTORY = host.verify_tool_inventory
+
+
+def test_checks_both_runtime_inventories_without_starting_a_turn(checkout, monkeypatch):
+    empty = {"data": [], "nextCursor": None}
+    seen = capture_inventory(monkeypatch, checkout, host.compose_env(), [empty, empty])
+    assert seen == ["initialize", "initialized", "config/read", "mcpServerStatus/list", "app/list"]
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"features": {"apps": True, "plugins": False, "remote_plugin": False}},
+        {"features": {"apps": False, "plugins": False}},
+        {"features": {"apps": False, "plugins": False, "remote_plugin": False}, "mcp_servers": {"other": {}}},
+    ],
+)
+def test_refuses_missing_or_unsafe_effective_configuration(checkout, monkeypatch, settings):
+    with pytest.raises(host.ToolInventoryError):
+        capture_inventory(monkeypatch, checkout, host.compose_env(), [], settings=settings)
+
+
+def test_discovered_connector_refuses_launch_after_empty_mcp_inventory(checkout, monkeypatch):
+    with pytest.raises(host.ToolInventoryError):
+        capture_inventory(
+            monkeypatch,
+            checkout,
+            host.compose_env(),
+            [{"data": [], "nextCursor": None}, {"data": [{"id": "desktop-commander"}], "nextCursor": None}],
+        )
 
 
 @pytest.mark.parametrize("create_folders", [False, True])
