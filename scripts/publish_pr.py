@@ -1,6 +1,5 @@
 """Publish a reviewed commit from the owner's trusted main checkout."""
 
-import argparse
 import json
 import os
 import re
@@ -77,7 +76,9 @@ def publish(args, root, clone, run):
         and PASS.fullmatch(line)
     ):
         raise checks.Refused("Full gate pass required for this commit.")
-    print(f"Branch {branch}\nCommit {tip}\nCommit subjects", *subjects, "Changed files", *files, sep="\n")
+    checks.console_print(
+        "\n".join([f"Branch {branch}", f"Commit {tip}", "Commit subjects", *subjects, "Changed files", *files])
+    )
     if args.preview:
         return 0
 
@@ -106,7 +107,7 @@ def publish(args, root, clone, run):
             raise checks.Refused("Invalid PR list.")
         for pr in prs:
             if isinstance(pr, dict) and pr.get("isCrossRepository") is False and type(pr.get("number")) is int:
-                print(f"https://github.com/{repo}/pull/{pr['number']}")
+                checks.console_print(f"https://github.com/{repo}/pull/{pr['number']}")
                 return 0
         body = "\n".join(
             ["Commits", *("- " + s for s in subjects), "", f"Review: high=0 medium=0 low={counts['low']}", line]
@@ -129,16 +130,16 @@ def publish(args, root, clone, run):
             input=body,
         )
     except (ValueError, OSError, subprocess.SubprocessError):
-        print(
+        checks.console_print(
             f"PR unavailable. Rerunning retries only the PR step.\nhttps://github.com/{repo}/compare/master...{branch}",
             file=sys.stderr,
         )
         return 1
-    print("PR created.")
+    checks.console_print("PR created.")
     return 0
 
 
-class Parser(argparse.ArgumentParser):
+class Parser(checks.ConsoleParser):
     def error(self, message):
         self.exit(2, "Invalid publish arguments.\n")
 
@@ -173,7 +174,9 @@ def main(argv=None, *, root=MAIN, clone=session_host.CLONE, runner=subprocess.ru
         with checks.host_lock(root):
             return publish(args, root, clone, run)
     except (ValueError, OSError, RecursionError, subprocess.SubprocessError) as error:
-        print(str(error) if isinstance(error, checks.Refused) else "Publish checks unavailable.", file=sys.stderr)
+        checks.console_print(
+            str(error) if isinstance(error, checks.Refused) else "Publish checks unavailable.", file=sys.stderr
+        )
         return 1
 
 

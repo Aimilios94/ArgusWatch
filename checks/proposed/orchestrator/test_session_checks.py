@@ -1,6 +1,8 @@
+import io
 import json
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -245,6 +247,20 @@ def test_summary_size(host, size, capsys):
     assert summary.endswith("[cut]\n") is (size > 20_000)
 
 
+def test_review_cp1253_console(host, monkeypatch):
+    invoke, _, replies, clone, directory = host
+    finding = "SEVERITY: low | a.py:1 | café Ω\n"
+    replies["review"] = finding
+    with io.TextIOWrapper(io.BytesIO(), encoding="cp1253", errors="strict", newline="\n") as console:
+        monkeypatch.setattr(sys, "stdout", console)
+        assert invoke("review", "feat/x") == 0
+        console.flush()
+        assert console.buffer.getvalue().decode("cp1253") == f"REVIEW CLEAN {COMMIT}\n" + finding.replace("é", "?")
+    assert (directory / "review_output.txt").read_bytes() == finding.encode("utf-8")
+    for path in (directory / "summary.txt", clone / "runs/host" / (COMMIT + ".txt")):
+        assert path.read_text(encoding="utf-8") == f"REVIEW CLEAN {COMMIT}\n" + finding
+
+
 def test_oversized_prompt_revokes_old_review(host):
     invoke, calls, replies, _, directory = host
     empty_prompt, _ = checks.build_prompt.build("reviewer", checks.BRIEF, [], [""])
@@ -334,6 +350,14 @@ def test_review_output_byte_cap(host, size):
     assert invoke("review", "feat/x") == 1
     raw = output.encode()
     assert (directory / "review_output.txt").read_bytes() == (raw if size == 200_000 else raw[:199_994] + b"\n[cut]")
+
+
+def test_review_output_cut_inside_utf8_character(host):
+    invoke, _, replies, _, directory = host
+    prefix = "é" * 99_996 + "x"
+    replies["review"] = prefix + "é" + "tail text"
+    assert invoke("review", "feat/x") == 1
+    assert (directory / "review_output.txt").read_bytes().decode("utf-8") == prefix + "\n[cut]"
 
 
 @pytest.mark.parametrize("action", ["review", "gate", "failed full gate"])

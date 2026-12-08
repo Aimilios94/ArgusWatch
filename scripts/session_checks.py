@@ -1,6 +1,7 @@
 """Owner-run checks on a fetched commit. All commands start in the trusted main checkout."""
 
 import argparse
+import codecs
 import json
 import math
 import os
@@ -33,6 +34,20 @@ or exactly NO FINDINGS."""
 
 class Refused(ValueError):
     """Fixed diagnostic suitable for printing."""
+
+
+def console_print(message, *, file=None, end="\n"):
+    stream = sys.stdout if file is None else file
+    encoding = getattr(stream, "encoding", None)
+    if encoding:
+        message = message.encode(encoding, errors="replace").decode(encoding)
+    print(message, file=stream, end=end)
+
+
+class ConsoleParser(argparse.ArgumentParser):
+    def _print_message(self, message, file=None):
+        if message:
+            console_print(message, file=sys.stderr if file is None else file, end="")
 
 
 def plain(path):
@@ -242,19 +257,23 @@ def review(run, commit, directory):
             check=False,
             encoding=None,
         )
-        output = proc.stdout
-        if len(output) > 200_000:
-            output = output[:199_994] + b"\n[cut]"
-        write(directory / "review_output.txt", output)
+        raw_output = proc.stdout
+        try:
+            output = raw_output.decode("utf-8")
+        except UnicodeDecodeError:
+            output = ""
+            raw_output = raw_output.decode("utf-8", errors="replace").encode("utf-8")
+        if len(raw_output) > 200_000:
+            # A non-final decode leaves an incomplete trailing character out.
+            _, boundary = codecs.utf_8_decode(raw_output[:199_994], "strict", False)
+            raw_output = raw_output[:boundary] + b"\n[cut]"
+        write(directory / "review_output.txt", raw_output)
     finally:
         for location, ref in worktrees(run).items():
             if location not in before and ref and ref.startswith("refs/heads/") and ref.endswith(name):
                 run(["git", "worktree", "remove", str(location)])
                 run(["git", "branch", "-d", ref.removeprefix("refs/heads/")])
-    try:
-        output = proc.stdout.decode("utf-8").replace("\r\n", "\n")
-    except UnicodeDecodeError:
-        output = ""
+    output = output.replace("\r\n", "\n")
     valid, counts = verdict(output)
     completed = valid and proc.returncode == 0
     clean = completed and not (counts["medium"] or counts["high"])
@@ -435,7 +454,7 @@ def gate(run, args, commit, directory, checkout, root):
 
 
 def main(argv, root, clone, check_clone, *, checkout=GATE, runner=subprocess.run):
-    parser = argparse.ArgumentParser()
+    parser = ConsoleParser()
     parser.add_argument("--branch", required=True)
     if argv[0] == "gate":
         parser.add_argument("--full", action="store_true")
@@ -499,8 +518,8 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=subprocess.run
                 write(target, summary, temp_dir=directory)
             if ok and argv[0] == "gate" and args.full:
                 write(receipt, json.dumps({"commit": commit, "line": summary.splitlines()[0]}))
-            print(summary, end="")
+            console_print(summary, end="")
             return int(not ok)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
-        print(str(error) if isinstance(error, Refused) else "Host check unavailable.", file=sys.stderr)
+        console_print(str(error) if isinstance(error, Refused) else "Host check unavailable.", file=sys.stderr)
         return 1

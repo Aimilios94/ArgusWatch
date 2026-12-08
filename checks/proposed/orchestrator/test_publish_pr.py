@@ -1,5 +1,7 @@
+import io
 import json
 import subprocess
+import sys
 
 import pytest
 
@@ -89,6 +91,17 @@ def test_publish_retry_and_reuse(repos, capsys):
     assert publish() == 0
     assert calls[-1][:3] == ["gh", "pr", "list"]
     assert [c for c in calls if c[:2] == ["git", "push"]] == [["git", "push", "origin", tip + ":refs/heads/" + BRANCH]]
+
+
+def test_publish_cp1253_console(repos, monkeypatch):
+    _, clone, _, _, _, _, commit, publish = repos
+    (clone / "café.txt").write_bytes(b"ready")
+    commit("deliver café Ω")
+    with io.TextIOWrapper(io.BytesIO(), encoding="cp1253", errors="strict", newline="\n") as console:
+        monkeypatch.setattr(sys, "stdout", console)
+        assert publish("--print") == 0
+        console.flush()
+        assert console.buffer.getvalue().decode("cp1253").endswith("deliver caf? Ω\nChanged files\ncaf?.txt\n")
 
 
 @pytest.mark.parametrize("branch", ["master", "fix/oops", "feat/a..b"])
