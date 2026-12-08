@@ -39,6 +39,8 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-07 | usage script (PR #29) | test_usage | 20/25 | 25/25 | 5 | 39,554 (check and fix in one run) | 0 |
 | 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
 | 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
+| 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 (missed one re-run: killed) | 1 | 57,321 | 0 |
+| 2026-12-08 | pilot parts 2 and 3 (host checks, publisher) | test_session_checks, test_publish_pr | 12/20 | 20/20 | 8 | 44,549 + 79,291 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -50,6 +52,12 @@ One row per session on paid credits. Next estimate = tokens × the last row's re
 | 2026-12-07 | f284b811 (up to the 20:37 screenshot) | 5.6M | €5.2 (at €0.93/M) | €3.14 (€15.83 → €12.69), planning chat included | at most 0.56 |
 | 2026-12-07 | f284b811 (20:37 to 22:02) | about 9.8M | €5.5 (at €0.56/M) | €6.97 (€12.69 → €5.72), planning chat included | about 0.71 at most |
 | 2026-12-07 | f284b811 (whole session) | 19.2M | €13.6 (at €0.71/M) | €15.93 (€18.75 → €2.82), planning chat included | 0.83 at most |
+| 2026-12-07 | f284b811 end + 8c3a0636 start (after the €10 top-up) | about 4.7M | about €11 left (stale: this session repeated it without adding new tokens) | €2.73 (€12.82 → €10.09), planning chat included | about 0.58 at most; margin 25% → 10% (the floor) |
+| 2026-12-07 | 8c3a0636 (22:45 screenshot to the end of part 1) | about 8.3M | €5.3 spent, €4.80 left (at €0.58/M, margin 10%) | €4.47 (€10.09 → €5.62), planning chat included | about 0.54 at most; margin stays 10% |
+| 2026-12-08 | 8e216d12 (start reading to the end of the compaction) | about 1.2M (compaction call estimated) | about €0.7 spent, €3.8 left (at €0.54/M, margin 10%) | €3.75 (€4.54 → about €0.79, the user's figure before the €10 top-up), planning chat included | rate kept at 0.54; planning chat share about €3.1; margin 10% → 100% (the cap) |
+| 2026-12-08 | 8e216d12 (top-up to after part 2) | about 2.5M | about €2.7 spent, €8 left (at €0.54/M, margin 100%) | €0.87 (€10.79 → €9.92), planning chat included | about 0.35 at most; margin now 42% (average of 17%, 10% and 100% for the last 3 sessions; floor 30%) |
+| 2026-12-08 | 8e216d12 (after part 2 to the 02:01 screenshot) | about 2.9M | €1.4 spent, about €8.5 left (at €0.35/M, margin 42%) | €1.16 (€9.92 → €8.76), planning chat included | about 0.40 at most; margin stays 42% |
+| 2026-12-08 | 8e216d12 (whole session, to the approval) | about 11M | €5.9 at €0.54/M | €6.63 (€4.54 → €0.79, top-up, €10.79 → €7.91), planning chat included | 0.60 at most; session margin value 12%; average of 17%, 10%, 12% is 13%, so the 30% floor applies |
 
 The user's claude.ai planning chat uses the same credits: log its share separately as real spend minus the builder's estimate, and never correct the builder's rate by that whole gap. 7 Dec: the estimate was above the real total, so the share is unknown.
 
@@ -88,3 +96,11 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-07 Vault question in approvals: none → every new feature, log or file says vault yes/no and why; the vault stays complete without extra questions; items the user had to ask for (target 0).
 - 2026-12-07 Next-session orchestrator pilot agreed (PLAN point 47): Claude only → Codex pilot; sessions can run without Claude credits; sessions per orchestrator, gate passes, fix rounds, cost; revert: Claude orchestrates.
 - 2026-12-07 Paid balance estimate: only the user's screenshots (the €3 line was crossed unseen, €2.82) → running estimate and a warning at €5; times the line is crossed without a warning (target 0), estimate error at each screenshot; revert: screenshots only.
+- 2026-12-07 Orchestrator pilot approved: Claude leads and publishes → in pilot sessions Codex leads, host scripts check, the user publishes (rule 11 exception); sessions without Claude credits; sessions per orchestrator, gate passes, fix rounds, cost, the user's manual steps per PR; revert: drop the exception, Claude orchestrates.
+- 2026-12-07 `scripts/session_host.py` (pilot part 1): chat started by hand → one command with facts, untrusted folder and refusals; Codex can lead a session; sessions per orchestrator and the user's manual steps; revert: delete the script and prompts, Claude orchestrates.
+- 2026-12-08 Pilot host checks: manual checkout and review → owner-run gate and review tied to a fetched commit; Dot compares gate results, findings, elapsed time and owner steps every five days using runs/host and session summaries; revert part 2 to resume manual checks.
+- 2026-12-08 Pilot publication: manual push → owner-run exact-commit publisher after clean review and full gate; reduces release mistakes; Dot checks refusals and PR retries at the five-day review; revert the publisher change to restore manual publication.
+- 2026-12-08 Pilot console output: encoding errors → replacement only on console streams; keeps reviews and previews usable; measured by two cp1253 regression tests.
+- 2026-12-08 Pilot review artifact: raw byte cut → UTF-8 boundary cut; keeps stored output readable; measured by a regression test with a split character.
+- 2026-12-08 Paid balance margin: jumps to each reading's value → average of the last 3 sessions, never under 30% while the user's planning chat is active; steadier estimates; estimate error at each screenshot; revert: per-reading self-tuning.
+- 2026-12-08 Model tracking: a routing note per session → a row per task (model, effort, gate passes, fix rounds, tokens, time) and per review (reviewer model, real vs false findings, cost); the cheapest passing model and effort per task type; fix rounds and tokens per type; revert: drop PLAN point 49 and the two tables.

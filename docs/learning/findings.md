@@ -49,6 +49,11 @@ Cap: 150 lines.
 | 41 | 2026-12-07 | KNOWN, not fixed (low): the 2-hour wrapper in `nightly_review.cmd` could not delete its temp folder (`_rust.pyd` access denied), leaving `argus-nightly-*` in %TEMP% | known limit | `last_run.log` | Not fixed |
 | 42 | 2026-12-07 | Review: "the bare `raise` drops the drained output"; the `raise` is inside the inner handler and re-raises the updated exception | false positive | Vibe diff review (high) | None; the test for that case passes on both systems |
 | 43 | 2026-12-07 | KNOWN (low): the nightly parts tests compute part ids with the code's own formula; the timeout-log test pins an exact byte count; the last-test pattern is loose | known limit | Vibe diff review | Not fixed |
+| 44 | 2026-12-07 | Claude listed open PRs with `gh` although the session rule said GitHub MCP only (no GitHub MCP in the session) | rule slip | Claude, own report | User, 7 Dec: `gh` is fine for read-only PR listing |
+| 45 | 2026-12-07 | Launcher: a linked clone root passed the check; no re-check before launch; a filled `.env` in the clone was not refused | safety gap | Vibe diff review | Fixed in fix round 2 |
+| 46 | 2026-12-07 | Review: "the expertise-file link check can never fire"; it compares the resolved path with the given one and does fire | false positive | Vibe diff review (medium) | None |
+| 47 | 2026-12-07 | Review: the clone check can refuse a safe folder on Linux/macOS when a parent is a link; the launcher runs only on the Windows host | known limit | Vibe re-check (medium) | Not fixed |
+| 48 | 2026-12-07 | KNOWN (low): `ruff format --check .` fails on 2 older protected files (`.claude/helpers/github_mcp_headers.py`, `.claude/hooks/guard_paths.py`) | known limit | Claude, Windows checks | Not fixed (protected files) |
 
 ## Queued (not in the current PR)
 
@@ -62,4 +67,6 @@ From #16, the user, 5 Dec:
 - Claude gate and scans: real 11 (#1, #2, #4, #6, #7, #12, #13, #16, #17, #18, #21; #10 shared), false 0.
 - Codex: real 4 (#11, #15, #28 stop, #30 mutation check).
 - Locked tests: real 1 (#5).
-
+- 2026-12-08: host review rejected a real answer with blank lines between findings (fail closed); type: parser too strict; caught by the first live run; fixed.
+- 2026-12-08: host review printed nothing on a Greek (cp1253) console because of one "é"; type: console encoding; caught live; fixed.
+- 2026-12-08: Vibe said the junction test skips on Linux; false positive (junctions exist only on Windows, where it runs).

@@ -203,7 +203,18 @@ def _git(checkout: Path, *args: str) -> str:
 def changed_files(checkout: Path, base: str) -> tuple[list[str], bool]:
     """Files changed since the merge base with `base`, plus uncommitted ones; and whether the tree is dirty."""
     committed = _git(checkout, "diff", "--name-only", "-z", f"{base}...HEAD").split("\0")[:-1]
-    entries = iter(_git(checkout, "status", "--porcelain", "-z", "--untracked-files=all").split("\0")[:-1])
+    # Environment contents are generated, including when a candidate changes .gitignore.
+    status = _git(
+        checkout,
+        "status",
+        "--porcelain",
+        "-z",
+        "--untracked-files=all",
+        "--",
+        ":(top,exclude).venv",
+        ":(top,exclude).venv-linux",
+    )
+    entries = iter(status.split("\0")[:-1])
     dirty = []
     for entry in entries:
         if not entry[3:].startswith("runs/"):
@@ -254,7 +265,21 @@ def ruff(checkout: Path, files: list[str]) -> list[str]:
     problems = []
     for command in (["check", "--output-format", "concise"], ["format", "--check"]):
         proc = subprocess.run(
-            [sys.executable, "-m", "ruff", *command, *python], cwd=checkout, capture_output=True, text=True, check=False
+            [
+                sys.executable,
+                "-I",
+                "-m",
+                "ruff",
+                *command,
+                "--config",
+                str(ROOT / "pyproject.toml"),
+                "--",
+                *(str(checkout / path) for path in python),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         found = [line for line in proc.stdout.splitlines() if line.strip()]
         if proc.returncode not in (0, 1) or (proc.returncode and not found):

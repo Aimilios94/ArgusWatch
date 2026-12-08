@@ -9,3 +9,7 @@ Cap: 150 lines.
 | 2026-12-06 | start-tokens | 2026-12-05 6ddb2915 (PR (c)) | 2026-12-05 6ddb2915 (PR (c)): started at 52083 tokens (cap 40000) |
 | 2026-12-06 | start-tokens | 2026-12-06 8890d52f (learning PR) | 2026-12-06 8890d52f (learning PR): started at 52285 tokens (cap 40000) |
 | 2026-12-06 | fix-rounds | 2026-12-06T1817_nightly-medium-cap/c2 | 2026-12-06T1817_nightly-medium-cap: c2 needed 3 fix rounds (expected: the third round was the user's request) |
+| 2026-12-08 | usage-codex | 2026-12-07T2250_pilot-session-host | 2026-12-07T2250_pilot-session-host: 5h usage 44 vs median 13 of earlier runs |
+| 2026-12-08 | usage-codex | 2026-12-08T0108_pilot-host-publish | 2026-12-08T0108_pilot-host-publish: 5h usage 65 vs median 13 of earlier runs |
+| 2026-12-08 | fix-rounds | 2026-12-08T0108_pilot-host-publish/run | 2026-12-08T0108_pilot-host-publish: run needed 3 fix rounds |
+| 2026-12-08 | skipped-cell | 2026-12-08 2026-12-08T0108_pilot-host-publish/My minutes | 'n/a' not in the agreed format |

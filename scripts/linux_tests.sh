@@ -30,7 +30,7 @@ MSYS_NO_PATHCONV=1 docker run --rm \
   --cap-drop ALL --security-opt no-new-privileges \
   --user 1000:1000 \
   --entrypoint "/worktrees/codex/$VENV/bin/python" \
-  -e HOME=/home/agent -e PYTHONDONTWRITEBYTECODE=1 \
+  -e UV_NO_ENV_FILE=1 -e HOME=/home/agent -e PYTHONDONTWRITEBYTECODE=1 \
   -v "$CLONE:/worktrees/codex:ro" \
   ${MASKV:+-v "$MASKV"} \
   -w /worktrees/codex \

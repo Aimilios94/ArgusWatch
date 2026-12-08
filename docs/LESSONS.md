@@ -24,3 +24,6 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-07 · The Claude status line does not run in the VS Code panel · Claude limits are only as fresh as the last terminal message.
 - 2026-12-07 · The Linux gate with a branch name as base used the clone's stale copy · pass the base as a commit id.
 - 2026-12-07 · The €3 credit line was crossed unseen because the balance can't be read · estimate it from tokens × rate and warn at €5.
+- 2026-12-08 · 86 mocked tests passed but the first live review and print failed · run every new host script for real once before its tests are locked.
+- 2026-12-08 · The credit estimate was €3 off while the planning chat was active · ask for a screenshot between parts.
+- 2026-12-08 · Codex cannot commit (`.git` is read-only in its sandbox) · the orchestrator commits, or the owner approves the escalation in a Codex-led chat.

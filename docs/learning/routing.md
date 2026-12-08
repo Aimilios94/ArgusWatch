@@ -31,7 +31,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 <!-- mode-comparison:start -->
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| budget | 5 | 8.90M | €6.24 | 0.22M (n=4) | 102 | 2.2 | 0.8 (n=4) | 5 (n=4) |
+| budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
 | normal | 2 | 80.60M | €5.32 | n/a | 320 | 3.5 | n/a | n/a |
 <!-- mode-comparison:end -->
 
@@ -56,3 +56,53 @@ One line per task: date; task; size; model; estimate; real.
 
 - 2026-12-07; usage script (PR A); small; Codex sol; 5h 10 / W 2; 5h 7 / W 1.
 - 2026-12-07: Codex sol medium did a script, its tests and its mutation check in 3 runs per feature with no escalation.
+- 2026-12-08; pilot part 2 (first logged fit check: Codex 5h 0, W 64 + 10 reserve, fits); medium; Codex astra medium; 5h 20 / W 4; 5h 32 / W 5 (build), 5h 2 / W 0 (fix, sol).
+- 2026-12-08; pilot part 3; medium; Codex astra medium; 5h 30 / W 5 (34→74, 69→84 with the reserve: fits, barely).
+
+## Tasks
+
+One row per task, every model (user, 8 Dec). After 5 tasks of a type, propose the cheapest model+effort that still passes; step back up if fix rounds rise. Capacity routing uses these rows for fit estimates.
+
+Tokens are the figure the tool itself reports (Codex "tokens used", cached input not counted; Vibe `total_tokens`); times are measured, UTC. A figure nobody reported is written `n/a`, never estimated.
+
+| Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
+|------|------|------------|---------------|-------------|------------|-------------|------|
+| 2026-12-08 | part 2 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 73,900; 5h +32 | 01:16:15–01:26:15 |
+| 2026-12-08 | part 2 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 65,263; 5h +2 | 01:33:35–01:35:53 |
+| 2026-12-08 | part 3 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 62,782; 5h +22, W +3 | 01:41:21–01:46:29 |
+| 2026-12-08 | part 3 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 48,372; 5h +2, W +1 | 01:52:18–01:54:26 |
+| 2026-12-08 | mutation check, parts 2 and 3 | mutation check, small | Codex sol, medium | n/a | 0 | 44,549; 5h +2 | 02:00:26–02:03:36 |
+| 2026-12-08 | close 8 test gaps | tests, small | Codex sol, medium | 1 of 1 | 0 | 79,291; 5h +5, W +1 | 02:03:53–02:07:57 |
+
+## Reviews
+
+One row per review (user, 8 Dec). Large 4 stays the default; after 5 reviews, propose trying a Flash model on small diffs.
+
+Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €1.94 of €255 for the four reviews of 8 Dec (about €0.03 each).
+
+| Date | Diff | Reviewer model | Real findings | False positives | Tokens | Start–end (UTC) |
+|------|------|----------------|---------------|-----------------|--------|------|
+| 2026-12-08 | part 2, 38k chars | Mistral Large 4 | 3 (1 medium, 2 low) | 0 | 39,473 | 01:29:50–01:33:00 |
+| 2026-12-08 | part 2 fixes | Mistral Large 4 | 1 (medium) | 1 (low) | 27,068 | 01:39:10–01:40:51 |
+| 2026-12-08 | part 3 | Mistral Large 4 | 3 (low) | 0 | 32,340 | 01:49:56–01:51:57 |
+| 2026-12-08 | part 3 fixes | Mistral Large 4 | 0 (none reported) | 0 | 25,812 | 01:54:32–01:56:10 |
+| 2026-12-08 | tests for the 8 gaps | Mistral Large 4 | 0 (none reported) | 0 | 27,834 | 02:08:28–02:10:25 |
+
+## Orchestrator pilot
+
+One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails; fix rounds; cost; the user's manual steps for that PR.
+
+- 2026-12-07; Claude (building the pilot); no PR yet; Linux gate pass, Windows tests pass; 2 fix rounds; about €5 and Codex 0.25M; user: 2 chat screen tests, 1 lock approval.
+- 2026-12-08; Claude (building the pilot); PR from chore/codex-orchestrator; host gate Linux pass, full gate red only for approved locks; 3 fix rounds; about €6.63 and Codex 0.37M; user: 1 approval, balance screenshots.
+
+## Pilot part cap
+
+One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
+
+- plan draft; Codex 52k; 250k.
+- chat test (two turns); Codex about 14k; 250k.
+- part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
+- 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
+- parts 2 and 3 together (mutation check and test fixes covered both): Codex 374k + Vibe 153k = 527k; cap 500k (2 × 250k), about 5% over, from the 8 test gaps.
+
+- 2026-12-08: astra medium built both host scripts with 1 gate pass each; sol medium did every fix and test round; no astra high needed.
