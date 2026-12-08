@@ -63,19 +63,27 @@ One line per task: date; task; size; model; estimate; real.
 
 One row per task, every model (user, 8 Dec). After 5 tasks of a type, propose the cheapest model+effort that still passes; step back up if fix rounds rise. Capacity routing uses these rows for fit estimates.
 
-| Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Time |
+Tokens are the figure the tool itself reports (Codex "tokens used", cached input not counted; Vibe `total_tokens`); times are measured, UTC. A figure nobody reported is written `n/a`, never estimated.
+
+| Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
 |------|------|------------|---------------|-------------|------------|-------------|------|
-| 2026-12-08 | part 2 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 73.9k; 5h +32 | 10 min |
-| 2026-12-08 | part 2 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 65.3k; 5h +2 | 2 min |
+| 2026-12-08 | part 2 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 73,900; 5h +32 | 01:16:15–01:26:15 |
+| 2026-12-08 | part 2 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 65,263; 5h +2 | 01:33:35–01:35:53 |
+| 2026-12-08 | part 3 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 62,782; 5h +22, W +3 | 01:41:21–01:46:29 |
+| 2026-12-08 | part 3 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 48,372; 5h +2, W +1 | 01:52:18–01:54:26 |
 
 ## Reviews
 
 One row per review (user, 8 Dec). Large 4 stays the default; after 5 reviews, propose trying a Flash model on small diffs.
 
-| Date | Diff | Reviewer model | Real findings | False positives | Tokens, cost | Time |
-|------|------|----------------|---------------|-----------------|--------------|------|
-| 2026-12-08 | part 2, 38k chars | Mistral Large 4 | 3 (1 medium, 2 low) | 0 | 39.5k; $0 reported | 190 s |
-| 2026-12-08 | part 2 fixes | Mistral Large 4 | 1 (medium) | 1 (low) | 27.1k; $0 reported | 101 s |
+Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €1.94 of €255 for the four reviews of 8 Dec (about €0.03 each).
+
+| Date | Diff | Reviewer model | Real findings | False positives | Tokens | Start–end (UTC) |
+|------|------|----------------|---------------|-----------------|--------|------|
+| 2026-12-08 | part 2, 38k chars | Mistral Large 4 | 3 (1 medium, 2 low) | 0 | 39,473 | 01:29:50–01:33:00 |
+| 2026-12-08 | part 2 fixes | Mistral Large 4 | 1 (medium) | 1 (low) | 27,068 | 01:39:10–01:40:51 |
+| 2026-12-08 | part 3 | Mistral Large 4 | 3 (low) | 0 | 32,340 | 01:49:56–01:51:57 |
+| 2026-12-08 | part 3 fixes | Mistral Large 4 | 0 (none reported) | 0 | 25,812 | 01:54:32–01:56:10 |
 
 ## Orchestrator pilot
 
