@@ -75,20 +75,25 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | close 8 test gaps | tests, small | Codex sol, medium | 1 of 1 | 0 | 79,291; 5h +5, W +1 | 02:03:53–02:07:57 |
 | 2026-12-08 | pilot per-task token capture | tooling, small | Codex gpt-6.2-sol, medium | n/a (local 52 passed) | 0 | 34,131; 5h +3, W +1 | 08:50:18–08:53:09 |
 | 2026-12-08 | isolate nightly timeout test | tests, small | Codex gpt-6.2-sol, medium | n/a (local 7 passed, 1 skipped) | 0 | 4,442; 5h +1, W +0 | 08:53:09–08:53:48 |
+| 2026-12-08 | require non-editing host Vibe review and probe | host fix, small | Codex gpt-6.2-sol, medium | n/a (local 129 passed, 1 skipped) | 1 | 24,578; 5h +5, W +1 | 10:39:56–10:49:30 |
 
 ## Reviews
 
 One row per review (user, 8 Dec). Large 4 stays the default; after 5 reviews, propose trying a Flash model on small diffs.
 
+Record the Vibe effort reported for each review alongside its model. Use `n/a` when the review does not report it. The owner's Windows Vibe 3.2.0 interactive login probe displayed Mistral Large 4 at medium effort. The two timed-out headless reviews did not record effort.
+
 Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €1.94 of €255 for the four reviews of 8 Dec (about €0.03 each).
 
-| Date | Diff | Reviewer model | Real findings | False positives | Tokens | Start–end (UTC) |
+| Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
 |------|------|----------------|---------------|-----------------|--------|------|
 | 2026-12-08 | part 2, 38k chars | Mistral Large 4 | 3 (1 medium, 2 low) | 0 | 39,473 | 01:29:50–01:33:00 |
 | 2026-12-08 | part 2 fixes | Mistral Large 4 | 1 (medium) | 1 (low) | 27,068 | 01:39:10–01:40:51 |
 | 2026-12-08 | part 3 | Mistral Large 4 | 3 (low) | 0 | 32,340 | 01:49:56–01:51:57 |
 | 2026-12-08 | part 3 fixes | Mistral Large 4 | 0 (none reported) | 0 | 25,812 | 01:54:32–01:56:10 |
 | 2026-12-08 | tests for the 8 gaps | Mistral Large 4 | 0 (none reported) | 0 | 27,834 | 02:08:28–02:10:25 |
+| 2026-12-08 | c5c84ac review rerun 1, timed out | n/a | n/a | n/a | n/a | n/a |
+| 2026-12-08 | c5c84ac review rerun 2, timed out | mistral-large-4-0, effort n/a | n/a | n/a | 0 | n/a (901.11 s elapsed, $0 reported) |
 
 ## Orchestrator pilot
 
