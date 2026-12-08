@@ -40,6 +40,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-07 | 2026-12-07T2129_nightly-timeout-output | test_nightly_test_output | 7/8 | 8/8 | 1 | unavailable | 0 |
 | 2026-12-07 | nightly per-part progress (PR C) | test_nightly_parts | 8/12 | 12/12 | 4 | 61,698 | 0 |
 | 2026-12-07 | pilot part 1 (session_host) | test_session_host | 13/14 | 14/14 (missed one re-run: killed) | 1 | 57,321 | 0 |
+| 2026-12-08 | pilot parts 2 and 3 (host checks, publisher) | test_session_checks, test_publish_pr | 12/20 | 20/20 | 8 | 44,549 + 79,291 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.

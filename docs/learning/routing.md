@@ -71,6 +71,8 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | part 2 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 65,263; 5h +2 | 01:33:35–01:35:53 |
 | 2026-12-08 | part 3 build | host script, medium | Codex astra, medium | 1 of 1 | 1 | 62,782; 5h +22, W +3 | 01:41:21–01:46:29 |
 | 2026-12-08 | part 3 fixes | small fixes, small | Codex sol, medium | 1 of 1 | 0 | 48,372; 5h +2, W +1 | 01:52:18–01:54:26 |
+| 2026-12-08 | mutation check, parts 2 and 3 | mutation check, small | Codex sol, medium | n/a | 0 | 44,549; 5h +2 | 02:00:26–02:03:36 |
+| 2026-12-08 | close 8 test gaps | tests, small | Codex sol, medium | 1 of 1 | 0 | 79,291; 5h +5, W +1 | 02:03:53–02:07:57 |
 
 ## Reviews
 
@@ -84,6 +86,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-08 | part 2 fixes | Mistral Large 4 | 1 (medium) | 1 (low) | 27,068 | 01:39:10–01:40:51 |
 | 2026-12-08 | part 3 | Mistral Large 4 | 3 (low) | 0 | 32,340 | 01:49:56–01:51:57 |
 | 2026-12-08 | part 3 fixes | Mistral Large 4 | 0 (none reported) | 0 | 25,812 | 01:54:32–01:56:10 |
+| 2026-12-08 | tests for the 8 gaps | Mistral Large 4 | 0 (none reported) | 0 | 27,834 | 02:08:28–02:10:25 |
 
 ## Orchestrator pilot
 
@@ -99,3 +102,4 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - chat test (two turns); Codex about 14k; 250k.
 - part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
 - 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
+- parts 2 and 3 together (mutation check and test fixes covered both): Codex 374k + Vibe 153k = 527k; cap 500k (2 × 250k), about 5% over, from the 8 test gaps.
