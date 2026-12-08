@@ -105,15 +105,38 @@ def clone_summary(clone, commit, check_clone):
         yield target
 
 
+def fetch(run, source, branch):
+    fetched = run(
+        [
+            "git",
+            "fetch",
+            "--porcelain",
+            "--no-tags",
+            "--no-recurse-submodules",
+            "--refmap=",
+            str(source),
+            "refs/heads/" + branch,
+        ]
+    ).stdout.split()
+    if len(fetched) != 4 or fetched[3] != "FETCH_HEAD" or not OID.fullmatch(fetched[2]):
+        raise Refused("Fetch result unavailable.")
+    commit = run(["git", "rev-parse", "--verify", fetched[2] + "^{commit}"]).stdout.strip()
+    if commit != fetched[2]:
+        raise Refused("Commit unavailable.")
+    return commit
+
+
 def tree(commit, run):
     # Inspect names and modes before diff or checkout can materialize secret or redirected paths.
+    blobs = {}
     for entry in run(["git", "ls-tree", "-rz", commit]).stdout.rstrip("\0").split("\0"):
         if not entry:
             continue
         meta, name = entry.split("\t", 1)
         parts = name.split("/")
         if (
-            any(part.endswith((" ", ".")) or ":" in part or "\\" in part for part in parts)
+            not name.isprintable()
+            or any(part.endswith((" ", ".")) or ":" in part or "\\" in part for part in parts)
             or any(
                 part.lower() == ".env" or (part.lower().startswith(".env.") and part != ".env.example")
                 for part in parts
@@ -122,6 +145,8 @@ def tree(commit, run):
             or not meta.startswith(("100644 ", "100755 "))
         ):
             raise Refused("Unsupported candidate tree entry.")
+        blobs[name] = meta.split()[2]
+    return blobs
 
 
 def worktrees(run):
@@ -217,7 +242,10 @@ def review(run, commit, directory):
             check=False,
             encoding=None,
         )
-        write(directory / "review_output.txt", proc.stdout)
+        output = proc.stdout
+        if len(output) > 200_000:
+            output = output[:199_994] + b"\n[cut]"
+        write(directory / "review_output.txt", output)
     finally:
         for location, ref in worktrees(run).items():
             if location not in before and ref and ref.startswith("refs/heads/") and ref.endswith(name):
@@ -280,23 +308,29 @@ def host_lock(root):
         yield
 
 
+def clean_counts(directory, commit):
+    record = directory / "review.json"
+    plain(record)
+    data = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
+    if (
+        isinstance(data, dict)
+        and data.get("commit") == commit
+        and data.get("clean") is True
+        and isinstance(counts := data.get("counts"), dict)
+        and all(type(counts.get(key)) is int for key in ("high", "medium", "low"))
+        and counts["high"] == counts["medium"] == 0
+        and counts["low"] >= 0
+    ):
+        return counts
+    raise Refused("Full gate requires a clean review of this commit.")
+
+
 def gate(run, args, commit, directory, checkout, root):
     saved = directory.parent / "gate-protected"
     if os.path.lexists(saved):
         raise Refused("Move the contents of runs/host/gate-protected back into the gate worktree before retrying.")
     if args.full:
-        record = directory / "review.json"
-        data = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
-        if not (
-            isinstance(data, dict)
-            and data.get("commit") == commit
-            and data.get("clean") is True
-            and isinstance(counts := data.get("counts"), dict)
-            and counts.get("high") == counts.get("medium") == 0
-            and type(counts.get("low")) is int
-            and counts["low"] >= 0
-        ):
-            raise Refused("Full gate requires a clean review of this commit.")
+        clean_counts(directory, commit)
     plain(checkout)
     if checkout.resolve() != checkout.absolute():
         raise Refused("Linked gate checkout refused.")
@@ -426,24 +460,11 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=subprocess.run
             raise Refused("Invalid branch.")
         with host_lock(root):
             check_clone(clone)
-            fetched = run(
-                [
-                    "git",
-                    "fetch",
-                    "--porcelain",
-                    "--no-tags",
-                    "--no-recurse-submodules",
-                    str(clone),
-                    "refs/heads/" + args.branch,
-                ]
-            ).stdout.split()
-            if len(fetched) != 4 or fetched[3] != "FETCH_HEAD" or not OID.fullmatch(fetched[2]):
-                raise Refused("Fetch result unavailable.")
-            commit = run(["git", "rev-parse", "--verify", fetched[2] + "^{commit}"]).stdout.strip()
-            if not OID.fullmatch(commit):
-                raise Refused("Commit unavailable.")
+            commit = fetch(run, clone, args.branch)
             directory = root / "runs/host" / commit
             directory.mkdir(parents=True, exist_ok=True)
+            receipt = directory / "full_gate.json"
+            receipt.unlink(missing_ok=True)
             with clone_summary(clone, commit, check_clone):
                 pass
             try:
@@ -476,6 +497,8 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=subprocess.run
             write(directory / "summary.txt", summary)
             with clone_summary(clone, commit, check_clone) as target:
                 write(target, summary, temp_dir=directory)
+            if ok and argv[0] == "gate" and args.full:
+                write(receipt, json.dumps({"commit": commit, "line": summary.splitlines()[0]}))
             print(summary, end="")
             return int(not ok)
     except (ValueError, OSError, subprocess.SubprocessError) as error:

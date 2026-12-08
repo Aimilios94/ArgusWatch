@@ -15,3 +15,5 @@ For a committed candidate, ask the owner to run these from the main checkout wit
 Run `uv run python scripts/session_host.py gate --branch <branch>` for Linux checks.
 Run `uv run python scripts/session_host.py review --branch <branch>` for the diff and proposed tests.
 After each command read `runs/host/<commit>.txt` in the clone. Request the full gate only after a clean review.
+
+The sandbox mounts `.git` read-only. For an approved commit, request escalation for the exact `git commit -F <message-file>` command. The owner approves it in the chat.

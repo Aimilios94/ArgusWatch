@@ -324,3 +324,34 @@ def test_host_lint_uses_trusted_import_and_config(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", lint)
     assert gate.ruff(tmp_path, ["example.py"]) == []
     assert calls == ["check", "format"]
+
+
+@pytest.mark.parametrize("size", [200_000, 200_001])
+def test_review_output_byte_cap(host, size):
+    invoke, _, replies, _, directory = host
+    output = "é" * 100_000 + "x" * (size - 200_000)
+    replies["review"] = output
+    assert invoke("review", "feat/x") == 1
+    raw = output.encode()
+    assert (directory / "review_output.txt").read_bytes() == (raw if size == 200_000 else raw[:199_994] + b"\n[cut]")
+
+
+@pytest.mark.parametrize("action", ["review", "gate", "failed full gate"])
+def test_rerun_invalidates_full_pass(host, action):
+    invoke, _, replies, _, directory = host
+    assert invoke("review", "feat/x") == 0
+    assert invoke("gate", "feat/x", "--full") == 0
+    record = directory / "full_gate.json"
+    assert json.loads(record.read_text()) == {"commit": COMMIT, "line": "GATE PASS win=1/0/0"}
+    if action == "failed full gate":
+        replies["tree"] = f"120000 blob {BASE}\tlink\0"
+        assert invoke("gate", "feat/x", "--full") == 1
+    elif action == "gate":
+        # The fixture creates a fresh checkout for each successful mocked gate.
+        import shutil
+
+        shutil.rmtree(directory.parents[3] / "gate")
+        assert invoke(action, "feat/x") == 0
+    else:
+        assert invoke(action, "feat/x") == 0
+    assert not record.exists()
