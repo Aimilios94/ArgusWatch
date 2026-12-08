@@ -28,9 +28,24 @@ class _Overflow(ValueError):
 
 
 def run_command(args, *, cwd, env, timeout, capture_output, text, check, shell=False):
-    """Drain both pipes concurrently under one byte budget and reap on every exit."""
+    """Drain both pipes under one byte budget and stop Git on failure."""
     if shell or not capture_output or not 0 < timeout <= 30:
         raise ValueError
+    if os.name == "nt":
+        from .windows_git import capture
+
+        returncode, outputs = capture(
+            args, cwd=cwd, env=env, timeout=timeout, byte_limit=limits.MAX_GIT_OUTPUT_BYTES, overflow=_Overflow
+        )
+    else:
+        returncode, outputs = _capture_posix(args, cwd=cwd, env=env, timeout=timeout)
+    if check and returncode:
+        raise ValueError("Git command refused.")
+    stdout, stderr = (b.decode("utf-8") if text else bytes(b) for b in outputs)
+    return subprocess.CompletedProcess(args, returncode, stdout, stderr)
+
+
+def _capture_posix(args, *, cwd, env, timeout):
     with subprocess.Popen(
         args, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False
     ) as child:
@@ -70,10 +85,7 @@ def run_command(args, *, cwd, env, timeout, capture_output, text, check, shell=F
                 thread.join()
         if failed.is_set():
             raise _Overflow
-        if check and child.returncode:
-            raise ValueError("Git command refused.")
-        stdout, stderr = (b.decode("utf-8") if text else bytes(b) for b in outputs)
-        return subprocess.CompletedProcess(args, child.returncode, stdout, stderr)
+        return child.returncode, outputs
 
 
 def _environment():

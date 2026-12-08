@@ -81,6 +81,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | verify host gate failures and prepare worker probe | gate diagnosis, small | Codex gpt-6.2-sol, medium | 0 of 1 (host Linux 1006 passed, 40 failed, 16 skipped; local proposals 119 passed, 1 skipped) | 0 | 25,837; 5h +2, W +0 | 11:38:19–11:50:51 |
 | 2026-12-08 | prepare pinned worker review of 8a24afd | review tooling, small | Codex gpt-6.2-sol, medium | n/a (five mocked outcomes verified) | 0 | 17,554; 5h +2, W +1 | 12:03:10–12:06:51 |
 | 2026-12-08 | mutate launcher tests and connect worker review to host receipts | mutation check and review tooling, small | Codex gpt-6.2-sol, medium | n/a (14 mutations killed, 4 receipt scenarios verified) | 0 | 17,253; 5h +3, W +0 | 12:15:05–12:18:55 |
+| 2026-12-08 | fix Windows oversized Git diff hang | MCP process cleanup, medium | Codex gpt-6.2-sol, medium | n/a (3 sync tests and direct Linux Git check passed; async suite timed out locally) | 0 | 174,883; W +0 | 12:20:06–13:51:29 |
 
 ## Reviews
 

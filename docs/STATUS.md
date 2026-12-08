@@ -1,11 +1,11 @@
 # STATUS
 
 ## For me
-- Where we are: 8a24afd closes the Codex connector exposure in this session. Its Linux gate failed (1006 passed, 40 failed, 16 skipped) on locked tests for the old launchers.
-- Next: lock the two approved launcher test replacements and commit the bookkeeping. All 14 mutations were killed, seven per file.
-- Waiting for you: run the two approved moves and commit on the host. Worker review of 8a24afd was clean with no findings.
-- Costs: last Claude credits €1.37, below the €3 floor. Last Mistral spend €1.96 of €255. Codex week 84% at 12:06 UTC, owner-approved session stop 95%.
-- Open risks: the clean worker review covers 8a24afd. The new commit needs a clean worker review through the host receipt writer before the full gate.
+- Where we are: 06ca93f locked the two approved launcher tests. Linux passed 1074 tests. Windows stalled on the oversized Git diff test, which also failed on master.
+- Next: commit the Windows Git runner fix separately and run the unchanged oversized test with a 120 s process-tree limit. Then review and gate that commit.
+- Waiting for you: run the Windows test, worker review and full gate for the Git fix before publishing `chore/pilot-leftovers`.
+- Costs: last Claude credits €1.37, below the €3 floor. Last Mistral spend €1.96 of €255. Codex week 85%, owner-approved session stop 95% after the current task.
+- Open risks: Windows Git job and pipe handling need host verification. The host gate subprocess still lacks a timeout and is parked for Claude.
 
 Updated 2026-12-08 (Codex gpt-6.2-sol medium, low: Claude).
 
@@ -16,10 +16,10 @@ Updated 2026-12-08 (Codex gpt-6.2-sol medium, low: Claude).
 
 ## Next
 - Worker review of 8a24afd: Mistral Large 4, Medium, 156.0 s and 51,594 reported tokens. The clone report is `runs/host/worker_review_8a24afd.txt`.
-- The owner approved the moves of `checks/proposed/orchestrator/test_session_checks.py` and `checks/proposed/orchestrator/test_session_host.py` to their corresponding locked paths after mutation testing. The nightly timeout replacement remains a separate lock.
+- The approved launcher test replacements are locked in `06ca93f` after all 14 mutations were caught. The nightly timeout replacement remains a separate lock.
 - From the main checkout use `uv run --no-env-file python C:/Worktrees/ArgusWatch-codex/runs/host/worker_review.py --branch chore/pilot-leftovers --commit <full-sha>` to review the new commit through the worker and record its receipt. Run the full Linux and Windows gate with only the two approved locked paths, then read `runs/host/<commit>.txt` in the clone. The owner publishes after the full gate passes.
 - Nightly findings 1–3 from 7 Dec were approved locks. The three-failed-nights rule remains open. Use `/model` → gpt-6.2-astra, medium, for a small slice that fits with the 10-point reserve.
-- After Wed 9 Dec 20:00 UTC, Claude diagnoses the `master` timeout from the host's `runs/nightly/tests_timeout.log` and takes the vault script, its tests, dated balances and read-only Codex refresh for the board. Verify Claude per-task counts with a real transcript if possible. PR (d) stays the Claude-only baseline.
+- After Wed 9 Dec 20:00 UTC, Claude takes the host gate timeout and process-tree cleanup (#56), diagnoses the `master` nightly timeout from `runs/nightly/tests_timeout.log`, and takes the vault script, its tests, dated balances and read-only Codex refresh. Verify Claude per-task counts if possible. PR (d) stays the Claude-only baseline.
 - After that merge, show the user before running: `schtasks /Create /TN "ArgusWatch Vault Sync" /SC HOURLY /TR "C:\Users\aimilios\AppData\Local\Python\pythoncore-3.14-64\pythonw.exe C:\Vault\ArgusWatch\scripts\vault_sync.py" /F`
 
 ## Open
