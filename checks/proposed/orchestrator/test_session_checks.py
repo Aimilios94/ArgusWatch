@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 
 import pytest
@@ -36,13 +37,20 @@ def host(tmp_path):
             out = COMMIT
         elif command[:2] == ["git", "merge-base"]:
             out = BASE
+        elif command[:2] == ["git", "ls-tree"]:
+            out = replies.get("tree", "")
         elif command[:2] == ["git", "diff"]:
             kw["stdout"].write(replies["diff"])
         elif command[:3] == ["git", "worktree", "list"] and replies["ref"]:
             out = f"worktree {tmp_path / 'review'}\0branch refs/heads/{replies['ref']}\0\0"
         elif command[0] == "vibe":
             replies["ref"] = "vibe/" + command[2]
-            out, code = replies["review"], replies["exit"]
+            assert kw["encoding"] is None
+            out, code = replies["review"].encode("utf-8"), replies["exit"]
+            if "export" in replies:
+                result = directory / command[2]
+                result.mkdir()
+                (result / "export.json").write_bytes(replies["export"])
         elif str(root / "scripts/gate.py") in command:
             out = "GATE PARTIAL win=skipped" if "--linux-only" in command else "GATE PASS win=1/0/0"
         return subprocess.CompletedProcess(command, code, out, "")
@@ -66,8 +74,13 @@ def test_invalid_branch(host, branch):
         ("NO FINDINGS", 0, True, True),
         ("SEVERITY: low | a.py:1 | typo", 0, True, True),
         ("SEVERITY: medium | a.py:1 | unsafe", 0, True, False),
+        ("\r\nSEVERITY: low | a.py:1 | typo\r\n \t\r\nSEVERITY: medium | b.py:2 | unsafe\r\n", 0, True, False),
         ("", 0, False, False),
+        (" \n\t", 0, False, False),
         ("NO FINDINGS\nextra", 0, False, False),
+        ("NO FINDINGS\n\nSEVERITY: low | a.py:1 | typo", 0, False, False),
+        ("# Findings\n\nSEVERITY: low | a.py:1 | typo", 0, False, False),
+        ("```\nSEVERITY: low | a.py:1 | typo\n```", 0, False, False),
         ("NO FINDINGS", 2, False, False),
         ("SEVERITY: low | a.py | missing line", 0, False, False),
     ],
@@ -80,6 +93,8 @@ def test_review_and_full_gate(host, output, code, completed, clean):
     assert record["clean"] is clean and record["commit"] == COMMIT
     assert record["counts"] == {"low": int("low | a.py:1" in output), "medium": int("medium" in output), "high": 0}
     assert record["model"] == "default" and record["seconds"] >= 0
+    assert record["tokens"] is None and record["cost_usd"] is None
+    assert (directory / "review_output.txt").read_bytes() == output.encode("utf-8")
     vibe = next(call for call in calls if call[0] == "vibe")
     name = vibe[2]
     assert not name.startswith("vibe")
@@ -105,6 +120,53 @@ def test_review_and_full_gate(host, output, code, completed, clean):
     assert any(call[0] == "docker" for call in calls) is clean
 
 
+@pytest.mark.parametrize(
+    ("export", "model", "tokens", "cost"),
+    [
+        (
+            {
+                "config": {"active_model": "active", "catalog_recommended_model": "recommended"},
+                "usage": {"total_tokens": 123, "cost_usd": 0.05},
+            },
+            "active",
+            123,
+            0.05,
+        ),
+        (
+            {"config": {"catalog_recommended_model": "recommended"}, "usage": {"total_tokens": 0}, "cost_usd": 0},
+            "recommended",
+            0,
+            0,
+        ),
+        ({"config": [], "usage": None}, "default", None, None),
+        ({"usage": {"total_tokens": "123", "cost_usd": "0.05"}}, "default", None, None),
+        (b"{broken", "default", None, None),
+        (b"\xff", "default", None, None),
+    ],
+)
+def test_review_export(host, export, model, tokens, cost):
+    invoke, _, replies, _, directory = host
+    replies["export"] = export if isinstance(export, bytes) else json.dumps(export).encode("utf-8")
+    assert invoke("review", "feat/x") == 0
+    record = json.loads((directory / "review.json").read_text())
+    assert (record["model"], record["tokens"], record["cost_usd"]) == (model, tokens, cost)
+
+
+@pytest.mark.parametrize("name", [".env.local", "nested/.ENV.prod", "nested/.env.example.bak", ".ENV.EXAMPLE"])
+def test_tree_refuses_env_variants(host, name):
+    invoke, calls, replies, _, directory = host
+    replies["tree"] = f"100644 blob {BASE}\t{name}\0"
+    assert invoke("review", "feat/x") == 1
+    assert "Unsupported candidate tree entry." in (directory / "summary.txt").read_text()
+    assert calls[-1] == ["git", "ls-tree", "-rz", COMMIT]
+
+
+def test_tree_allows_env_example(host):
+    invoke, _, replies, _, _ = host
+    replies["tree"] = f"100644 blob {BASE}\tnested/.env.example\0"
+    assert invoke("review", "feat/x") == 0
+
+
 def test_gate_options(host):
     invoke, calls, _, clone, directory = host
     assert invoke("gate", "chore/a", "--scope", "x", "y", "--allow-locked", "z") == 0
@@ -114,6 +176,19 @@ def test_gate_options(host):
     assert docker.count("-v") == 1 and "--env-file" not in docker
     assert "UV_PROJECT_ENVIRONMENT=.venv-linux" in docker and "arguswatch-codex:local" in docker
     assert (directory / "gate.txt").read_text().startswith("GATE PARTIAL")
+
+
+def test_gate_refuses_leftover_protected_files(host):
+    invoke, calls, _, clone, directory = host
+    saved = directory.parent / "gate-protected"
+    saved.mkdir(parents=True)
+    (saved / ".git").write_bytes(b"saved checkout metadata")
+    assert invoke("gate", "feat/x") == 1
+    summary = (directory / "summary.txt").read_text()
+    assert "Move the contents of runs/host/gate-protected back into the gate worktree before retrying." in summary
+    assert (saved / ".git").read_bytes() == b"saved checkout metadata"
+    assert not (clone.parent / "gate").exists()
+    assert calls[-1] == ["git", "ls-tree", "-rz", COMMIT]
 
 
 def test_missing_or_wrong_commit(host):
@@ -140,6 +215,24 @@ def test_linked_result_refused(host, component, tmp_path):
     assert not target.exists() and all(call[0] == "git" for call in calls)
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows junctions only")
+def test_clone_summary_refuses_junction(host, tmp_path):
+    _, _, _, clone, _ = host
+    target = tmp_path / "outside"
+    target.mkdir()
+    junction = clone / "runs"
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(junction), str(target)], check=True, capture_output=True)
+    try:
+        with (
+            pytest.raises(checks.Refused, match=r"^Linked path refused\.$"),
+            checks.clone_summary(clone, COMMIT, check_clone),
+        ):
+            pytest.fail("junction accepted")
+        assert not list(target.iterdir())
+    finally:
+        junction.rmdir()
+
+
 @pytest.mark.parametrize("size", [20_000, 20_001])
 def test_summary_size(host, size, capsys):
     invoke, _, replies, clone, directory = host
@@ -154,8 +247,11 @@ def test_summary_size(host, size, capsys):
 
 def test_oversized_prompt_revokes_old_review(host):
     invoke, calls, replies, _, directory = host
+    empty_prompt, _ = checks.build_prompt.build("reviewer", checks.BRIEF, [], [""])
+    replies["diff"] = b"x" * (200_000 - len(empty_prompt))
     assert invoke("review", "feat/x") == 0
-    replies["diff"] = b"x" * 80_001
+    assert len((directory / "prompt.txt").read_text()) == 200_000
+    replies["diff"] += b"x"
     assert invoke("review", "feat/x") == 1
     assert "Diff too big" in (directory / "summary.txt").read_text()
     assert sum(call[0] == "vibe" for call in calls) == 1
