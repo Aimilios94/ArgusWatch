@@ -27,6 +27,11 @@ Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-d
 | 2026-12-05 | PR (c) c2 Codex fix rounds | 2 → 3 | Re-check of round 2 found 1 medium: the commit write-back copies had no byte cap (2-line fix) | Done: cap locked in `test_caps.py`; #19 merged |
 | 2026-12-06 | PR #26 mode-comparison fix rounds | 2 → 3 | The user asked for the 2 low review findings to be fixed in the PR | Done, re-checked: no findings |
 
+## Pilot exceptions
+
+- 2026-12-08: The owner ran the patched host launcher from commit `0d183e6` on Windows before Vibe reviewed it. This was a safety-only exception to test the review tool itself with the capped probe. The probe hit its deadline with no recorded model usage. The candidate review and full gate remain pending.
+- 2026-12-08: The owner approved a safety-only Windows run of the patched Codex session launcher before Vibe review. Scope is startup isolation and tool inventory verification. The host copy and live restart are pending.
+
 ## Mutation checks
 
 One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks in a row without a real gap → the builder proposes dropping or slimming the rule.

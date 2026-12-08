@@ -76,6 +76,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | pilot per-task token capture | tooling, small | Codex gpt-6.2-sol, medium | n/a (local 52 passed) | 0 | 34,131; 5h +3, W +1 | 08:50:18–08:53:09 |
 | 2026-12-08 | isolate nightly timeout test | tests, small | Codex gpt-6.2-sol, medium | n/a (local 7 passed, 1 skipped) | 0 | 4,442; 5h +1, W +0 | 08:53:09–08:53:48 |
 | 2026-12-08 | require non-editing host Vibe review and probe | host fix, small | Codex gpt-6.2-sol, medium | n/a (local 129 passed, 1 skipped) | 1 | 24,578; 5h +5, W +1 | 10:39:56–10:49:30 |
+| 2026-12-08 | isolate Codex CLI connector startup | host safety fix, small | Codex gpt-6.2-sol, medium | n/a (local 119 passed, 1 skipped) | 0 | 38,283; 5h +11, W +2 | 11:23:43–11:31:27 |
 
 ## Reviews
 
