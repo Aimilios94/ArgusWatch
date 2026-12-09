@@ -4,8 +4,8 @@
 
 - Where we are: #35 (pilot closeout, session-plan rule) and #36 (gate deadlines, review fixes) are merged; master is at b8122df.
 - Next: T3, Claude per-task token counts, then PR (d). T3's first item is the review-prose follow-up for `worker_review.py`.
-- Waiting for you: lock OKs for four proposed tests after Codex checks them (from 10 Dec 16:33); end-of-session usage numbers.
-- Costs: Claude week 1% used, no paid credits (spend cap €100.06 of €100); Codex week 99%; Mistral €2.16 of €255.
+- Waiting for you: lock OKs for four proposed tests after Codex checks them (from 10 Dec 16:33); the skill draft comes after T3's prose follow-up.
+- Costs: Claude session 30%, week 5%, no paid credits (spend cap €100.06 of €100 reached); Codex week 99%; Mistral Vibe €2.38 of €255.
 - Open risks: the review receipt still refuses when Vibe adds prose after its findings; the hourly vault sync task is not created.
 
 Updated 2026-12-09 (Claude Sonnet 5.5; planned Opus; Codex was red).
@@ -20,8 +20,10 @@ Updated 2026-12-09 (Claude Sonnet 5.5; planned Opus; Codex was red).
 ## Next
 1. T3 on `chore/claude-task-usage` (Claude · Opus medium): FIRST item: `worker_review.py` may strip trailing prose only if it fails closed (any stripped text mentioning low, medium, high, critical or a file:line keeps the review NOT CLEAN); the prompt asks Vibe for finding lines or NO FINDINGS only. Then per-task Claude tokens (real start/end, `n/a` if unknown).
 2. PR (d): limits + api + PgRunStore (the Claude-only baseline).
-3. Later: free-text locations (locked-test replacement), exclude `.claude/` and `.vibe/` from ruff format, gate check for fenced files, #57, full-model-name line in the Codex start prompt once under 3,500 chars, vault script and dated balances.
+3. After T3's prose follow-up: draft the skill "fetch branch into clone, worker review, gate" with its tracking hook (uses, rounds per use, failures, revert); owner OK given. Next session: say when `/model` must be switched before the first task if the plan names another model.
+4. Later: free-text locations (locked-test replacement), exclude `.claude/` and `.vibe/` from ruff format, gate check for fenced files, #57, full-model-name line in the Codex start prompt once under 3,500 chars, vault script and dated balances.
 
 ## Open
 - The hourly vault sync task is still NOT created (show the `schtasks` command first, after the vault script merges).
+- The 9 Dec fix-rounds alarm (6 rounds) is real but approved (review shakedown).
 - Lock OKs pending (file by file, after a Codex mutation check): `test_task_usage.py`, `test_nightly_timeout.py`, `test_gate_timeouts.py`, `test_review_formats.py`.
