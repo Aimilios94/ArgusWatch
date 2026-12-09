@@ -80,10 +80,11 @@ def test_windows_half_timeout_returns_124_with_partial_output(monkeypatch, tmp_p
 
 
 def test_linux_half_timeout_removes_the_labelled_container(monkeypatch, tmp_path):
-    calls = []
+    calls, seen = [], {}
     monkeypatch.setattr(gate, "find_sh", lambda: "sh")
 
     def hang(command, **kwargs):
+        seen["id"] = kwargs["env"]["ARGUS_GATE_ID"]
         raise subprocess.TimeoutExpired(command, kwargs["timeout"])
 
     def docker(command, **kwargs):
@@ -94,7 +95,8 @@ def test_linux_half_timeout_removes_the_labelled_container(monkeypatch, tmp_path
     monkeypatch.setattr(gate.subprocess, "run", docker)
     text, code = gate.run_linux(tmp_path, tmp_path / "linux.txt", [])
     assert code == gate.TIMEOUT_CODE and text == ""
-    assert ["docker", "ps", "-q", "--filter", "label=arguswatch.gate=1"] in calls
+    assert len(seen["id"]) == 32
+    assert ["docker", "ps", "-q", "--filter", f"label=arguswatch.gate={seen['id']}"] in calls
     assert ["docker", "rm", "-f", "abc123"] in calls
 
 
@@ -111,7 +113,8 @@ def test_find_sh_uses_path_then_git_for_windows(monkeypatch):
 
 def test_linux_script_labels_its_container():
     text = (Path(__file__).parents[3] / "scripts/linux_tests.sh").read_text(encoding="utf-8")
-    assert "--label arguswatch.gate=1" in text
+    assert '--label "arguswatch.gate=$GATE_ID"' in text
+    assert 'GATE_ID="${ARGUS_GATE_ID:-$$-$(date +%s)}"' in text
 
 
 def test_host_checks_use_the_tree_runner_by_default():
@@ -133,3 +136,18 @@ def test_linux_timeout_handler_survives_a_broken_docker(monkeypatch, tmp_path, f
     monkeypatch.setattr(gate.tree_run, "run", hang)
     monkeypatch.setattr(gate.subprocess, "run", broken)
     assert gate.run_linux(tmp_path, tmp_path / "linux.txt", []) == ("", gate.TIMEOUT_CODE)
+
+
+def test_each_gate_run_gets_its_own_label(monkeypatch, tmp_path):
+    ids = []
+    monkeypatch.setattr(gate, "find_sh", lambda: "sh")
+
+    def hang(command, **kwargs):
+        ids.append(kwargs["env"]["ARGUS_GATE_ID"])
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(gate.tree_run, "run", hang)
+    monkeypatch.setattr(gate.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    gate.run_linux(tmp_path, tmp_path / "a.txt", [])
+    gate.run_linux(tmp_path, tmp_path / "b.txt", [])
+    assert len(set(ids)) == 2

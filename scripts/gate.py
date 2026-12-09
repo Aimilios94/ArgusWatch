@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from fnmatch import fnmatch
@@ -292,7 +293,13 @@ def run_windows(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str,
 
 def run_linux(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, int]:
     out.unlink(missing_ok=True)
-    env = {**os.environ, "ARGUS_CHECKOUT": checkout.as_posix(), "ARGUS_VENV": _linux_venv(checkout)}
+    gate_id = uuid.uuid4().hex
+    env = {
+        **os.environ,
+        "ARGUS_CHECKOUT": checkout.as_posix(),
+        "ARGUS_VENV": _linux_venv(checkout),
+        "ARGUS_GATE_ID": gate_id,
+    }
     args = ["-v", "-rfE", "--tb=short", "--continue-on-collection-errors", *pytest_args]
     code = TIMEOUT_CODE
     try:
@@ -308,7 +315,7 @@ def run_linux(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, i
         # A hung Docker daemon or a missing binary must not crash the deadline path.
         try:
             stale = subprocess.run(
-                ["docker", "ps", "-q", "--filter", "label=arguswatch.gate=1"],
+                ["docker", "ps", "-q", "--filter", f"label=arguswatch.gate={gate_id}"],
                 capture_output=True,
                 text=True,
                 check=False,
