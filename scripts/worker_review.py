@@ -86,8 +86,32 @@ RAW_LIMIT = 6000
 # Mistral varies the finding format between runs, so the prompt shows the one it must use.
 FORMAT_NOTE = (
     "\nEvery finding must include a file:line with the line number, in exactly this form, one example:\n"
-    "low | scripts/gate.py:295 | text"
+    "low | scripts/gate.py:295 | text\n"
+    "Write only finding lines or exactly NO FINDINGS: no title, summary or notes before or after them."
 )
+# Vibe sometimes adds a closing remark after its answer. It may be dropped only when it cannot hide
+# a finding: any word naming a severity, or any file:line, keeps the whole text (and NOT CLEAN).
+SEVERITY_WORD = re.compile(r"\b(?:low|medium|high|critical)\b", re.IGNORECASE)
+FILE_LINE = re.compile(r"\S:[0-9]")
+
+
+def strip_trailing_prose(output, finding):
+    """Return (answer, dropped lines). Fails closed: anything doubtful is returned unchanged."""
+    lines = output.replace("\r\n", "\n").split("\n")
+    last = None
+    for index, line in enumerate(lines):
+        if not line.strip():
+            continue
+        if line == "NO FINDINGS" or finding.fullmatch(line):
+            last = index
+            continue
+        break
+    if last is None:
+        return output, []
+    dropped = [line for line in lines[last + 1 :] if line.strip()]
+    if not dropped or any(SEVERITY_WORD.search(line) or FILE_LINE.search(line) for line in dropped):
+        return output, []
+    return "\n".join(lines[: last + 1]) + "\n", dropped
 
 
 def show_raw_review(directory, printer):
@@ -181,6 +205,14 @@ def worker_runner(checks, commit, run):
             checks.plain(export_path)
             export_path.mkdir(exist_ok=True)
             checks.write(export_path / "export.json", json.dumps(data["export"], ensure_ascii=True))
+            try:
+                answer, dropped = strip_trailing_prose(stdout.decode("utf-8"), checks.FINDING)
+            except UnicodeDecodeError:
+                dropped = []
+            if dropped:
+                stdout = answer.encode("utf-8")
+                shown = checks.tail("\n".join(dropped), RAW_LIMIT)
+                print(f"Dropped {len(dropped)} line(s) of trailing prose from the review:\n{shown}", file=sys.stderr)
         return subprocess.CompletedProcess(command, data["exit"], stdout, stderr)
 
     return launch
