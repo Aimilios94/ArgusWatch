@@ -22,7 +22,12 @@ def alive(pid):
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    return True
+    try:
+        # A killed process nobody has reaped yet (a zombie) is dead, though kill(0) still finds it.
+        state = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rpartition(")")[2].split()[0]
+    except OSError:
+        return True
+    return state != "Z"
 
 
 def test_tree_run_returns_like_subprocess_run():
