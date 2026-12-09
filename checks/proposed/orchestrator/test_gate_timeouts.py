@@ -14,8 +14,10 @@ from scripts import gate, session_checks, tree_run
 
 def alive(pid):
     if os.name == "nt":
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, check=False).stdout
-        return str(pid) in out
+        out = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True, check=False
+        ).stdout
+        return any(line.split('","')[1:2] == [str(pid)] for line in out.splitlines())
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
