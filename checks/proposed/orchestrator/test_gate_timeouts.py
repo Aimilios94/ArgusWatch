@@ -1,0 +1,112 @@
+"""T2: the gate halves and the host checks end a hung step, kill its tree and say why."""
+
+import inspect
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from scripts import gate, session_checks, tree_run
+
+
+def alive(pid):
+    if os.name == "nt":
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, check=False).stdout
+        return str(pid) in out
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def test_tree_run_returns_like_subprocess_run():
+    result = tree_run.run([sys.executable, "-c", "print('hi')"], capture_output=True, text=True, timeout=30)
+    assert (result.returncode, result.stdout.strip()) == (0, "hi")
+    failed = tree_run.run([sys.executable, "-c", "raise SystemExit(3)"], timeout=30)
+    assert failed.returncode == 3
+    with pytest.raises(subprocess.CalledProcessError):
+        tree_run.run([sys.executable, "-c", "raise SystemExit(3)"], timeout=30, check=True)
+
+
+def test_tree_run_kills_the_grandchild_and_keeps_the_partial_output(tmp_path):
+    pidfile = tmp_path / "pid.txt"
+    child = (
+        "import subprocess, sys, time\n"
+        f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+        f"open({str(pidfile)!r}, 'w').write(str(p.pid))\n"
+        "print('started', flush=True)\n"
+        "time.sleep(120)\n"
+    )
+    start = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired) as caught:
+        tree_run.run([sys.executable, "-c", child], capture_output=True, timeout=5)
+    assert time.monotonic() - start < 30
+    assert b"started" in (caught.value.output or b"")
+    pid = int(pidfile.read_text())
+    deadline = time.monotonic() + 10
+    while alive(pid) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    assert not alive(pid)
+
+
+def test_timeouts_are_longer_than_a_healthy_half():
+    # A healthy half takes about 3 to 4 minutes; the cut must leave a wide margin.
+    assert gate.HALF_TIMEOUT_S >= 4 * 4 * 60 - 60
+    assert session_checks.GATE_TIMEOUT_S >= 2 * gate.HALF_TIMEOUT_S
+
+
+def test_windows_half_timeout_returns_124_with_partial_output(monkeypatch, tmp_path):
+    def hang(*args, **kwargs):
+        assert kwargs["timeout"] == gate.HALF_TIMEOUT_S
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"], output="test_a PASSED\n", stderr="")
+
+    monkeypatch.setattr(gate.tree_run, "run", hang)
+    text, code = gate.run_windows(tmp_path, tmp_path / "win.txt", [])
+    assert code == gate.TIMEOUT_CODE
+    assert "test_a PASSED" in text
+    problems = gate.run_problems(text, code)
+    assert problems[0] == f"timed out after {gate.HALF_TIMEOUT_S // 60} min; the process tree was killed"
+
+
+def test_linux_half_timeout_removes_the_labelled_container(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(gate, "find_sh", lambda: "sh")
+
+    def hang(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    def docker(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "abc123\n", "")
+
+    monkeypatch.setattr(gate.tree_run, "run", hang)
+    monkeypatch.setattr(gate.subprocess, "run", docker)
+    text, code = gate.run_linux(tmp_path, tmp_path / "linux.txt", [])
+    assert code == gate.TIMEOUT_CODE and text == ""
+    assert ["docker", "ps", "-q", "--filter", "label=arguswatch.gate=1"] in calls
+    assert ["docker", "rm", "-f", "abc123"] in calls
+
+
+def test_find_sh_uses_path_then_git_for_windows(monkeypatch):
+    monkeypatch.setattr(gate.shutil, "which", lambda name: "/usr/bin/sh")
+    assert gate.find_sh() == "/usr/bin/sh"
+    monkeypatch.setattr(gate.shutil, "which", lambda name: None)
+    monkeypatch.setattr(Path, "is_file", lambda self: str(self).replace("\\", "/") == gate.GIT_BASH_SH[1])
+    assert gate.find_sh() == gate.GIT_BASH_SH[1]
+    monkeypatch.setattr(Path, "is_file", lambda self: False)
+    with pytest.raises(FileNotFoundError):
+        gate.find_sh()
+
+
+def test_linux_script_labels_its_container():
+    text = (Path(__file__).parents[3] / "scripts/linux_tests.sh").read_text(encoding="utf-8")
+    assert "--label arguswatch.gate=1" in text
+
+
+def test_host_checks_use_the_tree_runner_by_default():
+    default = inspect.signature(session_checks.main).parameters["runner"].default
+    assert default is tree_run.run

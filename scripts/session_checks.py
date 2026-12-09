@@ -17,16 +17,21 @@ from tempfile import NamedTemporaryFile, TemporaryFile
 from uuid import uuid4
 
 if __package__:
-    from . import build_prompt
+    from . import build_prompt, tree_run
 else:
     import build_prompt
+    import tree_run
 
 GATE = Path("C:/Worktrees/ArgusWatch-gate")
 BRANCH = re.compile(r"(chore|feat)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 OID = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
-FINDING = re.compile(r"SEVERITY: (high|medium|low) \| [^|\s][^|\r\n]*:[1-9][0-9]* \| (\S.*)")
+FINDING = re.compile(r"(?:SEVERITY: )?(high|medium|low) \| [^|\s][^|\r\n]*:[1-9][0-9]* \| (\S.*)")
 PROMPT_LIMIT = 200_000
 SUMMARY_LIMIT = 20_000
+# The gate runs its two halves side by side, each capped at 15 minutes (scripts/gate.py); this outer
+# deadline is twice that, a backstop for a hang in Git, ruff or the Docker client itself.
+GATE_TIMEOUT_S = 1800
+TAIL_LIMIT = 2000
 VIBE_EFFORT = "medium"
 VIBE_TOOLS = "read_file"
 VIBE_PROBE_CAPS = ("1", "0.05", "4000", "30")
@@ -403,6 +408,21 @@ def review(run, commit, directory, *, probe=False):
     return completed, f"{action} {label} {commit}\n" + (output if completed else diagnostic)
 
 
+def tail(data, limit=TAIL_LIMIT):
+    """The last lines of an output as plain printable text, so a failure shows its real error."""
+    if isinstance(data, bytes):
+        data = data.decode("utf-8", errors="replace")
+    text = (data or "").replace("\r\n", "\n")[-limit:]
+    return "".join(char for char in text if char.isprintable() or char == "\n").strip()
+
+
+def show_tail(directory, text):
+    """Keep the real error of a failed gate: a host-only file and stderr, never the summary the clone reads."""
+    if text:
+        write(directory / "gate_tail.txt", text + "\n")
+        console_print("Last output of the failed gate:\n" + text, file=sys.stderr)
+
+
 def clear_checkout(checkout, keep):
     for item in checkout.iterdir():
         if item.name in keep:
@@ -545,7 +565,14 @@ def gate(run, args, commit, directory, checkout, root):
         command.append("--linux-only")
     failures = directory / "gate_failures.md"
     failures.unlink(missing_ok=True)
-    proc = run(command, check=False)
+    try:
+        proc = run(command, check=False, timeout=GATE_TIMEOUT_S)
+    except subprocess.TimeoutExpired as expired:
+        partial = tail(expired.output, 4000) + "\n" + tail(expired.stderr, 4000)
+        write(directory / "gate.txt", partial)
+        reason = f"GATE FAIL (timed out after {GATE_TIMEOUT_S // 60} min; the process tree was killed)"
+        show_tail(directory, partial)
+        return False, f"{reason}\n{commit}\n"
     write(directory / "gate.txt", proc.stdout + proc.stderr)
     line = proc.stdout.rstrip().split("\n")[-1]
     expected = "PASS" if args.full else "PARTIAL"
@@ -556,10 +583,12 @@ def gate(run, args, commit, directory, checkout, root):
     if failures.exists() and not ok:
         with failures.open(encoding="utf-8") as stream:
             details = stream.read(SUMMARY_LIMIT)
+    if not ok:
+        show_tail(directory, tail(proc.stderr) or tail(proc.stdout))
     return ok, f"{line}\n{commit}\n{details}"
 
 
-def main(argv, root, clone, check_clone, *, checkout=GATE, runner=subprocess.run):
+def main(argv, root, clone, check_clone, *, checkout=GATE, runner=tree_run.run):
     parser = ConsoleParser()
     parser.add_argument("--branch", required=True)
     if argv[0] == "gate":

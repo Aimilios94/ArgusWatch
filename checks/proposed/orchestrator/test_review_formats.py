@@ -1,0 +1,57 @@
+"""T2: the review parser accepts findings with or without the SEVERITY prefix; failures keep the raw text."""
+
+import pytest
+
+from scripts import session_checks as checks
+from scripts import worker_review
+
+
+@pytest.mark.parametrize(
+    ("output", "valid", "low", "medium"),
+    [
+        ("SEVERITY: low | a.py:1 | typo", True, 1, 0),
+        ("low | a.py:1 | typo", True, 1, 0),
+        ("medium | a.py:2 | unsafe", True, 0, 1),
+        ("SEVERITY: low | a.py:1 | typo\nmedium | b.py:2 | unsafe", True, 1, 1),
+        ("NO FINDINGS", True, 0, 0),
+        ("# Findings\nlow | a.py:1 | typo", False, 1, 0),
+        ("low | a.py | no line", False, 0, 0),
+        ("note | a.py:1 | typo", False, 0, 0),
+        ("NO FINDINGS\nlow | a.py:1 | typo", False, 1, 0),
+    ],
+)
+def test_verdict_accepts_both_formats(output, valid, low, medium):
+    ok, counts = checks.verdict(output)
+    assert ok is valid
+    assert (counts["low"], counts["medium"]) == (low, medium)
+
+
+def test_tail_is_short_printable_and_ends_at_the_end():
+    text = "\n".join(f"line {number}" for number in range(2000)) + "\x1b[31m\x00end"
+    out = checks.tail(text, 100)
+    assert len(out) <= 100 and out.endswith("[31mend") and "\x1b" not in out and "\x00" not in out
+    assert checks.tail(None) == "" and checks.tail(b"caf\xc3\xa9\r\nok") == "café\nok"
+
+
+def test_show_tail_writes_a_host_file_and_stderr(tmp_path, capsys):
+    checks.show_tail(tmp_path, "boom")
+    assert (tmp_path / "gate_tail.txt").read_text() == "boom\n"
+    assert "boom" in capsys.readouterr().err
+    checks.show_tail(tmp_path / "missing", "")
+    assert not (tmp_path / "missing").exists()
+
+
+def test_raw_review_is_printed_and_cut(tmp_path):
+    shown = []
+    (tmp_path / "review_output.txt").write_text("low | a.py:1 | typo\n" + "x" * 10_000, encoding="utf-8")
+    worker_review.show_raw_review(tmp_path, shown.append)
+    assert shown[0].startswith("Raw review output") and "low | a.py:1 | typo" in shown[0]
+    assert len(shown[0]) < worker_review.RAW_LIMIT + 200
+
+
+def test_raw_review_is_silent_without_output(tmp_path):
+    shown = []
+    worker_review.show_raw_review(tmp_path, shown.append)
+    (tmp_path / "review_output.txt").write_text("  \n", encoding="utf-8")
+    worker_review.show_raw_review(tmp_path, shown.append)
+    assert shown == []
