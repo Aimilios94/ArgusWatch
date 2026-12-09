@@ -27,3 +27,4 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-08 · 86 mocked tests passed but the first live review and print failed · run every new host script for real once before its tests are locked.
 - 2026-12-08 · The credit estimate was €3 off while the planning chat was active · ask for a screenshot between parts.
 - 2026-12-08 · Codex cannot commit (`.git` is read-only in its sandbox) · the orchestrator commits, or the owner approves the escalation in a Codex-led chat.
+- 2026-12-09 · The next agent only found a Codex session's unpushed work (clone path, branch, commit) because the owner said where it was · after a Codex session the handoff names the clone path, branch and commit of any unpushed work.

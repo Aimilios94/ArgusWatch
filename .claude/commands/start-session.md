@@ -18,5 +18,6 @@ Start of a build session. AGENTS.md is already loaded; don't read it again.
    - where we stand (branch, open PRs, what was last done)
    - nightly review findings, if any, each with your view: agree, disagree or unsure, and why
    - the next step, from `docs/STATUS.md`
+   - the session plan (AGENTS rule 25): per task, agent + model + effort; per agent, its role in a few words (writes, reviews, parked, relays). Show it before starting any task and update it at every model swap
    - your questions, as one numbered list, each with a suggestion
 4. Wait for the user's OK before changing any file, running anything that writes, or starting the next step.
