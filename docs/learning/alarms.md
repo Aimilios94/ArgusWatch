@@ -13,3 +13,7 @@ Cap: 150 lines.
 | 2026-12-08 | usage-codex | 2026-12-08T0108_pilot-host-publish | 2026-12-08T0108_pilot-host-publish: 5h usage 65 vs median 13 of earlier runs |
 | 2026-12-08 | fix-rounds | 2026-12-08T0108_pilot-host-publish/run | 2026-12-08T0108_pilot-host-publish: run needed 3 fix rounds |
 | 2026-12-08 | skipped-cell | 2026-12-08 2026-12-08T0108_pilot-host-publish/My minutes | 'n/a' not in the agreed format |
+| 2026-12-09 | fix-rounds | 2026-12-09T2100_gate-timeout/run | 2026-12-09T2100_gate-timeout: run needed 6 fix rounds |
+| 2026-12-09 | mode-comparison | 3-per-mode | 3 PRs in each mode: propose which mode fits which kind of task (docs/learning/routing.md) |
+| 2026-12-09 | skipped-cell | 2026-12-09 2026-12-09T2100_gate-timeout/Claude % | 'n/a' not in the agreed format |
+| 2026-12-09 | skipped-cell | 2026-12-09 2026-12-09T2100_gate-timeout/My minutes | 'n/a' not in the agreed format |

@@ -29,3 +29,5 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-08 · Codex cannot commit (`.git` is read-only in its sandbox) · the orchestrator commits, or the owner approves the escalation in a Codex-led chat.
 - 2026-12-09 · The next agent only found a Codex session's unpushed work (clone path, branch, commit) because the owner said where it was · after a Codex session the handoff names the clone path, branch and commit of any unpushed work.
 - 2026-12-09 · `uv run ruff format .` on the whole repo reformatted two fenced `.claude/` files (the shell guard fences direct edits only) · format only the changed files (`uv run ruff format <files>`), never the whole repo.
+- 2026-12-09 · A parser change and a summary tail each broke a locked test · run the matching locked tests right after the first edit and keep changes additive.
+- 2026-12-09 · Vibe's finding format varied from run to run and real findings read as "unreadable" · put the exact format with one example in the prompt and always print the raw review on a failure.

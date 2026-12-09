@@ -25,3 +25,5 @@ Cap: 150 lines.
 ## Dot
 - Checks STATUS every 30 min during a build.
 - Resumes 5 min after a limit reset.
+- 2026-12-09 · Claude Sonnet 5.5 (planned Opus) did a medium tool task with 9 Vibe reviews and about 10 fix rounds; slower on locked-test pins, which it hit only by running the gate.
+- 2026-12-09 · Mistral Large 4 as reviewer: useful lows and one real medium; its output format varies, so give the format and an example in the prompt.

@@ -44,4 +44,6 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Pilot host gate, review and publisher; `runs/2026-12-08T0108_pilot-host-publish/spec.md`; base 09a0785.
 | Orchestrator choice | PLAN 47a | sessions per orchestrator, gate passes, fix rounds, cost, user steps | `docs/learning/routing.md` | 7 Dec 2026 | no data yet |
 | Session plan | PLAN 50 | mismatches between planned and actual model/effort per task | `docs/learning/routing.md` | 9 Dec 2026 | no data yet |
-| Gate deadlines and raw review tails | PLAN 50 follow-up (T2, `chore/gate-timeout`) | timed-out gate halves, unreadable reviews, tails shown | `docs/learning/process.md`, `findings.md` | 9 Dec 2026 | no data yet |
+| Gate deadlines and raw review tails | PLAN 51 (T2, `chore/gate-timeout`) | timed-out gate halves, unreadable reviews, tails shown | `docs/learning/process.md`, `findings.md` | 9 Dec 2026 | no data yet |
+- Session plan and pilot closeout (#35); `runs/2026-12-09T2100_gate-timeout/spec.md`; base 576fc81.
+- Gate deadlines and review fixes (#36); `runs/2026-12-09T2100_gate-timeout/spec.md`; base 773c39e.
