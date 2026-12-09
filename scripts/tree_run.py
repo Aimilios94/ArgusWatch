@@ -23,7 +23,10 @@ def kill_tree(proc):
                 stderr=subprocess.DEVNULL,
             )
         except (OSError, subprocess.SubprocessError):
-            proc.kill()  # The root may already have exited.
+            try:
+                proc.kill()
+            except OSError:
+                pass  # The root already exited.
     else:
         try:
             os.killpg(proc.pid, signal.SIGKILL)

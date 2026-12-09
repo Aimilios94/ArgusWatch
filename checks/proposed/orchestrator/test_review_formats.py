@@ -43,7 +43,7 @@ def test_show_tail_writes_a_host_file_and_stderr(tmp_path, capsys):
 
 def test_raw_review_is_printed_and_cut(tmp_path):
     shown = []
-    (tmp_path / "review_output.txt").write_text("low | a.py:1 | typo\n" + "x" * 10_000, encoding="utf-8")
+    (tmp_path / "review_output.txt").write_text("low | a.py:1 | typo\n" + "x" * 10_000, encoding="utf-8", newline="\n")
     worker_review.show_raw_review(tmp_path, shown.append)
     assert shown[0].startswith("Raw review output") and "low | a.py:1 | typo" in shown[0]
     assert len(shown[0]) < worker_review.RAW_LIMIT + 200
@@ -52,6 +52,6 @@ def test_raw_review_is_printed_and_cut(tmp_path):
 def test_raw_review_is_silent_without_output(tmp_path):
     shown = []
     worker_review.show_raw_review(tmp_path, shown.append)
-    (tmp_path / "review_output.txt").write_text("  \n", encoding="utf-8")
+    (tmp_path / "review_output.txt").write_text("  \n", encoding="utf-8", newline="\n")
     worker_review.show_raw_review(tmp_path, shown.append)
     assert shown == []
