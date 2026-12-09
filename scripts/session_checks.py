@@ -25,7 +25,7 @@ else:
 GATE = Path("C:/Worktrees/ArgusWatch-gate")
 BRANCH = re.compile(r"(chore|feat)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 OID = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
-FINDING = re.compile(r"(?:SEVERITY: )?(high|medium|low) \| [^|\s][^|\r\n]*:[1-9][0-9]* \| (\S.*)")
+FINDING = re.compile(r"(?:SEVERITY: )?(high|medium|low) \| [^|\s][^|\r\n]*:[1-9][0-9]*[^|\r\n]* \| (\S.*)")
 PROMPT_LIMIT = 200_000
 SUMMARY_LIMIT = 20_000
 # The gate runs its two halves side by side, each capped at 15 minutes (scripts/gate.py); this outer

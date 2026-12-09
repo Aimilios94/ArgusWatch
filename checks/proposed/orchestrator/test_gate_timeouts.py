@@ -117,3 +117,19 @@ def test_linux_script_labels_its_container():
 def test_host_checks_use_the_tree_runner_by_default():
     default = inspect.signature(session_checks.main).parameters["runner"].default
     assert default is tree_run.run
+
+
+@pytest.mark.parametrize("failure", [OSError("no docker"), subprocess.TimeoutExpired("docker", 20)])
+def test_linux_timeout_handler_survives_a_broken_docker(monkeypatch, tmp_path, failure):
+    monkeypatch.setattr(gate, "find_sh", lambda: "sh")
+
+    def hang(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    def broken(command, **kwargs):
+        assert kwargs["timeout"] == gate.DOCKER_CLEANUP_TIMEOUT_S
+        raise failure
+
+    monkeypatch.setattr(gate.tree_run, "run", hang)
+    monkeypatch.setattr(gate.subprocess, "run", broken)
+    assert gate.run_linux(tmp_path, tmp_path / "linux.txt", []) == ("", gate.TIMEOUT_CODE)

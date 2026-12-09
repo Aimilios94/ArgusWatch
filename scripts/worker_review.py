@@ -83,6 +83,11 @@ print(json.dumps({
 
 
 RAW_LIMIT = 6000
+# Mistral varies the finding format between runs, so the prompt shows the one it must use.
+FORMAT_NOTE = (
+    "\nEvery finding must include a file:line with the line number, in exactly this form, one example:\n"
+    "low | scripts/gate.py:295 | text"
+)
 
 
 def show_raw_review(directory, printer):
@@ -193,6 +198,8 @@ def main():
     from scripts import session_checks as checks
     from scripts import session_host
 
+    if FORMAT_NOTE not in checks.BRIEF:
+        checks.BRIEF += FORMAT_NOTE
     if not checks.OID.fullmatch(args.commit):
         parser.error("--commit requires the full lowercase commit SHA.")
     try:

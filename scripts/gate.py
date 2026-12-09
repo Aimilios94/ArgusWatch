@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # so a slow disk or a cold dependency install is never cut, while a hung test is.
 HALF_TIMEOUT_S = 900
 TIMEOUT_CODE = 124
+DOCKER_CLEANUP_TIMEOUT_S = 20
 GIT_BASH_SH = (
     "C:/Program Files/Git/usr/bin/sh.exe",
     "C:/Program Files/Git/bin/sh.exe",
@@ -304,15 +305,24 @@ def run_linux(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, i
         code = proc.returncode
     except subprocess.TimeoutExpired:
         # Killing the client leaves the throwaway container running; remove it by its gate label.
-        stale = subprocess.run(
-            ["docker", "ps", "-q", "--filter", "label=arguswatch.gate=1"],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        ).stdout.split()
-        if stale:
-            subprocess.run(["docker", "rm", "-f", *stale], capture_output=True, check=False, timeout=60)
+        # A hung Docker daemon or a missing binary must not crash the deadline path.
+        try:
+            stale = subprocess.run(
+                ["docker", "ps", "-q", "--filter", "label=arguswatch.gate=1"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=DOCKER_CLEANUP_TIMEOUT_S,
+            ).stdout.split()
+            if stale:
+                subprocess.run(
+                    ["docker", "rm", "-f", *stale],
+                    capture_output=True,
+                    check=False,
+                    timeout=DOCKER_CLEANUP_TIMEOUT_S,
+                )
+        except (OSError, subprocess.SubprocessError):
+            pass
     return (out.read_text(encoding="utf-8") if out.exists() else ""), code
 
 

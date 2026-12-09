@@ -18,6 +18,9 @@ from scripts import worker_review
         ("low | a.py | no line", False, 0, 0),
         ("note | a.py:1 | typo", False, 0, 0),
         ("NO FINDINGS\nlow | a.py:1 | typo", False, 1, 0),
+        ("low | scripts/gate.py:295 (run_linux) | handler unguarded", True, 1, 0),
+        ("SEVERITY: medium | scripts/gate.py:31-34 | two copies", True, 0, 1),
+        ("low | scripts/worker_review.py (launch) | no line", False, 0, 0),
     ],
 )
 def test_verdict_accepts_both_formats(output, valid, low, medium):
@@ -55,3 +58,20 @@ def test_raw_review_is_silent_without_output(tmp_path):
     (tmp_path / "review_output.txt").write_text("  \n", encoding="utf-8", newline="\n")
     worker_review.show_raw_review(tmp_path, shown.append)
     assert shown == []
+
+
+def test_tail_prints_on_a_greek_console(tmp_path, monkeypatch):
+    import io
+
+    raw = io.BytesIO()
+    console = io.TextIOWrapper(raw, encoding="cp1253", errors="strict")
+    monkeypatch.setattr("sys.stderr", console)
+    checks.show_tail(tmp_path, "\u2502 box drawing \u2514 and \u00e9\u03b1")
+    console.flush()
+    assert b"box drawing" in raw.getvalue()
+    assert "\u2502" in (tmp_path / "gate_tail.txt").read_text(encoding="utf-8")
+
+
+def test_worker_review_prompt_states_the_line_format():
+    assert "low | scripts/gate.py:295 | text" in worker_review.FORMAT_NOTE
+    assert "file:line" in worker_review.FORMAT_NOTE
