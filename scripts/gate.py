@@ -20,14 +20,31 @@ import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from fnmatch import fnmatch
 from pathlib import Path
 
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:  # the file is also loaded by path, not as a package
+    sys.path.insert(0, _HERE)
+import tree_run
+
 ROOT = Path(__file__).resolve().parents[1]
+# One half takes about 3 to 4 minutes when healthy; 15 minutes is about four times that,
+# so a slow disk or a cold dependency install is never cut, while a hung test is.
+HALF_TIMEOUT_S = 900
+TIMEOUT_CODE = 124
+DOCKER_CLEANUP_TIMEOUT_S = 20
+GIT_BASH_SH = (
+    "C:/Program Files/Git/usr/bin/sh.exe",
+    "C:/Program Files/Git/bin/sh.exe",
+    "C:/Program Files (x86)/Git/bin/sh.exe",
+)
 LOCKED = "checks/locked/"
 MAX_FAILURE_LINES = 400
 _EXEMPT_OPEN_RECEIVERS = {
@@ -83,7 +100,9 @@ def pytest_summary(text: str) -> dict[str, int] | None:
 def run_problems(text: str, returncode: int | None) -> list[str]:
     """Why a pytest run can't be trusted: bad exit code, no summary line, or result lines that disagree with it."""
     problems = []
-    if returncode not in (0, 1):
+    if returncode == TIMEOUT_CODE:
+        problems.append(f"timed out after {HALF_TIMEOUT_S // 60} min; the process tree was killed")
+    elif returncode not in (0, 1):
         problems.append(f"pytest exit code {returncode} (interrupted, internal error or no tests)")
     summary = pytest_summary(text)
     if summary is None:
@@ -237,25 +256,81 @@ def _linux_venv(checkout: Path) -> str:
     return ".venv-linux" if _is_linux_venv(checkout / ".venv-linux") else ".venv"
 
 
+def find_sh() -> str:
+    """The Git Bash `sh`, found on PATH or in the usual Git for Windows folders, so the gate also runs from PowerShell."""
+    found = shutil.which("sh")
+    if found:
+        return found
+    for candidate in GIT_BASH_SH:
+        if Path(candidate).is_file():
+            return candidate
+    raise FileNotFoundError("sh not found: run the gate from Git Bash or install Git for Windows")
+
+
+def _decode(data: bytes | str | None) -> str:
+    if isinstance(data, bytes):
+        return data.decode("utf-8", errors="replace")
+    return data or ""
+
+
 def run_windows(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, int]:
     command = ["uv", "run", "--frozen", "pytest", "-v", "-rfE", "--tb=short", "-p", "no:cacheprovider"]
-    proc = subprocess.run(
-        [*command, "--continue-on-collection-errors", *pytest_args],
-        cwd=checkout,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    out.write_text(proc.stdout + proc.stderr, encoding="utf-8", newline="\n")
-    return out.read_text(encoding="utf-8"), proc.returncode
+    try:
+        proc = tree_run.run(
+            [*command, "--continue-on-collection-errors", *pytest_args],
+            cwd=checkout,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=HALF_TIMEOUT_S,
+        )
+        text, code = proc.stdout + proc.stderr, proc.returncode
+    except subprocess.TimeoutExpired as expired:
+        text, code = _decode(expired.output) + _decode(expired.stderr), TIMEOUT_CODE
+    out.write_text(text, encoding="utf-8", newline="\n")
+    return out.read_text(encoding="utf-8"), code
 
 
 def run_linux(checkout: Path, out: Path, pytest_args: list[str]) -> tuple[str, int]:
     out.unlink(missing_ok=True)
-    env = {**os.environ, "ARGUS_CHECKOUT": checkout.as_posix(), "ARGUS_VENV": _linux_venv(checkout)}
+    gate_id = uuid.uuid4().hex
+    env = {
+        **os.environ,
+        "ARGUS_CHECKOUT": checkout.as_posix(),
+        "ARGUS_VENV": _linux_venv(checkout),
+        "ARGUS_GATE_ID": gate_id,
+    }
     args = ["-v", "-rfE", "--tb=short", "--continue-on-collection-errors", *pytest_args]
-    proc = subprocess.run(["sh", str(ROOT / "scripts" / "linux_tests.sh"), out.as_posix(), *args], env=env, check=False)
-    return (out.read_text(encoding="utf-8") if out.exists() else ""), proc.returncode
+    code = TIMEOUT_CODE
+    try:
+        proc = tree_run.run(
+            [find_sh(), str(ROOT / "scripts" / "linux_tests.sh"), out.as_posix(), *args],
+            env=env,
+            check=False,
+            timeout=HALF_TIMEOUT_S,
+        )
+        code = proc.returncode
+    except subprocess.TimeoutExpired:
+        # Killing the client leaves the throwaway container running; remove it by its gate label.
+        # A hung Docker daemon or a missing binary must not crash the deadline path.
+        try:
+            stale = subprocess.run(
+                ["docker", "ps", "-q", "--filter", f"label=arguswatch.gate={gate_id}"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=DOCKER_CLEANUP_TIMEOUT_S,
+            ).stdout.split()
+            if stale:
+                subprocess.run(
+                    ["docker", "rm", "-f", *stale],
+                    capture_output=True,
+                    check=False,
+                    timeout=DOCKER_CLEANUP_TIMEOUT_S,
+                )
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return (out.read_text(encoding="utf-8") if out.exists() else ""), code
 
 
 def ruff(checkout: Path, files: list[str]) -> list[str]:
