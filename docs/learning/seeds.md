@@ -43,3 +43,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Nightly per-part progress and timeout log (PR C); `runs/2026-12-07T2110_nightly-parts/spec.md`; base #30.
 - Pilot host gate, review and publisher; `runs/2026-12-08T0108_pilot-host-publish/spec.md`; base 09a0785.
 | Orchestrator choice | PLAN 47a | sessions per orchestrator, gate passes, fix rounds, cost, user steps | `docs/learning/routing.md` | 7 Dec 2026 | no data yet |
+| Session plan | PLAN 50 | mismatches between planned and actual model/effort per task | `docs/learning/routing.md` | 9 Dec 2026 | no data yet |

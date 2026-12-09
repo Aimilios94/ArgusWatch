@@ -66,3 +66,4 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 - Build workflow v2 (pilot: Dot, Codex specs, worktrees, lessons) → `docs/PLAN.md` "Build workflow v2"; nothing in it is standard until a pilot passes and the user approves
 - Lessons → `docs/LESSONS.md` (written by `/end-session`)
 - Learning → `docs/learning/` (expertise guides go first in Codex and Vibe prompts via `scripts/build_prompt.py`)
+25. Session plan (PLAN point 50): before starting work on any task, the lead agent (any model) shows a short session plan that names only, per task, the agent + model + effort and, per agent, its role in a few words (writes, reviews, parked, relays). It is updated whenever a model swap happens. The run summary records planned vs actual model and effort per task; mismatches go to `docs/learning/routing.md` and feed the 5-task cheapest-option review (rule 24).

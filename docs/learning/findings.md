@@ -82,3 +82,4 @@ From #16, the user, 5 Dec:
 - 2026-12-08: host review printed nothing on a Greek (cp1253) console because of one "é"; type: console encoding; caught live; fixed.
 - 2026-12-08: Vibe said the junction test skips on Linux; false positive (junctions exist only on Windows, where it runs).
 - 2026-12-08: Nightly report for 7 Dec, findings 1–3, flagged approved historical locks. Commits `9b0ba61` and `f25c899` record the owner's OK for the three paths. The current approval log starts later.
+- 2026-12-09: Nightly report for 8 Dec, findings 7–11 (medium, qwen-7b on `backend/app/mcp/` fetch, file and git tools: unbounded loop, ssl_context, unvalidated file read, incomplete statement): false positives, owner's call; the code was reviewed and locked. Findings 4–6 (tests timed out on 3 branches) are real and belong to #56. Findings 1–3 and 12–34 re-flag approved locks.

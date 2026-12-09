@@ -110,6 +110,8 @@ One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails
 - 2026-12-07; Claude (building the pilot); no PR yet; Linux gate pass, Windows tests pass; 2 fix rounds; about €5 and Codex 0.25M; user: 2 chat screen tests, 1 lock approval.
 - 2026-12-08; Claude (building the pilot); PR from chore/codex-orchestrator; host gate Linux pass, full gate red only for approved locks; 3 fix rounds; about €6.63 and Codex 0.37M; user: 1 approval, balance screenshots.
 
+Note 2026-12-09: `worker_review.py` lives only in the Codex clone's `runs/host/`; moving it into the repo belongs with T2 or later.
+
 ## Pilot part cap
 
 One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
