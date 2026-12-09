@@ -23,6 +23,7 @@ Cap: 150 lines.
 | 2026-12-07 | 2026-12-07T2110_nightly-parts | PR C: nightly per-part progress and timeout log; Obsidian vault; 2 tests locked | Claude Sonnet 5.5 (orchestrate; budget mode); Codex gpt-6.2-sol medium | T 8.1M (approx. share), about €6.6 paid credits | 5h 7→20, W 55→57, T 0.19M | 1 | 2 | 110 | Pushed; gate Linux 934 / Windows 919; mutation checks 12/12 and 8/8 | budget | 1 | 6 |
 | 2026-12-07 | 2026-12-07T2250_pilot-session-host | Orchestrator pilot: plan, approval, part 1 (session_host), 1 test locked | Claude Sonnet 5.5 (orchestrate; low: Claude); Codex gpt-6.2-astra high (plan, build), gpt-6.2-sol medium (fixes, mutation) | T 10.2M, about €5 paid credits | 5h 20→64, W 57→64, T 0.25M | 2 | 2 | 60 | Pushed, no PR; Windows 919, new test 40 on Linux; mutation 14/14 | budget | 0 | 8 |
 | 2026-12-08 | 2026-12-08T0108_pilot-host-publish | Orchestrator pilot parts 2 and 3 (host gate and review, publish script); 2 tests locked; model tracking | Claude Sonnet 5.5 (orchestrate; low: Claude); Codex gpt-6.2-astra medium (builds), gpt-6.2-sol medium (fixes, tests, mutation) | T 10.5M, about €6.63 paid credits (planning chat included) | 5h 0→65, W 64→74, T 0.37M | 3 | 5 | n/a | PR open; Windows 1021; Linux gate pass; mutation 20/20 | budget | 0 | 8 |
+| 2026-12-09 | 2026-12-09T2100_gate-timeout | #35 pilot closeout and session plan; #36 gate deadlines, parser formats, worker_review in repo, nightly diagnosis | Claude Sonnet 5.5 (planned Opus; plan, code, gate); Vibe Mistral Large 4 (reviews) | n/a | n/a | 6 | 9 | n/a | Merged (#35, #36) | normal | 1 | 25 |
 
 ## Sessions
 
@@ -38,6 +39,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-08 | 8e216d12 (pilot parts 2 and 3) | 3,600 | est.: auto-loaded files, characters / 4 |
 | 2026-12-08 | 01a254d4 (pilot leftovers) | 4,900 | est.: loaded project prompt and memory, characters / 4 |
 | 2026-12-08 | 2026-12-08T1136_pilot-resume | 4,260 | est.: AGENTS.md, Codex expertise and startup prompt, characters / 4. No project skills, exposed MCP server tools or subagents |
+| 2026-12-09 | 2026-12-09T2100_gate-timeout | 5,200 | est.: auto-loaded files, characters / 4 |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 
@@ -54,5 +56,6 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - Claude: session and weekly % (also in `runs/usage/latest.json` when the status line has run), paid credits left in € (screenshot).
 - ChatGPT / Codex: 5-hour and weekly % (`uv run python scripts/usage.py codex`).
 - Mistral (Vibe): monthly budget, screenshot of admin.mistral.ai → Billing → Subscription (Vibe € of €255, resets on the 1st; pay-as-you-go off). 7 Dec 2026: €1.62 of €255.
-- Last screenshot, 2026-12-08 about 02:20 UTC: Claude paid credits €7.91 left; Mistral (Vibe) €1.96 of €255. Monthly spend cap at 01:25: €69.21 of €82 used (a hard limit).
+- Screenshots, 2026-12-09 about 21:00 UTC: Claude session 7%, weekly 1%, credits €0 (monthly spend limit €100.06 of €100); Mistral (Vibe) €2.16 of €255.
+- Earlier screenshot, 2026-12-08 about 02:20 UTC: Claude paid credits €7.91 left; Mistral (Vibe) €1.96 of €255. Monthly spend cap at 01:25: €69.21 of €82 used (a hard limit).
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.

@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 2 | 80.60M | €5.32 | n/a | 320 | 3.5 | n/a | n/a |
+| normal | 3 | 80.60M (n=2) | €5.32 (n=2) | n/a | 320 (n=2) | 4.3 | 1 (n=1) | 25 (n=1) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -82,6 +82,10 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-08 | prepare pinned worker review of 8a24afd | review tooling, small | Codex gpt-6.2-sol, medium | n/a (five mocked outcomes verified) | 0 | 17,554; 5h +2, W +1 | 12:03:10–12:06:51 |
 | 2026-12-08 | mutate launcher tests and connect worker review to host receipts | mutation check and review tooling, small | Codex gpt-6.2-sol, medium | n/a (14 mutations killed, 4 receipt scenarios verified) | 0 | 17,253; 5h +3, W +0 | 12:15:05–12:18:55 |
 | 2026-12-08 | fix Windows oversized Git diff hang | MCP process cleanup, medium | Codex gpt-6.2-sol, medium | n/a (3 sync tests and direct Linux Git check passed; async suite timed out locally) | 0 | 174,883; W +0 | 12:20:06–13:51:29 |
+| 2026-12-09 | T1 pilot closeout and session-plan rule (#35) | docs, small | Claude Sonnet 5.5, effort n/a (planned: Claude Opus low) | raw gate 1 of 1 (Windows 1049, Linux 1074 passed) | 2 | n/a (Claude tokens not measured; T3 builds the count) | 21:01–n/a |
+| 2026-12-09 | T2 gate deadlines, review fixes (#36) | host tooling, medium | Claude Sonnet 5.5, effort n/a (planned: Claude Opus high) | raw gate 1 of 1 (Windows 1049, Linux 1074 passed, proposed 40 and 39) | 4 | n/a | n/a |
+| 2026-12-09 | T1 docs diff, 4 reviews (e72e6b7, 761583d, 87c0e45) | Mistral Large 4 via the worker | 6 low (5 fixed, 1 accepted) | 0 | see `runs/host/<commit>/review.json` | n/a |
+| 2026-12-09 | T2 diff, 5 reviews (1d6c933 to 95181dd) | Mistral Large 4 via the worker | 1 medium and 3 low fixed, 2 low left and logged | 2 (locked-test pin, already answered) | see `runs/host/<commit>/review.json` | n/a |
 
 ## Reviews
 
@@ -124,3 +128,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - 47b per-task token capture and timeout-test isolation, separately: Codex 34,131 and 4,442 of 250,000 each. Vibe pending. Fit estimate per small part 5h +7 / W +1, with 10-point reserve; actual +3 / +1 and +1 / +0.
 
 - 2026-12-08: astra medium built both host scripts with 1 gate pass each; sol medium did every fix and test round; no astra high needed.
+
+Planned vs actual (AGENTS rule 25), 2026-12-09: the plan said Claude Opus for T1 and T2; the session ran on Claude Sonnet 5.5 (effort not reported). No `/model` switch was confirmed. Mismatch logged; both tasks passed their gates, so Sonnet is a candidate for docs and tooling tasks of this size.
+Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (about €0.02 each).
