@@ -49,3 +49,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-09 | Publish #35 on raw gate results plus raw review lines (receipt path blocked by the parser) | yes | yes | Merged |
 | 2026-12-09 | Parser fix, option A: keep the required `:line`, allow text after it (locked case pins no-line locations) | yes | yes, plus a format example in the prompt | Worked; one prose line still breaks the receipt |
 | 2026-12-09 | Fix the medium with a per-run container label, then publish #36 on lows only | yes | yes; delete `chore/codex-orchestrator` | Merged; local and remote branch deleted |
+| 2026-12-09 | Run the raw gate on #37 and skip the review tonight; decide next session whether end-of-session docs PRs are exempt from the review (rule 11) | owner-directed | yes | Raw gate on the final head, result in the PR; decision open |

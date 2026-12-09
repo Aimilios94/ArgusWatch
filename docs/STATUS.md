@@ -25,5 +25,6 @@ Updated 2026-12-09 (Claude Sonnet 5.5; planned Opus; Codex was red).
 
 ## Open
 - The hourly vault sync task is still NOT created (show the `schtasks` command first, after the vault script merges).
+- Decision for next session: are end-of-session docs PRs exempt from the Vibe review (AGENTS rule 11)? If yes, write the exemption into AGENTS.md and docs/PLAN.md; if no, `/end-session` must include the review. #37 was merged without one on the owner's call (raw gate only).
 - The 9 Dec fix-rounds alarm (6 rounds) is real but approved (review shakedown).
 - Lock OKs pending (file by file, after a Codex mutation check): `test_task_usage.py`, `test_nightly_timeout.py`, `test_gate_timeouts.py`, `test_review_formats.py`.
