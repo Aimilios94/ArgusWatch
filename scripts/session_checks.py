@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 from contextlib import ExitStack, contextmanager
+from fnmatch import fnmatchcase
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryFile
 from uuid import uuid4
@@ -25,7 +26,11 @@ else:
 GATE = Path("C:/Worktrees/ArgusWatch-gate")
 BRANCH = re.compile(r"(chore|feat)/[A-Za-z0-9][A-Za-z0-9._/-]*")
 OID = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
-FINDING = re.compile(r"(?:SEVERITY: )?(high|medium|low) \| [^|\s][^|\r\n]*:[1-9][0-9]*[^|\r\n]* \| (\S.*)")
+FINDING = re.compile(r"(?:SEVERITY: )?(high|medium|low) \| ([^|\s][^|\r\n]*:[1-9][0-9]*[^|\r\n]*) \| (\S.*)")
+SEVERITIES = ("high", "medium", "low")
+FINDING_LIMIT = 200
+LOCATION_LIMIT = 300
+DOCS_SCOPE = ("docs/STATUS.md", "docs/USAGE.md", "DECISIONS.md", "docs/LESSONS.md", "docs/learning/*")
 PROMPT_LIMIT = 200_000
 SUMMARY_LIMIT = 20_000
 # The gate runs its two halves side by side, each capped at 15 minutes (scripts/gate.py); this outer
@@ -183,18 +188,29 @@ def worktrees(run):
     return result
 
 
-def verdict(output):
-    counts = dict.fromkeys(("high", "medium", "low"), 0)
+def parse_review(output):
+    counts = dict.fromkeys(SEVERITIES, 0)
+    findings, cut_locations = [], []
     lines = [line for line in output.split("\n") if line.strip()]
     if lines == ["NO FINDINGS"]:
-        return True, counts
+        return True, counts, findings, cut_locations
     valid = bool(lines)
     for line in lines:
         match = FINDING.fullmatch(line)
         if match and line.isprintable():
             counts[match[1]] += 1
+            if len(findings) < FINDING_LIMIT:
+                location = match[2].strip()
+                if len(location) > LOCATION_LIMIT:
+                    cut_locations.append(len(findings))
+                findings.append({"severity": match[1], "location": location[:LOCATION_LIMIT]})
         else:
             valid = False
+    return valid, counts, findings, cut_locations
+
+
+def verdict(output):
+    valid, counts, _, _ = parse_review(output)
     return valid, counts
 
 
@@ -379,7 +395,7 @@ def review(run, commit, directory, *, probe=False):
                 run(["git", "worktree", "remove", str(location)])
                 run(["git", "branch", "-d", ref.removeprefix("refs/heads/")])
     output = output.replace("\r\n", "\n")
-    valid, counts = verdict(output)
+    valid, counts, findings, cut_locations = parse_review(output)
     completed = valid and returncode == 0 and (not probe or output.strip() == "NO FINDINGS")
     clean = completed and not (counts["medium"] or counts["high"])
     model, tokens, cost, stop = review_metadata(output_dir)
@@ -390,6 +406,9 @@ def review(run, commit, directory, *, probe=False):
             {
                 "commit": commit,
                 "clean": clean,
+                "completed": completed,
+                "findings": findings,
+                **({"cut_locations": cut_locations} if cut_locations else {}),
                 "model": model,
                 "effort": VIBE_EFFORT,
                 "tokens": tokens,
@@ -453,28 +472,112 @@ def host_lock(root):
         yield
 
 
-def clean_counts(directory, commit):
+def review_record(directory):
     record = directory / "review.json"
-    plain(record)
-    data = json.loads(record.read_text(encoding="utf-8")) if record.exists() else {}
+    try:
+        plain(record)
+        return json.loads(record.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
+def review_counts(data, commit):
     if (
         isinstance(data, dict)
         and data.get("commit") == commit
-        and data.get("clean") is True
         and isinstance(counts := data.get("counts"), dict)
-        and all(type(counts.get(key)) is int for key in ("high", "medium", "low"))
-        and counts["high"] == counts["medium"] == 0
-        and counts["low"] >= 0
+        and all(type(counts.get(key)) is int and counts[key] >= 0 for key in SEVERITIES)
     ):
         return counts
+    return None
+
+
+def clean_counts(directory, commit):
+    data = review_record(directory)
+    counts = review_counts(data, commit)
+    if counts is not None and data.get("clean") is True and counts["high"] == counts["medium"] == 0:
+        return counts
     raise Refused("Full gate requires a clean review of this commit.")
+
+
+def check_accepted_findings(directory, commit, accepted):
+    reason = "Full gate requires a completed review with findings for this commit."
+    data = review_record(directory)
+    counts = review_counts(data, commit)
+    if counts is None or data.get("completed") is not True:
+        raise Refused(reason)
+    findings = data.get("findings")
+    if not isinstance(findings, list) or len(findings) > FINDING_LIMIT:
+        raise Refused(reason)
+    totals = dict.fromkeys(SEVERITIES, 0)
+    serious_locations = set()
+    for finding in findings:
+        if (
+            not isinstance(finding, dict)
+            or (severity := finding.get("severity")) not in SEVERITIES
+            or not isinstance(location := finding.get("location"), str)
+            or not location.isprintable()
+            or not 0 < len(location) <= LOCATION_LIMIT
+        ):
+            raise Refused(reason)
+        totals[severity] += 1
+        if severity != "low":
+            serious_locations.add(location)
+    if any(totals[key] != counts[key] for key in ("high", "medium")):
+        raise Refused(reason)
+
+    # Indices distinguish shortened locations from complete locations of exactly 300 characters.
+    cut_locations = data.get("cut_locations", [])
+    if not isinstance(cut_locations, list) or any(
+        type(index) is not int or not 0 <= index < len(findings) or len(findings[index]["location"]) != LOCATION_LIMIT
+        for index in cut_locations
+    ):
+        raise Refused(reason)
+    accepted_locations = set(accepted)
+    if any(
+        findings[index]["severity"] != "low" or findings[index]["location"] in accepted_locations
+        for index in cut_locations
+    ):
+        raise Refused("Truncated finding location cannot be accepted.")
+    if serious_locations - accepted_locations:
+        raise Refused("Unaccepted high or medium finding.")
+    if accepted_locations - serious_locations:
+        raise Refused("Accepted location matches no high or medium finding.")
+
+
+def check_docs_scope(run, commit):
+    base = run(["git", "merge-base", "refs/heads/master", commit]).stdout.strip()
+    if not OID.fullmatch(base):
+        raise Refused("Merge base unavailable.")
+    changed = run(
+        [
+            "git",
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            "--no-relative",
+            "--ignore-submodules=none",
+            base,
+            commit,
+            "--",
+        ],
+        encoding=None,
+    ).stdout
+    for path in changed.decode("utf-8").split("\0")[:-1]:
+        if not any(fnmatchcase(path, pattern) for pattern in DOCS_SCOPE):
+            raise Refused("Docs-only gate has out-of-scope changes.")
 
 
 def gate(run, args, commit, directory, checkout, root):
     saved = directory.parent / "gate-protected"
     if os.path.lexists(saved):
         raise Refused("Move the contents of runs/host/gate-protected back into the gate worktree before retrying.")
-    if args.full:
+    if args.docs_only:
+        check_docs_scope(run, commit)
+    elif args.accept_finding:
+        check_accepted_findings(directory, commit, args.accept_finding)
+    elif args.full:
         clean_counts(directory, commit)
     plain(checkout)
     if checkout.resolve() != checkout.absolute():
@@ -557,7 +660,7 @@ def gate(run, args, commit, directory, checkout, root):
         "--run",
         str(directory),
         "--scope",
-        *args.scope,
+        *(DOCS_SCOPE if args.docs_only else args.scope),
         "--allow-locked",
         *args.allow_locked,
     ]
@@ -593,6 +696,8 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=tree_run.run):
     parser.add_argument("--branch", required=True)
     if argv[0] == "gate":
         parser.add_argument("--full", action="store_true")
+        parser.add_argument("--accept-finding", action="append", default=[])
+        parser.add_argument("--docs-only", action="store_true")
         for flag in ("--scope", "--allow-locked"):
             parser.add_argument(flag, nargs="+", action="extend", default=[])
     else:
@@ -615,6 +720,13 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=tree_run.run):
         return runner(command, **(options | kwargs))
 
     try:
+        if argv[0] == "gate":
+            if args.accept_finding and not args.full:
+                raise Refused("--accept-finding requires --full.")
+            if args.docs_only and not args.full:
+                raise Refused("--docs-only requires --full.")
+            if args.docs_only and args.accept_finding:
+                raise Refused("--docs-only and --accept-finding cannot be combined.")
         if not BRANCH.fullmatch(args.branch) or ".." in args.branch:
             raise Refused("Invalid branch.")
         with host_lock(root):
@@ -643,6 +755,8 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=tree_run.run):
                                 "tokens": None,
                                 "cost_usd": None,
                                 "clean": False,
+                                "completed": False,
+                                "findings": [],
                                 "counts": {"high": 0, "medium": 0, "low": 0},
                                 "seconds": 0,
                             }
@@ -658,15 +772,24 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=tree_run.run):
                 action = "PROBE" if probe else argv[0].upper()
                 ok, summary = False, f"{action} FAIL {commit}\n{reason}"
             summary = summary.rstrip() + "\n"
-            if len(summary) > SUMMARY_LIMIT:
-                summary = summary[: SUMMARY_LIMIT - 7] + "\n[cut]\n"
-            write(directory / "summary.txt", summary)
+            full_receipt = None
+            if ok and argv[0] == "gate" and args.full:
+                full_receipt = {"commit": commit, "line": summary.split("\n", 1)[0]}
+                if args.accept_finding:
+                    full_receipt["accepted"] = args.accept_finding
+                    summary += "accepted: " + "; ".join(args.accept_finding) + "\n"
+                if args.docs_only:
+                    full_receipt["docs_only"] = True
+            saved_summary = summary
+            if len(saved_summary) > SUMMARY_LIMIT:
+                saved_summary = saved_summary[: SUMMARY_LIMIT - 7] + "\n[cut]\n"
+            write(directory / "summary.txt", saved_summary)
             if not probe:
                 with clone_summary(clone, commit, check_clone) as target:
-                    write(target, summary, temp_dir=directory)
-            if ok and argv[0] == "gate" and args.full:
-                write(receipt, json.dumps({"commit": commit, "line": summary.splitlines()[0]}))
-            console_print(summary, end="")
+                    write(target, saved_summary, temp_dir=directory)
+            if full_receipt is not None:
+                write(receipt, json.dumps(full_receipt))
+            console_print(summary if full_receipt and "accepted" in full_receipt else saved_summary, end="")
             return int(not ok)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         console_print(str(error) if isinstance(error, Refused) else "Host check unavailable.", file=sys.stderr)

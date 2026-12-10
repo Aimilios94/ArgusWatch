@@ -105,6 +105,24 @@ def test_accepted_review_still_requires_passing_gate(host, capsys):
     assert not (directory / "full_gate.json").exists()
 
 
+def test_truncated_finding_location_cannot_be_accepted(host, capsys):
+    invoke, _, replies, _, directory = host
+    prefix = "é" * 298 + ":1"
+    original = prefix + "X"
+    replies["review"] = f"high | {prefix} | exact boundary"
+    assert invoke("review", BRANCH) == 0
+    assert invoke("gate", BRANCH, "--full", "--accept-finding", prefix) == 0
+
+    replies["review"] = f"high | {original} | truncated"
+    assert invoke("review", BRANCH) == 0
+    assert read_json(directory / "review.json")["findings"] == [{"severity": "high", "location": prefix}]
+    capsys.readouterr()
+    for location in (prefix, original):
+        assert invoke("gate", BRANCH, "--full", "--accept-finding", location) == 1
+        assert capsys.readouterr().out == f"GATE FAIL {COMMIT}\nTruncated finding location cannot be accepted.\n"
+        assert not (directory / "full_gate.json").exists()
+
+
 def test_long_accept_list_prints_every_location(host, capsys):
     invoke, _, _, clone, directory = host
     locations = ["a" * 294 + f".py:{i:02}" for i in range(10, 77)]
