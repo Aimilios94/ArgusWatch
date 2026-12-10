@@ -2,9 +2,9 @@
 
 ## For me
 
-- Where we are: #39 merged (master 1efeeb5). The 6 tests are locked on `chore/locks-2026-12-10` (mutation check 33/50 → 50/50; gate Windows 1125, Linux 1150); its PR is open, waiting for your merge.
-- Next: pilot tools + skill draft; then PR (d) on Opus high.
-- Waiting for you: the merge of the locks PR; the yes to make the pilot tools standard.
+- Where we are: #40 merged (master e6ca51b, 6 tests locked). Task 2 approved (owner, 10 Dec): standard host tools on `feat/host-tools-standard`; Codex astra high writing spec + proposed tests (started 19:02 UTC, run folder `runs/2026-12-10T1905_host-tools/`, session 1b39d9d8).
+- Next: Codex sol medium codes; docs lines (AGENTS, PLAN 54/52, MAP, dot.md, seeds, process); stop_gate.py patch for the owner's Copy-Item; gate with today's path (raw gate.sh both halves + worker review); then the skill draft; then PR (d) on Opus high.
+- Waiting for you: OK on the shown DECISIONS row; later the Copy-Item for `stop_gate.py` and the lock OKs.
 - Costs (10 Dec ~18:15 UTC): Claude session 11%, week 13%, no paid overflow (spend cap €100.06 of €100); Codex 5h 10%, week 2% (18:48); Mistral Vibe €2.46 of €255.
 - Open risks: the hourly vault sync task is not created; `session_host.py` silently picks sol medium if model flags are left out.
 
