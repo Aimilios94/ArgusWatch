@@ -59,6 +59,10 @@ One line per task: date; task; size; model; estimate; real.
 - 2026-12-08; pilot part 2 (first logged fit check: Codex 5h 0, W 64 + 10 reserve, fits); medium; Codex astra medium; 5h 20 / W 4; 5h 32 / W 5 (build), 5h 2 / W 0 (fix, sol).
 - 2026-12-08; pilot part 3; medium; Codex astra medium; 5h 30 / W 5 (34→74, 69→84 with the reserve: fits, barely).
 - 2026-12-10; label error at `/start-session` (Claude Sonnet 5.5): it said `low: Claude, Codex` because Claude's reached monthly spend cap (€100.06 of €100) was read as red, though its plan windows were green (session 30%, weekly 5%); the owner corrected it to `low: Codex`. Fix: PLAN 45, AGENTS 17, `start-session.md` and the Codex start prompt now say that a reached spend cap only blocks paid overflow and never makes a model red alone. Measured: label corrections by the owner at session start.
+- 2026-12-10; PR (d) d1 (api service); medium; Claude Opus 5.5 high; plan share of 60–120M ≈ 12–24M / W 2–3; 3.65M total (69k w/o cache reads), session 34→42, W 20→21.
+- 2026-12-10; PR (d) d2 (PgRunStore); medium; Claude Opus 5.5 high; corrected after d1: ~5–8M / W ~1–2; 2.5M total (46k), session 42→47, W 21→21.
+- 2026-12-10; PR (d) remaining-estimate revision: after d1 "~6 %" (≈40M at the plan's 7M per 1 %), then "~11 %" (same 40M at d1's own 3.6M per 1 %). Cause: the weekly reading is whole percent, so one sub-task's "1 point" is ±1 point of rounding; d1 alone overstated the rate. d1+d2 together: 6.15M for 1 point (20→21) ≈ 6M per 1 % → best estimate ~7 % for d3–d5 + review/gate/fixes; the brake uses 11 % as the cautious high end until a reading of several points exists. Lesson: compute the rate over the whole PR so far, never from one sub-task's 1-point move.
+- 2026-12-10; PR (d) d3 (repo lock, spec-free baseline); hard; Claude Opus 5.5 high; estimate session +15–25, W ~2; real: 3.45M total (60k w/o cache reads) by the tool's count at 21:04 (the last messages may not be in the transcript yet); session and W readings at the next report.
 
 ## Tasks
 

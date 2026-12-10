@@ -4,8 +4,9 @@
 
 - Where we are: PR (d) on `feat/pr-d-api-runstore`; d1 done (redis/arq/fakeredis, `backend/Dockerfile`, allowlist `.dockerignore`, `backend/app/main.py`, compose `api` with the shared `x-projects-mounts` block; worker's `docker compose config` identical before/after; throwaway smoke test healthy).
 - d2 done: migration 0002 (nullable `role`, `deadline` on `run`; owner's option A), `backend/app/runs/pg_store.py`, `main.py` uses `PgRunStore`; proposed tests in `checks/proposed/runs/` (9 offline incl. d1's `main.py`, 3 integration; passed on a throwaway Postgres, twice).
-- Next: d3 repo lock (spec-free baseline), then d4, d5 (stack tests) per `docs/plans/pr-d.md`.
-- Waiting for you: `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` = the PC's MagicDNS name and `https://` + it (owner adds; `MCP_TOKEN_SECRET` is set). No passkey enrolment until the real name is in.
+- d3 done (spec-free baseline): `backend/app/safety/repo_lock.py` (Lua-atomic lock with owner token + TTL, FIFO ticket queue with dead-ticket expiry, renewal that stops the work with `LockLost`, re-queue as a fresh deferred arq job); `fakeredis[lua]` dev extra; proposed tests in `checks/proposed/queue/` (20 with fakeredis + a real arq worker, stable over 4 runs; 1 integration on a throwaway Redis 8, passed twice).
+- Next: d4 (queue refuses a repo with no `AGENTS.md`), then d5 (stack tests, MAP/AGENTS/DECISIONS/PLAN, `-m integration` inside the `api` container).
+- `.env`: `MCP_TOKEN_SECRET`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` set by the owner (10 Dec). No passkey enrolment until the real tailnet name is in.
 - Review notes (owner, 10 Dec): the Vibe prompt must explicitly check `.dockerignore` (allowlist only, `.env` never let in) and `backend/Dockerfile` (no secrets, no host ports).
 - Brake (owner, 10 Dec): continue while weekly % + remaining PR (d) high estimate + 10 % reserve < 70 %. d1: 3.65M total tokens, week 20 → 21 %; d2: 2.5M (measured at 20:54). Remaining estimate corrected to ~11 % (21 + 11 + 10 = 42 %).
 - Costs this week (10 Dec ~20:00 UTC): Claude session 16%, week 17% (Usage page: at this pace it runs out Tue, before the Wed 16 Dec reset); Codex 5h 59%, week 9%; Mistral €2.59 of €255.
