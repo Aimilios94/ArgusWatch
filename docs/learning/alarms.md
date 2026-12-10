@@ -17,3 +17,6 @@ Cap: 150 lines.
 | 2026-12-09 | mode-comparison | 3-per-mode | 3 PRs in each mode: propose which mode fits which kind of task (docs/learning/routing.md) |
 | 2026-12-09 | skipped-cell | 2026-12-09 2026-12-09T2100_gate-timeout/Claude % | 'n/a' not in the agreed format |
 | 2026-12-09 | skipped-cell | 2026-12-09 2026-12-09T2100_gate-timeout/My minutes | 'n/a' not in the agreed format |
+| 2026-12-10 | usage-codex | 2026-12-10T1905_host-tools | 2026-12-10T1905_host-tools: 5h usage 49 vs median 13 of earlier runs |
+| 2026-12-10 | skipped-cell | 2026-12-10 2026-12-10T1905_host-tools/Claude % | 'see the row above' not in the agreed format |
+| 2026-12-10 | skipped-cell | 2026-12-10 2026-12-10T1950_skill-review-gate/Claude % | 'see the first row' not in the agreed format |

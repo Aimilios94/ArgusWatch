@@ -10,7 +10,7 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `docs/LESSONS.md`: one-line lessons from past sessions (date · what happened · what to do next time). Written by /end-session.
 - `docs/prompts/codex/` contains the pilot's start-session and end-session instructions for the container chat.
 - `docs/plans/`: one approved plan per build week (`week1-foundation.md`, `week2-fences.md`) and per side PR (`learning-harvest.md`, `budget-mode-cleanup.md`); also `capacity-routing.md` (capacity routing: spec and pilot notes) and `mode-switch-proposal.md` (mode switching with Dot, approved); `pr-d.md` (PR (d) scope, estimate and session plan, approved 10 Dec).
-- `docs/learning/`: the learning harvest (findings, skill candidates, role notes, routing, process and HARNESS CHANGES, approvals, alarms, seeds, mcp, dot) and `expertise/` (`codex.md`, `reviewer.md`: first in every Codex and Vibe prompt). Written by /end-session, read by Dot's 5-day review.
+- `docs/learning/`: the learning harvest (findings, skill candidates, role notes, routing and `routing-archive.md` (older rows, never deleted), skill uses (`skills.md`), process and HARNESS CHANGES, approvals, alarms, seeds, mcp, dot) and `expertise/` (`codex.md`, `reviewer.md`: first in every Codex and Vibe prompt). Written by /end-session, read by Dot's 5-day review.
 - `docs/USAGE.md`: one row per run (models, usage, fix rounds, Vibe reviews, the user's minutes) and each session's starting token overhead.
 - `pyproject.toml`: the Python project (uv, Python 3.12): runtime dependencies, dev tools, pytest markers, ruff settings. `uv.lock` pins them.
 - `docker-compose.yml`: the stack, project `arguswatch`: postgres, redis, cli-auth-init, worker, codex. Secrets by name from `.env`.
