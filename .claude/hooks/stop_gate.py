@@ -2,8 +2,8 @@
 
 Claude Code runs this when the main agent is about to finish its turn. It reads `last_assistant_message`; if that
 claims the work is finished (CLAIM below), the stop is allowed only when:
-  1. runs/gate/last.json (written by scripts/gate.py) says PASS on a clean tree of this checkout, for the current HEAD
-     or for a commit after which only bookkeeping files changed (BOOKKEEPING), and
+  1. runs/host/<HEAD>/full_gate.json records a GATE PASS for HEAD, or runs/gate/last.json (written by scripts/gate.py)
+     says PASS on a clean tree of this checkout for HEAD or a commit followed only by bookkeeping (BOOKKEEPING), and
   2. nothing is uncommitted (docs/STATUS.md included; runs/ ignored).
 Otherwise it blocks once with the reason; it never blocks while `stop_hook_active` is set (no loops). Every block
 is logged to runs/gate/stop_blocks.log. This is a quality guard, not a security fence: if the hook itself fails,
@@ -47,14 +47,35 @@ def _git(root: Path, *args: str) -> str:
     ).stdout
 
 
+def _host_passed(root: Path, head: str) -> bool:
+    receipt = root / "runs" / "host" / head / "full_gate.json"
+    try:
+        data = json.loads(receipt.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return False
+    return (
+        isinstance(data, dict)
+        and data.get("commit") == head
+        and isinstance(data.get("line"), str)
+        and data["line"].startswith("GATE PASS")
+    )
+
+
 def problems(root: Path) -> list[str]:
+    head = _git(root, "rev-parse", "HEAD").strip()
+    pending = [
+        line[3:]
+        for line in _git(root, "status", "--porcelain", "--untracked-files=all").splitlines()
+        if not line[3:].startswith("runs/")
+    ]
+    if not pending and _host_passed(root, head):
+        return []
     found = []
     state_file = root / "runs" / "gate" / "last.json"
     try:
         state = json.loads(state_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = None
-    head = _git(root, "rev-parse", "HEAD").strip()
     if not state or state.get("result") != "PASS":
         found.append("the check gate has not passed (run scripts/gate.sh; runs/gate/last.json must say PASS)")
     elif not state.get("checkout"):
@@ -71,11 +92,6 @@ def problems(root: Path) -> list[str]:
         code = [path for path in since if path not in BOOKKEEPING]
         if code:
             found.append(f"files changed after the last passing gate: {', '.join(code[:5])}; run the gate again")
-    pending = [
-        line[3:]
-        for line in _git(root, "status", "--porcelain", "--untracked-files=all").splitlines()
-        if not line[3:].startswith("runs/")
-    ]
     if "docs/STATUS.md" in pending:
         found.append("docs/STATUS.md has uncommitted changes; commit it")
     elif pending:
@@ -93,7 +109,7 @@ def _log(root: Path, line: str) -> None:
     try:
         log = root / "runs" / "gate" / "stop_blocks.log"
         log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as file:
+        with log.open("a", encoding="utf-8", newline="\n") as file:
             file.write(f"{datetime.now(UTC).isoformat(timespec='seconds')} {line}\n")
     except OSError:
         pass

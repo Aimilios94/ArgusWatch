@@ -381,6 +381,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     checkout = args.checkout.resolve()
+    if (checkout / ".env").exists() and not (_is_linux_venv(checkout / ".venv-linux") or _venv_is_linux(checkout)):
+        print(
+            "GATE REFUSED no Linux venv in this checkout; use: "
+            "uv run --no-env-file python scripts/session_host.py gate --branch <branch> --full"
+        )
+        return 2
     state_dir = checkout / "runs" / "gate"
     warnings_file = state_dir / "warnings.txt"
     run = (args.run or state_dir).resolve()

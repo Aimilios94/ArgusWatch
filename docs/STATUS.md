@@ -2,9 +2,9 @@
 
 ## For me
 
-- Where we are: #39 merged (master 1efeeb5). The 6 tests are locked on `chore/locks-2026-12-10` (mutation check 33/50 → 50/50; gate Windows 1125, Linux 1150); its PR is open, waiting for your merge.
-- Next: pilot tools + skill draft; then PR (d) on Opus high.
-- Waiting for you: the merge of the locks PR; the yes to make the pilot tools standard.
+- Where we are: #40 merged (master e6ca51b). Standard host tools (PLAN 54) on `feat/host-tools-standard`: code, docs, Stop hook (owner's Copy-Item), 2 tests locked; final head reviewed and gated with today's path; PR open, waiting for your merge.
+- Next: after the merge, the skill draft "fetch branch into clone, worker review, host gate" (now using `session_host.py gate --full`); then PR (d) on Opus high.
+- Waiting for you: the merge of the host-tools PR.
 - Costs (10 Dec ~18:15 UTC): Claude session 11%, week 13%, no paid overflow (spend cap €100.06 of €100); Codex 5h 10%, week 2% (18:48); Mistral Vibe €2.46 of €255.
 - Open risks: the hourly vault sync task is not created; `session_host.py` silently picks sol medium if model flags are left out.
 
@@ -14,7 +14,7 @@ Updated 2026-12-10 (Claude Opus 5.5 medium; label `low: Codex`).
 - #38: `worker_review.py` drops harmless trailing prose (fails closed, inflected severity words count); `scripts/claude_task_usage.py`; PLAN 45 (spend cap is not red), 50 (model flags per surface), 52 (status-only closeouts: raw gate), 53 and AGENTS 26 (every surface). Review: 1 medium + 1 low fixed, then CLEAN with 2 accepted lows. Gate Windows 1049, Linux 1074.
 
 ## Branch and PRs
-- On `chore/locks-2026-12-10` (6 locks, findings and learning rows); PR open, waiting for the owner's merge.
+- On `feat/host-tools-standard` (PLAN 54); PR open, waiting for the owner's merge.
 
 ## Next
 1. Done 10 Dec: the 6 tests are mutation-checked and locked (PR from `chore/locks-2026-12-10`).

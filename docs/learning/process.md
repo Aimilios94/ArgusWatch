@@ -49,6 +49,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-08 | proposed nightly timeout isolation | test_nightly_timeout | 1/1 | 1/1 | 0 | Within the 4,442-token task | n/a (lock pending) |
 | 2026-12-08 | pilot launcher test replacements | test_session_checks, test_session_host | 14/14 (7 each) | 14/14 | 0 | Within 17,253 tokens including worker-review transport | n/a (locks pending) |
 | 2026-12-10 | 2026-12-10T1820_mutation-locks (6 locks, 1 a `git mv -f` replacement) | test_task_usage, test_nightly_timeout, test_gate_timeouts, test_review_formats, test_review_prose, test_claude_task_usage | 33/50 | 50/50 (17 cases added; 17 re-checks killed) | 17 | 68,232 + 50,050 | 0 |
+| 2026-12-10 | 2026-12-10T1905_host-tools (standard host tools) | test_host_standard, test_stop_gate_receipt | 37/43 | 40/43 + 3 killed by locked tests (`test_gate_newlines`, `test_stop_gate`) | 3 | 55,206 + 48,028 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -124,3 +125,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-10 Trailing review prose: any prose after Vibe's answer → NOT CLEAN; now dropped only when it names no severity and no file:line, and the prompt asks for answer lines only; measured by reviews refused for prose; revert the `strip_trailing_prose` call in `scripts/worker_review.py`.
 - 2026-12-10 Claude task tokens: `n/a` → `scripts/claude_task_usage.py` counts per task from the transcript; measured by Claude rows with counts in `routing.md`; revert by deleting the script.
 - 2026-12-10 Exempt closeout (PLAN 52, first use): `chore/end-session-2026-12-10` touches only `docs/STATUS.md`, `docs/LESSONS.md`, `docs/USAGE.md`, `docs/learning/` (alarms, approvals, findings, process, routing, seeds, skill-candidates); raw gate only, no Vibe review.
+- 2026-12-10 Standard host tools (PLAN 54): raw `gate.sh` (FAIL from the main checkout, Linux run by hand in the clone, no receipt) → `worker_review.py` + `session_host.py gate --full` with a receipt per head commit, `--accept-finding` by exact location, `--docs-only` for closeouts, Stop hook reads the receipt; one command per gate, no false FAIL, accepted findings named; measured by receipts per merged PR (target: all) and accepted findings per PR.
