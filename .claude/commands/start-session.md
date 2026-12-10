@@ -10,7 +10,7 @@ Start of a build session. AGENTS.md is already loaded; don't read it again.
    - `git log -10 --oneline --decorate`, plus `git status --short` and the current branch
    - the newest report in `runs/nightly/` (by file name; skip `last_run.log`). If it is from last night, note each finding.
    - Note this session's starting token overhead for `/end-session`: our part only (memory, skills, MCP, agents; cap 20,000, PLAN point 31) from the user's `/context` if they give it, otherwise an estimate of the auto-loaded files (characters of `CLAUDE.md`, `AGENTS.md`, `MEMORY.md` and `docs/STATUS.md`, divided by 4), marked "est.".
-   - The label (PLAN point 45): each model green, amber or red from `runs/usage/latest.json` and the user's screenshots; `normal`, `tight: <models>`, `low: <models>`.
+   - The label (PLAN point 45): each model green, amber or red from `runs/usage/latest.json` and the user's screenshots; `normal`, `tight: <models>`, `low: <models>`. A reached monthly spend cap only blocks paid overflow: it never makes a model red while its plan windows are green.
 2. Open `docs/PLAN.md`, `DECISIONS.md` or `MAP.md` only for the sections the next step needs, not whole files.
 3. Reply in a few lines:
    - the label and which `/model` to use now: Sonnet medium when it includes `low: Claude`, Opus otherwise

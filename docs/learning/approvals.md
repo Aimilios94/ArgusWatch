@@ -50,3 +50,6 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-09 | Parser fix, option A: keep the required `:line`, allow text after it (locked case pins no-line locations) | yes | yes, plus a format example in the prompt | Worked; one prose line still breaks the receipt |
 | 2026-12-09 | Fix the medium with a per-run container label, then publish #36 on lows only | yes | yes; delete `chore/codex-orchestrator` | Merged; local and remote branch deleted |
 | 2026-12-09 | Run the raw gate on #37 and skip the review tonight; decide next session whether end-of-session docs PRs are exempt from the review (rule 11) | owner-directed | yes | Raw gate on the final head, result in the PR; decision open |
+| 2026-12-10 | Claude codes T3 while Codex is red | yes | yes, on Opus medium; label corrected to `low: Codex` (spend cap is not red) | T3 built by Claude |
+| 2026-12-10 | End-of-session docs PRs exempt from the Vibe review | yes | yes, only for status/log files; AGENTS, PLAN and `.claude/commands/` changes keep the review | PLAN 52 in T3's PR |
+| 2026-12-10 | Log the 3 nightly highs as false positives; no vault sync task yet | yes / no task | yes; plus a finding: the nightly should review only what is new | logged in findings |
