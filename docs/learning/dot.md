@@ -4,6 +4,7 @@ At each 5-day review Dot writes a short "Dot self-report"; the builder copies it
 (Dot is read-only in the repo). Facts only, no secrets or log excerpts. Cap: 150 lines.
 Review checklist point 10 (the checklist itself is in Dot's own instructions): report the mode comparison table in
 `routing.md` (cost, minutes, fix rounds, gate failures, Vibe findings per mode) and the PR count per mode.
+Review checklist point 11 (PLAN point 54): each merged PR had `runs/host/<head sha>/full_gate.json`; list the findings accepted with `--accept-finding` and the `--docs-only` PRs. When relaying a yes for a gate, quote the exact gate command.
 Mode switches (PLAN points 39, 40): at usage above the threshold or a reset, send the user a brief; usage comes from
 the user's screenshots; never switch without the user's yes.
 
