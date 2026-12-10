@@ -24,6 +24,7 @@ Cap: 150 lines.
 | 2026-12-07 | 2026-12-07T2250_pilot-session-host | Orchestrator pilot: plan, approval, part 1 (session_host), 1 test locked | Claude Sonnet 5.5 (orchestrate; low: Claude); Codex gpt-6.2-astra high (plan, build), gpt-6.2-sol medium (fixes, mutation) | T 10.2M, about €5 paid credits | 5h 20→64, W 57→64, T 0.25M | 2 | 2 | 60 | Pushed, no PR; Windows 919, new test 40 on Linux; mutation 14/14 | budget | 0 | 8 |
 | 2026-12-08 | 2026-12-08T0108_pilot-host-publish | Orchestrator pilot parts 2 and 3 (host gate and review, publish script); 2 tests locked; model tracking | Claude Sonnet 5.5 (orchestrate; low: Claude); Codex gpt-6.2-astra medium (builds), gpt-6.2-sol medium (fixes, tests, mutation) | T 10.5M, about €6.63 paid credits (planning chat included) | 5h 0→65, W 64→74, T 0.37M | 3 | 5 | n/a | PR open; Windows 1021; Linux gate pass; mutation 20/20 | budget | 0 | 8 |
 | 2026-12-09 | 2026-12-09T2100_gate-timeout | #35 pilot closeout and session plan; #36 gate deadlines, parser formats, worker_review in repo, nightly diagnosis | Claude Sonnet 5.5 (planned Opus; plan, code, gate); Vibe Mistral Large 4 (reviews) | S 7→30, W 1→5 | n/a | 6 | 9 | 140 | Merged (#35, #36) | normal | 1 | 25 |
+| 2026-12-10 | 2026-12-09T2356_t3-claude-task-usage | T3 (#38): review prose fail-closed, claude_task_usage.py, spend cap not red, status-only closeout exemption, every-surface rule | Claude Opus 5.5 medium (plan, code, gate); Vibe Mistral Large 4 medium (2 reviews) | S 30→50, W 5→8 | n/a | 1 | 2 | 40 | Merged (#38); gate Windows 1049 / Linux 1074 | normal | 0 | 4 |
 
 ## Sessions
 
@@ -40,6 +41,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-08 | 01a254d4 (pilot leftovers) | 4,900 | est.: loaded project prompt and memory, characters / 4 |
 | 2026-12-08 | 2026-12-08T1136_pilot-resume | 4,260 | est.: AGENTS.md, Codex expertise and startup prompt, characters / 4. No project skills, exposed MCP server tools or subagents |
 | 2026-12-09 | 2026-12-09T2100_gate-timeout | 5,200 | est.: auto-loaded files, characters / 4 |
+| 2026-12-10 | 2026-12-09T2356_t3-claude-task-usage | 4,100 | est.: auto-loaded files |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 
@@ -62,5 +64,6 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - Mistral (Vibe): monthly budget, screenshot of admin.mistral.ai → Billing → Subscription (Vibe € of €255, resets on the 1st; pay-as-you-go off). 7 Dec 2026: €1.62 of €255.
 - Screenshots, 2026-12-09 about 21:00 UTC: Claude session 7%, weekly 1%, credits €0 (monthly spend limit €100.06 of €100); Mistral (Vibe) €2.16 of €255.
 - End of session, 2026-12-09 23:20 UTC: Claude session 30%, weekly 5% (resets Thu 02:00 and Wed 16 Dec 20:00), credits €0, monthly spend cap reached (€100.06 of €100, no paid overflow); Mistral Vibe €2.38 of €255, API €0.02 of €25.50 (both reset in 22 days).
+- End of session, 2026-12-10 00:30 UTC: Claude session 50%, weekly 8%, credits €0, monthly spend cap reached (€100.06 of €100, no paid overflow); Mistral Vibe €2.46 of €255, API €0.02 of €25.50.
 - Earlier screenshot, 2026-12-08 about 02:20 UTC: Claude paid credits €7.91 left; Mistral (Vibe) €1.96 of €255. Monthly spend cap at 01:25: €69.21 of €82 used (a hard limit).
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.

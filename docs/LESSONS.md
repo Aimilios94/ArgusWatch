@@ -31,3 +31,6 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-09 · `uv run ruff format .` on the whole repo reformatted two fenced `.claude/` files (the shell guard fences direct edits only) · format only the changed files (`uv run ruff format <files>`), never the whole repo.
 - 2026-12-09 · A parser change and a summary tail each broke a locked test · run the matching locked tests right after the first edit and keep changes additive.
 - 2026-12-09 · Vibe's finding format varied from run to run and real findings read as "unreadable" · put the exact format with one example in the prompt and always print the raw review on a failure.
+- 2026-12-10 · The start label read Claude's reached monthly spend cap as red and would have banned Claude-heavy work · a model's colour comes from its plan windows only; a reached cap just means no paid overflow.
+- 2026-12-10 · A chained shell command that `git add`s a `.claude/` file was refused by the guard · add fence files with a `git add` call of their own, then commit separately.
+- 2026-12-10 · The Codex start prompt sits at its 3,500-character locked cap · any added words need an equal trim in the same edit; run `pytest -k session_host` right after.

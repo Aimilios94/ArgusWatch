@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 3 | 80.60M (n=2) | €5.32 (n=2) | n/a | 260 | 4.3 | 1 (n=1) | 25 (n=1) |
+| normal | 4 | 80.60M (n=2) | €5.32 (n=2) | n/a | 205 | 3.5 | 0.5 (n=2) | 14.5 (n=2) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -86,6 +86,9 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-09 | T1 pilot closeout and session-plan rule (#35) | docs, small | Claude Sonnet 5.5, effort n/a (planned: Claude Opus low) | raw gate 1 of 1 (Windows 1049, Linux 1074 passed) | 2 | n/a (Claude tokens not measured; T3 builds the count) | 21:01–n/a |
 | 2026-12-09 | T2 gate deadlines, review fixes (#36) | host tooling, medium | Claude Sonnet 5.5, effort n/a (planned: Claude Opus high) | raw gate 1 of 1 (Windows 1049, Linux 1074 passed, proposed 40 and 39) | 4 | n/a | n/a |
 | 2026-12-09 | T3a trailing-prose fix (`worker_review.py`, proposed test) | review tooling, small | Claude Opus 5.5, medium (planned: same) | n/a (local 34 passed) | 0 | 100,374 (total with cache reads 1,044,105; `claude_task_usage.py`) | 23:56:45–23:58:00 |
+| 2026-12-10 | T3c + T3b Claude task tokens and rule changes | tooling + docs, medium | Claude Opus 5.5, medium (planned: same) | n/a (local 1049 + proposed 64 passed) | 0 | 64,480 (total 4,101,179) | 23:58:02–00:05:10 |
+| 2026-12-10 | T3 review, fix round 1, full gate (#38) | review fixes, small | Claude Opus 5.5, medium (planned: same) | host gate 1 of 1 (Windows 1049, Linux 1074) | 1 | 28,958 (total 3,193,521) | 00:05:14–00:18:43 |
+| 2026-12-10 | T3 diff, 2 reviews (ad74bdb, 200cf15) | Mistral Large 4, medium, via the worker | 1 medium + 1 low fixed, then CLEAN with 2 low accepted | 0 | 40,422 and 40,819 | n/a (162 s and 164 s elapsed, $0 reported) |
 | 2026-12-09 | T1 docs diff, 4 reviews (e72e6b7, 761583d, 87c0e45) | Mistral Large 4 via the worker | 6 low (5 fixed, 1 accepted) | 0 | see `runs/host/<commit>/review.json` | n/a |
 | 2026-12-09 | T2 diff, 5 reviews (1d6c933 to 95181dd) | Mistral Large 4 via the worker | 1 medium and 3 low fixed, 2 low left and logged | 2 (locked-test pin, already answered) | see `runs/host/<commit>/review.json` | n/a |
 
