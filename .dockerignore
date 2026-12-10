@@ -1,0 +1,10 @@
+# Allowlist for the api image (backend/Dockerfile, built from the repo root): everything is left out,
+# then only these are let back in. The .env file, .venv, runs/ and checks/ never enter the build context.
+*
+!backend/
+!pyproject.toml
+!uv.lock
+!MAP.md
+!AGENTS.md
+# Python caches inside backend/ stay out too.
+**/__pycache__

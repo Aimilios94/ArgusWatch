@@ -7,13 +7,13 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 - Python 3.12, pinned with uv. The PC's default `python` is 3.14, so always run through `uv run`.
 - FastAPI, PostgreSQL + pgvector, Redis + arq, Docker Compose (from week 1).
 - Database code (week 2): SQLAlchemy 2 Core (async) + asyncpg; Alembic migrations in `backend/app/db/migrations/` (a new table = a new migration file; a merged migration never changes).
-- Docker: `docker-compose.yml` (project `arguswatch`): postgres (pgvector, pg17), redis 8, cli-auth-init, worker, codex. Worker image in `docker/worker/`; rebuild it only on purpose (`docker compose build worker`), since agy is unpinned. Codex image in `docker/codex/` (Codex pinned; its own seccomp profile; mounts only `C:\Worktrees\ArgusWatch-codex`).
+- Docker: `docker-compose.yml` (project `arguswatch`): postgres (pgvector, pg17), redis 8, cli-auth-init, worker, api (FastAPI + MCP from `backend/Dockerfile`, code baked in, no host port), codex; `api-test` only under the `test` profile. Worker image in `docker/worker/`; rebuild it only on purpose (`docker compose build worker`), since agy is unpinned. Codex image in `docker/codex/` (Codex pinned; its own seccomp profile; mounts only `C:\Worktrees\ArgusWatch-codex`).
 - Tests: pytest. Lint and format: ruff.
 - Frontend (week 4): React + Vite PWA; its tools are decided then.
 
 ## Commands
 - Test: `uv run pytest` (includes `checks/locked/`; needs no Docker)
-- Live checks: `uv run pytest -m integration` (needs `docker compose up -d`); `-m host`, `-m login` and `-m reboot` on demand
+- Live checks: `uv run pytest -m integration` (needs `docker compose up -d`); the database and Redis checks run in the api image: `docker compose --profile test run --rm api-test`; `-m host`, `-m login` and `-m reboot` on demand
 - Stack: `docker compose up -d` (reads the secrets from `.env` by name)
 - Lint: `uv run ruff check .` · Format: `uv run ruff format .`
 - Review: `uv run --no-env-file python scripts/worker_review.py --branch <b> --commit <sha>` (branch fetched into the Codex clone first)
