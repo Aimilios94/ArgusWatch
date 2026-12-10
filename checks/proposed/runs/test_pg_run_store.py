@@ -24,7 +24,8 @@ T0 = dt.datetime(2026, 1, 15, 12, 0, tzinfo=dt.UTC)
 def db_url() -> str:
     url = os.environ.get("ARGUS_TEST_DATABASE_URL", "")
     assert url, "set ARGUS_TEST_DATABASE_URL to a throwaway database"
-    assert url.rsplit("/", 1)[-1].split("?")[0].endswith("_test"), "the test database name must end in _test"
+    name = url.rsplit("/", 1)[-1].split("?")[0]  # only the name reaches a failure message, never the password
+    assert name.endswith("_test"), "the test database name must end in _test"
     return url
 
 

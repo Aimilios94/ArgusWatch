@@ -1,7 +1,8 @@
 """PR (d) d3, MVP item 7: the two-task repo lock check against real Redis (`-m integration`).
 
-Runs inside the `api` container (d5) against `ARGUS_TEST_REDIS_URL`, which must name a database other than 0
-(e.g. `redis://:<password>@redis:6379/15`), so it never touches the app's queue. It uses its own arq queue name
+Runs inside the `api` container (d5) against `ARGUS_TEST_REDIS_URL`, which must name database 15
+(e.g. `redis://:<password>@redis:6379/15`), so it never touches the app's queue (database 0). It never flushes;
+it deletes only its own queue key. It uses its own arq queue name
 and a repo folder in a temporary projects root, so its lock keys are its own.
 """
 
@@ -24,7 +25,7 @@ def redis_url() -> str:
     url = os.environ.get("ARGUS_TEST_REDIS_URL", "")
     assert url, "set ARGUS_TEST_REDIS_URL to a throwaway Redis database"
     db = url.rsplit("/", 1)[-1].split("?")[0]
-    assert db.isdigit() and db != "0", "the test Redis database must be a number other than 0"
+    assert db == "15", "the test Redis database must be 15"
     return url
 
 

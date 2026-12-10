@@ -64,7 +64,8 @@ One line per task: date; task; size; model; estimate; real.
 - 2026-12-10; PR (d) remaining-estimate revision: after d1 "~6 %" (≈40M at the plan's 7M per 1 %), then "~11 %" (same 40M at d1's own 3.6M per 1 %). Cause: the weekly reading is whole percent, so one sub-task's "1 point" is ±1 point of rounding; d1 alone overstated the rate. d1+d2 together: 6.15M for 1 point (20→21) ≈ 6M per 1 % → best estimate ~7 % for d3–d5 + review/gate/fixes; the brake uses 11 % as the cautious high end until a reading of several points exists. Lesson: compute the rate over the whole PR so far, never from one sub-task's 1-point move.
 - 2026-12-10; PR (d) d3 (repo lock, spec-free baseline); hard; Claude Opus 5.5 high; estimate session +15–25, W ~2; real: 3.45M total (60k w/o cache reads) by the tool's count at 21:04 (the last messages may not be in the transcript yet); session 47→52, W 21→22.
 - 2026-12-10; PR (d) remaining estimate after d3, over d1–d3 (W 20→22 for ≥9.6M ≈ 4.8M per 1 %): d4 + d5 + mutation, review, gate, fixes ≈ 17M ≈ 3.5 % best, 7 % cautious (brake: 22 + 7 + 10 = 39 % < 70 %). The PR as a whole now looks like ~6–9 % of the week against the plan's 9–17 %. Measuring note: `claude_task_usage.py` reads the transcript as written; on 10 Dec it lagged several minutes behind (d4 read 0.64M at a cut-off of 21:10:49), so per-sub-task counts are low and the PR total at the end is the reliable figure.
-- 2026-12-10; PR (d) d4 (queue refuses a repo without `AGENTS.md`); easy; Claude Opus 5.5 high; estimate ~2M; real n/a per sub-task (transcript lag, see above); readings at the next report.
+- 2026-12-10; PR (d) d4 (queue refuses a repo without `AGENTS.md`); easy; Claude Opus 5.5 high; estimate ~2M; real n/a per sub-task (transcript lag, see above); session 52→55, W 22→22.
+- 2026-12-10; PR (d) d5 (stack tests, api-test, docs, live demo); medium; Claude Opus 5.5 high; estimate ~5M; real at the PR total (transcript lag).
 
 ## Tasks
 

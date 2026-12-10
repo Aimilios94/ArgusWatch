@@ -134,6 +134,49 @@ services:
       retries: 6
       start_period: 30s
 
+  # The database and Redis checks (`-m integration`) in the api's image, test stage (PR (d), DECISIONS row D).
+  # Profile `test`: `docker compose up -d` never starts it; run it with
+  # `docker compose --profile test run --rm api-test`. Test database `argus_test` and Redis database 15 only.
+  # No /projects mount; checks/ read-only. restart and healthcheck are here only because every service has them.
+  api-test:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    image: arguswatch-api-test:local
+    profiles: ["test"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      ARGUS_TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/argus_test
+      ARGUS_TEST_REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/15
+    volumes:
+      - ./checks:/app/checks:ro
+    command:
+      - python
+      - -m
+      - pytest
+      - -p
+      - no:cacheprovider
+      - -m
+      - integration
+      - checks/locked/auth/test_auth_pg.py
+      - checks/proposed/runs/test_pg_run_store.py
+      - checks/proposed/queue/test_repo_lock_redis.py
+    healthcheck:
+      test: ["CMD", "python", "-c", "0"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Codex CLI (Task 0, 5 Dec 2026): its own container, so the worker keeps its week 1 privileges.
   # Only here does a seccomp profile (Docker's default plus the user-namespace calls) let Codex's
   # sandbox (bubblewrap) run; no capability is added. It sees only the Codex clone, never C:\Projects.
