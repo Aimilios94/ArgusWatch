@@ -37,7 +37,7 @@ def projects(tmp_path):
     root = tmp_path / "projects"
     for name in ("alpha", "beta"):
         (root / name).mkdir(parents=True)
-        (root / name / "AGENTS.md").write_text("# rules\n", encoding="utf-8")
+        (root / name / "AGENTS.md").write_text("# rules\n", encoding="utf-8", newline="\n")
     return root
 
 

@@ -179,6 +179,30 @@ def test_a_lost_lock_stops_the_work(projects, make_redis, run, failure):
     run(flow())
 
 
+def test_work_that_swallows_the_stop_still_raises_lock_lost(projects, make_redis, run):
+    async def flow():
+        lock = RepoLock(make_redis(), projects_root=projects, lock_ttl=0.15)
+        repo = projects / "alpha"
+        token = await lock.try_acquire(repo, "runner")
+
+        async def refused(*_):
+            return False
+
+        lock.renew = refused
+
+        async def stubborn():
+            try:
+                await asyncio.sleep(2.0)
+            except asyncio.CancelledError:
+                return "finished anyway"
+            return "never"
+
+        with pytest.raises(LockLost):
+            await hold(lock, repo, token, stubborn)
+
+    run(flow())
+
+
 # --- arq jobs ---
 
 
@@ -293,7 +317,7 @@ def test_requeue_carries_the_ticket_and_args(projects, make_redis, run):
                 sent.append((function, args, kwargs))
 
         result = await run_locked({"redis": Recorder()}, lock, "job", repo, None, "x", 2, ticket="mine", retry_delay=3)
-        assert result == REQUEUED
+        assert result == REQUEUED == "requeued"
         assert sent == [("job", (repo, "x", 2), {"ticket": "mine", "_defer_by": 3})]
 
     run(flow())

@@ -37,7 +37,7 @@ def test_a_repo_without_its_own_agents_md_is_refused(projects, tmp_path, make_re
         (gamma / "AGENTS.md").mkdir()
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "AGENTS.md").write_text("# rules\n", encoding="utf-8")
+    (outside / "AGENTS.md").write_text("# rules\n", encoding="utf-8", newline="\n")
     repo = {
         "no file": gamma,
         "folder named AGENTS.md": gamma,

@@ -139,7 +139,7 @@ async def hold(lock: RepoLock, repo: str | Path, token: str, work: Callable[[], 
 
     keeper = asyncio.create_task(keep())
     try:
-        return await task
+        result = await task
     except asyncio.CancelledError:
         if lost:
             raise LockLost(f"repo lock lost: {repo}") from None
@@ -148,6 +148,9 @@ async def hold(lock: RepoLock, repo: str | Path, token: str, work: Callable[[], 
         keeper.cancel()
         with suppress(asyncio.CancelledError):
             await keeper
+    if lost:  # the work swallowed the cancel and returned: its result came without the lock
+        raise LockLost(f"repo lock lost: {repo}")
+    return result
 
 
 async def run_locked(
