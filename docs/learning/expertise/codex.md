@@ -35,6 +35,7 @@ CAP: at most 40 lines and 3,000 characters.
 - Every module must import on Windows; Linux-only behaviour may refuse on Windows. The owner's console is cp1253: print must replace unencodable characters.
 
 ## Tests and gate (6 Dec)
-- If a brief contradicts a locked test, stop and say which; never change it. A new feature never switches off an existing check.
+- If a brief contradicts a locked test, stop and say which; never change it. A new feature never switches off an existing check. Before a spec, list the locked pins it touches (exit codes, key sets) and keep changes additive.
+- Async tests that open sockets hang in the sandbox: leave them out of locked-suite runs and say so.
 - The gate flags `write_text` / text-mode `open` without `newline=`: pass `newline="\n"`.
 - A proposed test must be able to fail: assert the exact value, not the constant the code uses.

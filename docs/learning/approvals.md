@@ -54,3 +54,6 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-10 | End-of-session docs PRs exempt from the Vibe review | yes | yes, only for status/log files; AGENTS, PLAN and `.claude/commands/` changes keep the review | PLAN 52 in T3's PR |
 | 2026-12-10 | Log the 3 nightly highs as false positives; no vault sync task yet | yes / no task | yes; plus a finding: the nightly should review only what is new | logged in findings |
 | 2026-12-10 | Push `chore/claude-task-usage` and open the PR (2 accepted lows named in the body) | yes | yes | #38 merged |
+| 2026-12-10 | Mutation check, 6 locks (5 `git mv`, 1 `git mv -f`), gates, push, PR (one list) | yes | yes; scratch .sh shown and deleted; log the hook finding | #40 merged; first Windows gate interrupted by the owner, rerun green |
+| 2026-12-10 | Standard host tools (worker review, `gate --full` receipt, `--accept-finding`, `--docs-only`, Stop hook) | yes | yes with changes (exact `--accept-finding` by location; gate this PR with the old path; option C) | #41 merged; REVIEW CLEAN + GATE PASS |
+| 2026-12-10 | `/review-gate` skill; PR (d) start | yes / go | yes with changes (fix rounds by the plan's coder; Scratch .sh column); PR (d) in a fresh session, d3 spec-free, Claude fixes mutation gaps | #42 open; `docs/plans/pr-d.md` |
