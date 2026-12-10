@@ -89,6 +89,9 @@ run = sa.Table(
     sa.Column("status", sa.Text, nullable=False),
     sa.Column("started", TS, nullable=False),
     sa.Column("ended", TS),
+    # Migration 0002: the MCP token check reads these; empty means no MCP access.
+    sa.Column("role", sa.Text),
+    sa.Column("deadline", TS),
 )
 run_step = sa.Table(
     "run_step",

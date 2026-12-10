@@ -3,9 +3,11 @@
 ## For me
 
 - Where we are: PR (d) on `feat/pr-d-api-runstore`; d1 done (redis/arq/fakeredis, `backend/Dockerfile`, allowlist `.dockerignore`, `backend/app/main.py`, compose `api` with the shared `x-projects-mounts` block; worker's `docker compose config` identical before/after; throwaway smoke test healthy).
-- Next: d2 `PgRunStore` (the app still uses `MemoryRunStore` until d2), then d3–d5 per `docs/plans/pr-d.md`.
-- Waiting for you: `MCP_TOKEN_SECRET` has no value in `.env` (compose stops on it); add it, and check `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN`, before `docker compose up -d api`.
-- Brake (owner, 10 Dec): continue while weekly % + remaining PR (d) high estimate + 10 % reserve < 70 %; d1 used 3.65M total tokens (69k without cache reads).
+- d2 done: migration 0002 (nullable `role`, `deadline` on `run`; owner's option A), `backend/app/runs/pg_store.py`, `main.py` uses `PgRunStore`; proposed tests in `checks/proposed/runs/` (9 offline incl. d1's `main.py`, 3 integration; passed on a throwaway Postgres, twice).
+- Next: d3 repo lock (spec-free baseline), then d4, d5 (stack tests) per `docs/plans/pr-d.md`.
+- Waiting for you: `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` = the PC's MagicDNS name and `https://` + it (owner adds; `MCP_TOKEN_SECRET` is set). No passkey enrolment until the real name is in.
+- Review notes (owner, 10 Dec): the Vibe prompt must explicitly check `.dockerignore` (allowlist only, `.env` never let in) and `backend/Dockerfile` (no secrets, no host ports).
+- Brake (owner, 10 Dec): continue while weekly % + remaining PR (d) high estimate + 10 % reserve < 70 %. d1: 3.65M total tokens, week 20 → 21 %; d2: 2.5M (measured at 20:54). Remaining estimate corrected to ~11 % (21 + 11 + 10 = 42 %).
 - Costs this week (10 Dec ~20:00 UTC): Claude session 16%, week 17% (Usage page: at this pace it runs out Tue, before the Wed 16 Dec reset); Codex 5h 59%, week 9%; Mistral €2.59 of €255.
 - Open risks: Claude's weekly pace is tight (PR (d) estimate 9–17%); the hourly vault sync task is not created.
 
