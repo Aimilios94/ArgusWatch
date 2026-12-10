@@ -53,3 +53,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-10 | Claude codes T3 while Codex is red | yes | yes, on Opus medium; label corrected to `low: Codex` (spend cap is not red) | T3 built by Claude |
 | 2026-12-10 | End-of-session docs PRs exempt from the Vibe review | yes | yes, only for status/log files; AGENTS, PLAN and `.claude/commands/` changes keep the review | PLAN 52 in T3's PR |
 | 2026-12-10 | Log the 3 nightly highs as false positives; no vault sync task yet | yes / no task | yes; plus a finding: the nightly should review only what is new | logged in findings |
+| 2026-12-10 | Push `chore/claude-task-usage` and open the PR (2 accepted lows named in the body) | yes | yes | #38 merged |

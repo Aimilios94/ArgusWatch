@@ -2,29 +2,29 @@
 
 ## For me
 
-- Where we are: #35 (pilot closeout, session-plan rule) and #36 (gate deadlines, review fixes) are merged; master is at b8122df.
-- Next: T3, Claude per-task token counts, then PR (d). T3's first item is the review-prose follow-up for `worker_review.py`.
-- Waiting for you: lock OKs for four proposed tests after Codex checks them (from 10 Dec 16:33); the skill draft comes after T3's prose follow-up.
-- Costs: Claude session 30%, week 5%, no paid credits (spend cap €100.06 of €100 reached); Codex week 99%; Mistral Vibe €2.38 of €255.
-- Open risks: the review receipt still refuses when Vibe adds prose after its findings; the hourly vault sync task is not created.
+- Where we are: #38 (T3: review prose, Claude task tokens, spend-cap label, docs-PR exemption, every-surface rule) is merged; master is at b096188.
+- Next: after Codex resets (10 Dec 16:33 UTC), mutation check and lock the 6 proposed tests; then the pilot tools and the skill draft; then PR (d).
+- Waiting for you: 6 lock OKs (file by file, after the mutation check); the yes to make the pilot tools standard.
+- Costs: Claude session 30%, week 5%, no paid overflow (spend cap €100.06 of €100); Codex week 99%; Mistral Vibe €2.38 of €255.
+- Open risks: the hourly vault sync task is not created; `session_host.py` silently picks sol medium if model flags are left out.
 
-Updated 2026-12-09 (Claude Sonnet 5.5; planned Opus; Codex was red).
+Updated 2026-12-10 (Claude Opus 5.5 medium; label `low: Codex`).
 
 ## Done
-- #35: pilot closeout, session-plan rule (AGENTS 25, PLAN 50), lessons and findings. #36: gate deadlines and tree kill (PLAN 51), `worker_review.py` in the repo, parser accepts both formats, per-run container label.
-- Nightly timeout diagnosed: `master` passed (237 s); three old heads timed out. Deleted the two `review-*` branches and `chore/codex-orchestrator` (local and remote).
+- #38: `worker_review.py` drops harmless trailing prose (fails closed, inflected severity words count); `scripts/claude_task_usage.py`; PLAN 45 (spend cap is not red), 50 (model flags per surface), 52 (status-only closeouts: raw gate), 53 and AGENTS 26 (every surface). Review: 1 medium + 1 low fixed, then CLEAN with 2 accepted lows. Gate Windows 1049, Linux 1074.
 
 ## Branch and PRs
-- On `chore/end-session-2026-12-09b` (this closeout, push after your OK). No open PRs.
+- On `chore/end-session-2026-12-10` (this closeout, status and log files only: raw gate, PLAN 52). No open PRs.
 
 ## Next
-1. T3 on `chore/claude-task-usage` (Claude · Opus medium): FIRST item: `worker_review.py` may strip trailing prose only if it fails closed (any stripped text mentioning low, medium, high, critical or a file:line keeps the review NOT CLEAN); the prompt asks Vibe for finding lines or NO FINDINGS only. Then per-task Claude tokens (real start/end, `n/a` if unknown).
-2. PR (d): limits + api + PgRunStore (the Claude-only baseline).
-3. After T3's prose follow-up: draft the skill "fetch branch into clone, worker review, gate" with its tracking hook (uses, rounds per use, failures, revert); owner OK given. Next session: say when `/model` must be switched before the first task if the plan names another model.
-4. Later: free-text locations (locked-test replacement), exclude `.claude/` and `.vibe/` from ruff format, gate check for fenced files, #57, full-model-name line in the Codex start prompt once under 3,500 chars, vault script and dated balances.
+1. After Codex resets (10 Dec 16:33 UTC): Codex (sol, medium) mutation check, then lock the 6 proposed tests, asking the owner file by file: `test_task_usage.py`, `test_nightly_timeout.py`, `test_gate_timeouts.py`, `test_review_formats.py`, `test_review_prose.py`, `test_claude_task_usage.py`.
+2. Next Claude session, before PR (d): approve the pilot tools as standard (the owner's yes), then draft the skill "fetch branch into clone, worker review, gate" with its tracking hook (uses, rounds per use, failures, revert).
+3. PR (d) on Opus: limits + api + PgRunStore (MVP item 7, the Claude-only baseline); count Claude tokens per task with `scripts/claude_task_usage.py --session <id>` (always with `--session`).
+4. After PR (d): one cleanup PR: the nightly reviews only what is new since its last run, plus the to-dos below.
+
+## To-dos (for the cleanup PR)
+- `session_host.py`: make `--model`/`--effort` required or print them before launch; trim `docs/prompts/codex/end-session.md` (3,502 chars, cap 3,500); Dot confirms its resume command (`claude --resume <id> --model <m> --effort <e>`) in its self-report.
+- `claude_task_usage.py`: worktree sessions' transcript folders (accepted low); free-text locations (locked-test replacement); exclude `.claude/` and `.vibe/` from ruff format; gate check for fenced files; #57; full-model-name line in the Codex start prompt (3,497 of 3,500); vault script and dated balances.
 
 ## Open
 - The hourly vault sync task is still NOT created (show the `schtasks` command first, after the vault script merges).
-- Decision for next session: are end-of-session docs PRs exempt from the Vibe review (AGENTS rule 11)? If yes, write the exemption into AGENTS.md and docs/PLAN.md; if no, `/end-session` must include the review. #37 was merged without one on the owner's call (raw gate only).
-- The 9 Dec fix-rounds alarm (6 rounds) is real but approved (review shakedown).
-- Lock OKs pending (file by file, after a Codex mutation check): `test_task_usage.py`, `test_nightly_timeout.py`, `test_gate_timeouts.py`, `test_review_formats.py`.

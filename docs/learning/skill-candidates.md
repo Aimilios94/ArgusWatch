@@ -13,4 +13,4 @@ At a count of 3 the status is "draft due"; a draft needs the user's approval. Ca
 | Container + Windows gate | 5 | replaced by `scripts/gate` (item 4) |
 | STATUS resume-point commit | 10 | draft due |
 | Host-safety scan | 1 | watching |
-| Fetch branch into clone, worker review, gate for a PR | 5 | draft due, owner OK 9 Dec: write it after T3's prose follow-up lands (the steps change); its tracking hook records uses, review/fix rounds per use, failures, and the revert (delete the skill file) |
+| Fetch branch into clone, worker review, gate for a PR | 7 | draft due, owner OK 9 Dec; prose follow-up landed in #38 (10 Dec), draft next Claude session after the pilot tools are approved as standard; its tracking hook records uses, review/fix rounds per use, failures, and the revert (delete the skill file) |

@@ -50,3 +50,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 | Review exemption for end-of-session docs PRs | PLAN 52 | exempt PRs and their paths; bugs traced to one | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |
 | Every surface | PLAN 53 | surface gaps per rule | `docs/learning/findings.md` | 10 Dec 2026 | 3 gaps (session plan) |
 | Claude task counts | PLAN 52 (T3) | Claude tokens per task | `docs/learning/routing.md` | 10 Dec 2026 | 1 row |
+- T3 review prose, Claude task tokens and rules (#38); `runs/2026-12-09T2356_t3-claude-task-usage/spec.md`; base 9a3a6a3.
