@@ -2,8 +2,8 @@
 
 ## For me
 
-- Where we are: #38 (T3: review prose, Claude task tokens, spend-cap label, docs-PR exemption, every-surface rule) is merged; master is at b096188.
-- Next: after Codex resets (10 Dec 16:33 UTC), mutation check and lock the 6 proposed tests; then the pilot tools and the skill draft; then PR (d).
+- Where we are: #39 merged (master 1efeeb5). Branch `chore/locks-2026-12-10`: mutation check 33/50, fix round (17 cases) 50/50, commit d8f4e6d; Vibe review of the proposed tests running (session 1b39d9d8, 10 Dec ~18:45 UTC).
+- Next: Vibe findings, then the 6 lock OKs file by file; then pilot tools + skill draft; then PR (d) on Opus high.
 - Waiting for you: 6 lock OKs (file by file, after the mutation check); the yes to make the pilot tools standard.
 - Costs: Claude session 30%, week 5%, no paid overflow (spend cap €100.06 of €100); Codex week 99%; Mistral Vibe €2.38 of €255.
 - Open risks: the hourly vault sync task is not created; `session_host.py` silently picks sol medium if model flags are left out.
