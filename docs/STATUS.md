@@ -21,6 +21,7 @@ Updated 2026-12-10 (Claude Opus 5.5 medium; label `low: Codex`).
 2. Next Claude session, before PR (d): approve the pilot tools as standard (the owner's yes), then draft the skill "fetch branch into clone, worker review, gate" with its tracking hook (uses, rounds per use, failures, revert).
 3. PR (d) on Opus: limits + api + PgRunStore (MVP item 7, the Claude-only baseline); count Claude tokens per task with `scripts/claude_task_usage.py --session <id>` (always with `--session`).
 4. After PR (d): one cleanup PR: the nightly reviews only what is new since its last run, plus the to-dos below.
+5. In the cleanup PR, propose an optional head-to-head test rule (owner, 10 Dec): Claude and Codex do the same small task in separate copies of the repo, Vibe reviews both, and both results are logged side by side (tokens, time, rounds, findings, which one the owner merges). Routing notes count wins per task type; if head-to-heads never change a routing decision, the rule is removed. Rare: about once per task type.
 
 ## To-dos (for the cleanup PR)
 - `session_host.py`: make `--model`/`--effort` required or print them before launch; trim `docs/prompts/codex/end-session.md` (3,502 chars, cap 3,500); Dot confirms its resume command (`claude --resume <id> --model <m> --effort <e>`) in its self-report.
