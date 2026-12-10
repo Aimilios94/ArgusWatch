@@ -96,6 +96,38 @@ def test_full_gate_accepts_exact_locations(host, capsys):
     assert (clone / "runs/host" / f"{COMMIT}.txt").read_text(encoding="utf-8") == expected
 
 
+@pytest.mark.parametrize(
+    ("size", "location", "exit_code"),
+    [(200, MEDIUM, 0), (201, MEDIUM, 1), (1, "é" * 299 + ":1", 1)],
+    ids=["200-findings", "201-findings", "301-character-location"],
+)
+def test_full_gate_accepts_only_bounded_stored_findings(host, capsys, size, location, exit_code):
+    invoke, calls, _, _, directory = host
+    data = {
+        "commit": COMMIT,
+        "clean": False,
+        "completed": True,
+        "counts": {"high": 0, "medium": 1, "low": size - 1},
+        "findings": [
+            *({"severity": "low", "location": f"doc.md:{i}"} for i in range(1, size)),
+            {"severity": "medium", "location": location},
+        ],
+    }
+    directory.mkdir(parents=True)
+    (directory / "review.json").write_bytes(json.dumps(data).encode())
+
+    assert invoke("gate", BRANCH, "--full", "--accept-finding", location) == exit_code
+    receipt = directory / "full_gate.json"
+    if exit_code == 0:
+        assert read_json(receipt) == {"commit": COMMIT, "line": GATE_LINE, "accepted": [location]}
+    else:
+        assert capsys.readouterr().out == (
+            f"GATE FAIL {COMMIT}\nFull gate requires a completed review with findings for this commit.\n"
+        )
+        assert all(call[0] == "git" for call in calls)
+        assert not receipt.exists()
+
+
 def test_accepted_review_still_requires_passing_gate(host, capsys):
     invoke, _, replies, _, directory = host
     review_record(directory)
