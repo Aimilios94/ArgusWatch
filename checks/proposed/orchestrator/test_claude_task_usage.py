@@ -75,7 +75,9 @@ def test_main_reports_unavailable_without_a_transcript(tmp_path, monkeypatch, ca
     monkeypatch.setattr(usage, "PROJECT", tmp_path)
     assert usage.main([]) == 1
     assert capsys.readouterr().out.strip() == "Claude task usage unavailable."
-    (tmp_path / "1b4e28ba-2fa1-11d2-883f-0016d3cca427.jsonl").write_text(reply(T1, "a") + "\n", encoding="utf-8")
+    (tmp_path / "1b4e28ba-2fa1-11d2-883f-0016d3cca427.jsonl").write_text(
+        reply(T1, "a") + "\n", encoding="utf-8", newline="\n"
+    )
     assert usage.main(["--session", "1b4e28ba-2fa1-11d2-883f-0016d3cca427"]) == 0
     assert json.loads(capsys.readouterr().out)["tokens"] == 152
     assert usage.main(["--session", "../escape"]) == 1

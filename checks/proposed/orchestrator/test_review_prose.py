@@ -28,6 +28,9 @@ def test_harmless_trailing_prose_is_dropped(output, answer, dropped):
     [
         "NO FINDINGS\nOne High risk remains.",
         "NO FINDINGS\nThis is a critical path.",
+        "NO FINDINGS\nThe highest risk remains.",
+        "NO FINDINGS\nThis is critically unsafe.",
+        "NO FINDINGS\nLower the timeout.",
         "low | a.py:1 | typo\nAlso a medium concern elsewhere.",
         "NO FINDINGS\nSee scripts/gate.py:12 for a possible issue.",
         "NO FINDINGS\nCheck gate.py:0.",

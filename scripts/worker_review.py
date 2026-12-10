@@ -91,7 +91,8 @@ FORMAT_NOTE = (
 )
 # Vibe sometimes adds a closing remark after its answer. It may be dropped only when it cannot hide
 # a finding: any word naming a severity, or any file:line, keeps the whole text (and NOT CLEAN).
-SEVERITY_WORD = re.compile(r"\b(?:low|medium|high|critical)\b", re.IGNORECASE)
+# Word starts only, so inflected forms (highest, critically, lower) also keep the text.
+SEVERITY_WORD = re.compile(r"\b(?:low|medium|high|critical)", re.IGNORECASE)
 FILE_LINE = re.compile(r"\S:[0-9]")
 
 
