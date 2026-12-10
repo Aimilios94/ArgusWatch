@@ -68,3 +68,44 @@ def test_cli_reads_only_the_requested_session(tmp_path, monkeypatch, capsys):
     assert task_usage.main([]) == 0
     result = json.loads(capsys.readouterr().out)
     assert (result["at"], result["tokens"]) == (START, 60)
+
+
+def test_equal_consecutive_counters_are_a_zero_token_interval():
+    lines = [count(START, 300, 240), count(END, 300, 240)]
+    result = task_usage.measure(lines, START, END, datetime(2026, 12, 8, tzinfo=UTC))
+    assert (result["at"], result["tokens"]) == (END, 0)
+
+
+def test_second_model_effort_pair_after_baseline_refuses_a_delta():
+    lines = [
+        event("turn_context", {"model": "gpt-6.2-sol", "effort": "medium"}),
+        count(START, 300, 240),
+        count(END, 400, 240),
+        event("turn_context", {"model": "gpt-6.2-astra", "effort": "high"}, at=LATER),
+        count(LATER, 500, 240),
+    ]
+    with pytest.raises(ValueError):
+        task_usage.measure(lines, START, LATER, datetime(2026, 12, 8, tzinfo=UTC))
+
+
+def test_cli_session_option_selects_the_transcript_among_rollouts(tmp_path, monkeypatch, capsys):
+    session = "01a254d4-9171-7e42-84dc-960ae1aa11a9"
+    decoy = "01a254d4-9171-7e42-84dc-960ae1aa11a8"
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    monkeypatch.setenv("CODEX_THREAD_ID", decoy)
+    directory = tmp_path / "sessions" / "2026" / "12" / "08"
+    directory.mkdir(parents=True)
+    (directory / f"rollout-2026-12-08T08-50-00-{session}.jsonl").write_text(
+        count(START, 300, 240) + "\n", encoding="utf-8", newline="\n"
+    )
+    (directory / f"rollout-2026-12-08T08-55-00-{decoy}.jsonl").write_text(
+        count(END, 900, 240) + "\n", encoding="utf-8", newline="\n"
+    )
+    assert task_usage.main(["--session", session]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert (result["at"], result["tokens"]) == (START, 60)
+
+
+def test_sample_with_zero_cached_tokens_counts_all_tokens():
+    result = task_usage.measure([count(START, 300, 0)], None, None, datetime(2026, 12, 8, tzinfo=UTC))
+    assert (result["at"], result["tokens"]) == (START, 300)

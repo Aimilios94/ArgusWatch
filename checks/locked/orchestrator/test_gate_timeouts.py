@@ -151,3 +151,32 @@ def test_each_gate_run_gets_its_own_label(monkeypatch, tmp_path):
     gate.run_linux(tmp_path, tmp_path / "a.txt", [])
     gate.run_linux(tmp_path, tmp_path / "b.txt", [])
     assert len(set(ids)) == 2
+
+
+def test_linux_half_receives_the_15_minute_deadline(monkeypatch, tmp_path):
+    monkeypatch.setattr(gate, "find_sh", lambda: "sh")
+
+    def run(command, *, timeout, **kwargs):
+        assert timeout == 900
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(gate.tree_run, "run", run)
+    assert gate.run_linux(tmp_path, tmp_path / "linux.txt", []) == ("", 0)
+
+
+def test_linux_timeout_docker_removal_receives_the_20_second_deadline(monkeypatch, tmp_path):
+    monkeypatch.setattr(gate, "find_sh", lambda: "sh")
+
+    def hang(command, *, timeout, **kwargs):
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    calls = []
+
+    def docker(command, *, timeout, **kwargs):
+        calls.append((command[1], timeout))
+        return subprocess.CompletedProcess(command, 0, "abc123\n", "")
+
+    monkeypatch.setattr(gate.tree_run, "run", hang)
+    monkeypatch.setattr(gate.subprocess, "run", docker)
+    assert gate.run_linux(tmp_path, tmp_path / "linux.txt", []) == ("", gate.TIMEOUT_CODE)
+    assert calls == [("ps", 20), ("rm", 20)]
