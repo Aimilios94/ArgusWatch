@@ -3,6 +3,14 @@
 # restart: unless-stopped everywhere, so a container stopped by the kill switch stays stopped.
 name: arguswatch
 
+# The /projects mount shared by the worker and the api (one block, PLAN week 2 item 7): C:\Projects,
+# one empty read-only mask per repo .env under it (today: ArgusWatch only), and checks/locked read-only.
+# Each service lists every alias below; a new mask line here is added to both.
+x-projects-mounts:
+  - &projects-root ..:/projects
+  - &projects-env-mask-arguswatch ./docker/worker/env-mask:/projects/ArgusWatch/.env:ro
+  - &projects-locked-arguswatch ./checks/locked:/projects/ArgusWatch/checks/locked:ro
+
 services:
   postgres:
     image: pgvector/pgvector:0.8.7-pg17-trixie
@@ -62,10 +70,9 @@ services:
     tmpfs:
       - /home/agent:uid=1000,gid=1000,mode=0700
     volumes:
-      - ..:/projects
-      # One empty read-only mask per repo .env under C:\Projects (today: ArgusWatch only).
-      - ./docker/worker/env-mask:/projects/ArgusWatch/.env:ro
-      - ./checks/locked:/projects/ArgusWatch/checks/locked:ro
+      - *projects-root
+      - *projects-env-mask-arguswatch
+      - *projects-locked-arguswatch
       - type: volume
         source: cli-auth
         target: /home/agent/.claude
@@ -88,6 +95,44 @@ services:
       timeout: 3s
       retries: 6
       start_period: 20s
+
+  # FastAPI + MCP server (MVP item 7). Code baked into the image (backend/Dockerfile), so an agent on
+  # /projects can't change it. Listens on 8000 inside the compose network only; no host port.
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    image: arguswatch-api:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+      MCP_TOKEN_SECRET: ${MCP_TOKEN_SECRET:?set MCP_TOKEN_SECRET in .env}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?set WEBAUTHN_RP_ID in .env}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:?set WEBAUTHN_ORIGIN in .env}
+    volumes:
+      - *projects-root
+      - *projects-env-mask-arguswatch
+      - *projects-locked-arguswatch
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
 
   # Codex CLI (Task 0, 5 Dec 2026): its own container, so the worker keeps its week 1 privileges.
   # Only here does a seccomp profile (Docker's default plus the user-namespace calls) let Codex's

@@ -5,12 +5,14 @@ description = "Personal AI command center: FastAPI backend, React PWA, agents in
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "arq>=0.28.0",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.1",
     "fastmcp>=4.2.7",
     "httpx>=0.29.0",
     "joserfc>=1.8.0",
     "pyyaml>=6.0.4",
+    "redis>=5.3.1",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn>=0.55.0",
     "webauthn>=3.0.1",
@@ -18,6 +20,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "fakeredis>=2.41.0",
     "pytest>=8.3",
     "ruff>=0.8",
 ]
