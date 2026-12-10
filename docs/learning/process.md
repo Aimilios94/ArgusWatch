@@ -49,6 +49,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-08 | proposed nightly timeout isolation | test_nightly_timeout | 1/1 | 1/1 | 0 | Within the 4,442-token task | n/a (lock pending) |
 | 2026-12-08 | pilot launcher test replacements | test_session_checks, test_session_host | 14/14 (7 each) | 14/14 | 0 | Within 17,253 tokens including worker-review transport | n/a (locks pending) |
 | 2026-12-10 | 2026-12-10T1820_mutation-locks (6 locks, 1 a `git mv -f` replacement) | test_task_usage, test_nightly_timeout, test_gate_timeouts, test_review_formats, test_review_prose, test_claude_task_usage | 33/50 | 50/50 (17 cases added; 17 re-checks killed) | 17 | 68,232 + 50,050 | 0 |
+| 2026-12-10 | 2026-12-10T1905_host-tools (standard host tools) | test_host_standard, test_stop_gate_receipt | 37/43 | 40/43 + 3 killed by locked tests (`test_gate_newlines`, `test_stop_gate`) | 3 | 55,206 + 48,028 | 0 |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
