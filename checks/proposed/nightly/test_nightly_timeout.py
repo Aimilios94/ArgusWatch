@@ -130,3 +130,37 @@ def test_hanging_grandchild_releases_output_pipe(tmp_path):
         nightly.run_with_tree_timeout([sys.executable, "-c", parent], tmp_path, timeout=2)
     assert caught.value.timeout == 2  # The initial deadline expired, the drain succeeded.
     assert caught.value.output.splitlines() == [b"ready"]
+
+
+def test_per_branch_deadline_is_600_seconds():
+    assert nightly.TEST_TIMEOUT_S == 600
+
+
+def test_drain_timeout_without_stdout_keeps_initial_stdout(tmp_path, monkeypatch):
+    command = ["uv"]
+    proc = Mock()
+    proc.communicate.side_effect = [
+        subprocess.TimeoutExpired(command, 600, output=b"test_a.py::test_hang "),
+        subprocess.TimeoutExpired(command, 5),
+    ]
+    monkeypatch.setattr(subprocess, "Popen", Mock(return_value=proc))
+    monkeypatch.setattr(nightly, "kill_process_tree", Mock())
+
+    with pytest.raises(subprocess.TimeoutExpired) as caught:
+        nightly.run_with_tree_timeout(command, tmp_path, 600)
+
+    assert caught.value.stdout == b"test_a.py::test_hang "
+
+
+def test_single_colon_python_location_is_not_a_test_start(tmp_path):
+    review = nightly.Review(dt.date(2026, 12, 6), branches={"topic": []}, out_dir=tmp_path)
+    warning = b"tests/test_demo.py:42: RuntimeWarning: fixture still starting"
+    expired = subprocess.TimeoutExpired(["uv"], 600, output=warning + b"\n")
+
+    nightly.log_test_timeout(review, "topic", expired)
+
+    note = "Tests timed out on `topic`. `tests_timeout.log`. No test start line was captured."
+    assert review.notes == [note]
+    log_lines = (tmp_path / "tests_timeout.log").read_bytes().splitlines()
+    assert log_lines[0] == note.encode()
+    assert warning in log_lines

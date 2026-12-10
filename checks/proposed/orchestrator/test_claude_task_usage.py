@@ -81,3 +81,24 @@ def test_main_reports_unavailable_without_a_transcript(tmp_path, monkeypatch, ca
     assert usage.main(["--session", "1b4e28ba-2fa1-11d2-883f-0016d3cca427"]) == 0
     assert json.loads(capsys.readouterr().out)["tokens"] == 152
     assert usage.main(["--session", "../escape"]) == 1
+
+
+def test_window_lists_both_models_in_sorted_order():
+    lines = [reply(T1, "a", model="claude-sonnet-5-5"), reply(T2, "b"), reply(T3, "c")]
+    result = usage.measure(lines, since="2026-12-10T07:55:00Z", until=T2)
+    assert result["models"] == ["claude-opus-5-5", "claude-sonnet-5-5"]
+
+
+def test_cli_applies_both_window_bounds(tmp_path, monkeypatch, capsys):
+    session = "1b4e28ba-2fa1-11d2-883f-0016d3cca427"
+    monkeypatch.setattr(usage, "PROJECT", tmp_path)
+    (tmp_path / f"{session}.jsonl").write_text(
+        "\n".join([reply(T1, "a"), reply(T2, "b", out=10), reply(T3, "c")]) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    assert usage.main(["--session", session, "--since", T1, "--until", T2]) == 0
+
+    result = json.loads(capsys.readouterr().out)
+    assert (result["since"], result["at"], result["tokens"]) == (T1, "2026-12-10T08:05:00Z", 112)

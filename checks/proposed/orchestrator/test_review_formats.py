@@ -1,5 +1,8 @@
 """T2: the review parser accepts findings with or without the SEVERITY prefix; failures keep the raw text."""
 
+import sys
+from unittest.mock import Mock
+
 import pytest
 
 from scripts import session_checks as checks
@@ -75,3 +78,31 @@ def test_tail_prints_on_a_greek_console(tmp_path, monkeypatch):
 def test_worker_review_prompt_states_the_line_format():
     assert "low | scripts/gate.py:295 | text" in worker_review.FORMAT_NOTE
     assert "file:line" in worker_review.FORMAT_NOTE
+
+
+def test_verdict_rejects_line_zero():
+    assert checks.verdict("low | file.py:0 | typo") == (False, {"high": 0, "medium": 0, "low": 0})
+
+
+def test_verdict_accepts_and_counts_a_high_finding():
+    assert checks.verdict("high | file.py:1 | unsafe") == (True, {"high": 1, "medium": 0, "low": 0})
+
+
+def test_failed_worker_review_prints_the_raw_review(tmp_path, monkeypatch, capsys):
+    commit = "a" * 40
+    directory = tmp_path / "runs" / "host" / commit
+    directory.mkdir(parents=True)
+    raw = b"# Findings\nhigh | file.py:1 | unsafe\n"
+    (directory / "review_output.txt").write_bytes(raw)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(worker_review, "MAIN", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["worker_review.py", "--branch", "chore/fix", "--commit", commit])
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(checks, "BRIEF", checks.BRIEF)
+    monkeypatch.setattr(worker_review, "mounts_verified", Mock())
+    monkeypatch.setattr(checks, "main", Mock(return_value=1))
+
+    assert worker_review.main() == 1
+    printed = capsys.readouterr().out
+    assert printed.startswith("Raw review output")
+    assert printed.endswith(raw.decode("ascii"))
