@@ -8,3 +8,4 @@ skill-candidates status back to "draft due". The "Scratch .sh" column shows when
 
 | Date | Skill | Branch | Head | Review rounds | Fix rounds | Accepted findings | Gate | Scratch .sh | Failure (step) | Minutes |
 |------|-------|--------|------|---------------|------------|-------------------|------|-------------|----------------|---------|
+| 2026-12-10 | /review-gate | chore/skill-review-gate | 12e78a6 | 1 | 0 | 0 (1 low accepted, not a gate accept) | PASS (receipt) | no | none | 5 |

@@ -53,3 +53,6 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 | Every surface | PLAN 53 | surface gaps per rule | `docs/learning/findings.md` | 10 Dec 2026 | 3 gaps (session plan) |
 | Claude task counts | PLAN 52 (T3) | Claude tokens per task | `docs/learning/routing.md` | 10 Dec 2026 | 1 row |
 - T3 review prose, Claude task tokens and rules (#38); `runs/2026-12-09T2356_t3-claude-task-usage/spec.md`; base 9a3a6a3.
+- Mutation check and 6 locks (#40); `runs/2026-12-10T1820_mutation-locks/brief_mutation.md`; base 1efeeb5.
+- Standard host tools (#41); `runs/2026-12-10T1905_host-tools/spec.md`; base e6ca51b.
+- `/review-gate` skill (#42); `runs/2026-12-10T1950_skill-review-gate/summary.md` (no spec); base 60038e5.

@@ -34,3 +34,6 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-10 · The start label read Claude's reached monthly spend cap as red and would have banned Claude-heavy work · a model's colour comes from its plan windows only; a reached cap just means no paid overflow.
 - 2026-12-10 · A chained shell command that `git add`s a `.claude/` file was refused by the guard · add fence files with a `git add` call of their own, then commit separately.
 - 2026-12-10 · The Codex start prompt sits at its 3,500-character locked cap · any added words need an equal trim in the same edit; run `pytest -k session_host` right after.
+- 2026-12-10 · Codex stopped twice on a design that would break a locked test (exit code, receipt keys) · before a spec, list every locked pin the change touches and choose additive designs (new keys or checks only when the new feature is used).
+- 2026-12-10 · A hand-typed `docker compose exec … -C /worktrees/codex` from Git Bash failed: the path was rewritten into a Windows path · prefix `MSYS_NO_PATHCONV=1` for container paths, or launch through a Python script.
+- 2026-12-10 · A log row written after the gate would have changed the reviewed and gated head · commit STATUS and every row first; rows that come after go to the next `/end-session` PR.
