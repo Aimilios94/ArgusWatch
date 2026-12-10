@@ -9,7 +9,9 @@
 - d5 done: `api-test` service (profile `test`), `checks/proposed/stack/test_api_compose_static.py`, MAP/AGENTS/PLAN item 7, 5 DECISIONS rows; `api` is up (main DB migrated 0001+0002, see `runs/2026-12-10T2028_pr-d/summary.md`); `api-test` 5 passed.
 - Review of 68d058b: REVIEW CLEAN, 4 lows all fixed in round 1 (26fa7c8; one real: `hold()` returned a result after the lock was lost).
 - Mutation check done: Codex 24/40 (2 runs: the first stopped at the baseline because `TestClient` hangs in its sandbox) + host 5/8 on `main.py`; Claude closed the 15 real gaps (all re-checks killed; 4 equivalent accepted); row in `docs/learning/process.md`, 4 findings in `findings.md`.
-- If this session stops: re-review the head (`worker_review.py`), host gate (`session_host.py gate --full`), then one question (locks, push, PR).
+- 5341767: REVIEW CLEAN (no findings), GATE PASS (win 1172, linux 1197). Owner's yes (10 Dec) to the whole list: path edits, 7 locks (new `checks/locked/queue/`), docs, `api-test`, re-review, gate with `--allow-locked`, push, PR via `gh pr create`.
+- Locks done in this commit. If this session stops (owner: stop at a commit if the session passes 90 % before the push; resume after the 00:00 UTC reset): sync the clone, `worker_review.py`, gate with `--allow-locked` from a scratch .sh, push, `gh pr create`.
+- Cleanup PR, first item (owner, 10 Dec): `checks/locked/auth/test_auth_pg.py` compares only the database name (no URL in a failure message; the test database uses the real Postgres login): proposed copy at the same path, brought to the owner with the exact `git mv -f`.
 - Next (owner's order, 10 Dec): mutation check → Claude fixes gaps → review of the final head → host gate → one question with the locks, push and PR. Locks then add `checks/locked/queue/` (new subfolder) and MAP's locked list.
 - Session: 784adf3c-8912-4a13-80c9-8ff0a82ab6bd (Claude Opus 5.5 high).
 - `.env`: `MCP_TOKEN_SECRET`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` set by the owner (10 Dec). No passkey enrolment until the real tailnet name is in.

@@ -102,8 +102,8 @@ def test_api_test_runs_only_under_its_profile(services):
     assert "integration" in test["command"]
     for check in (
         "checks/locked/auth/test_auth_pg.py",
-        "checks/proposed/runs/test_pg_run_store.py",
-        "checks/proposed/queue/test_repo_lock_redis.py",
+        "checks/locked/runs/test_pg_run_store.py",
+        "checks/locked/queue/test_repo_lock_redis.py",
     ):
         assert check in test["command"], check
     for name, svc in services.items():
