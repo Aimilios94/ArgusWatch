@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 7 | 80.60M (n=2) | €5.32 (n=2) | 0.20M (n=2) | 130 | 2.3 | 0.2 (n=5) | 7 (n=5) |
+| normal | 8 | 80.60M (n=2) | €5.32 (n=2) | 0.17M (n=3) | 127.5 | 2.2 | 0.2 (n=6) | 6.5 (n=6) |
 <!-- mode-comparison:end -->
 
 ## Mode switches

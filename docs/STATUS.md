@@ -2,39 +2,31 @@
 
 ## For me
 
-- Where we are: PR (d) on `feat/pr-d-api-runstore`; d1 done (redis/arq/fakeredis, `backend/Dockerfile`, allowlist `.dockerignore`, `backend/app/main.py`, compose `api` with the shared `x-projects-mounts` block; worker's `docker compose config` identical before/after; throwaway smoke test healthy).
-- d2 done: migration 0002 (nullable `role`, `deadline` on `run`; owner's option A), `backend/app/runs/pg_store.py`, `main.py` uses `PgRunStore`; proposed tests in `checks/proposed/runs/` (9 offline incl. d1's `main.py`, 3 integration; passed on a throwaway Postgres, twice).
-- d3 done (spec-free baseline): `backend/app/safety/repo_lock.py` (Lua-atomic lock with owner token + TTL, FIFO ticket queue with dead-ticket expiry, renewal that stops the work with `LockLost`, re-queue as a fresh deferred arq job); `fakeredis[lua]` dev extra; proposed tests in `checks/proposed/queue/` (20 with fakeredis + a real arq worker, stable over 4 runs; 1 integration on a throwaway Redis 8, passed twice).
-- d4 done: `backend/app/queue.py` (`enqueue_repo_task` refuses a repo without its own regular `AGENTS.md` with `RepoRefused`); proposed tests `checks/proposed/queue/test_agents_md.py` (the symlink case skips on Windows, runs in the Linux gate half).
-- d5 done: `api-test` service (profile `test`), `checks/proposed/stack/test_api_compose_static.py`, MAP/AGENTS/PLAN item 7, 5 DECISIONS rows; `api` is up (main DB migrated 0001+0002, see `runs/2026-12-10T2028_pr-d/summary.md`); `api-test` 5 passed.
-- Review of 68d058b: REVIEW CLEAN, 4 lows all fixed in round 1 (26fa7c8; one real: `hold()` returned a result after the lock was lost).
-- Mutation check done: Codex 24/40 (2 runs: the first stopped at the baseline because `TestClient` hangs in its sandbox) + host 5/8 on `main.py`; Claude closed the 15 real gaps (all re-checks killed; 4 equivalent accepted); row in `docs/learning/process.md`, 4 findings in `findings.md`.
-- 5341767: REVIEW CLEAN (no findings), GATE PASS (win 1172, linux 1197). Owner's yes (10 Dec) to the whole list: path edits, 7 locks (new `checks/locked/queue/`), docs, `api-test`, re-review, gate with `--allow-locked`, push, PR via `gh pr create`.
-- Locks done in this commit. If this session stops (owner: stop at a commit if the session passes 90 % before the push; resume after the 00:00 UTC reset): sync the clone, `worker_review.py`, gate with `--allow-locked` from a scratch .sh, push, `gh pr create`.
-- Cleanup PR, first item (owner, 10 Dec): `checks/locked/auth/test_auth_pg.py` compares only the database name (no URL in a failure message; the test database uses the real Postgres login): proposed copy at the same path, brought to the owner with the exact `git mv -f`.
-- Next (owner's order, 10 Dec): mutation check → Claude fixes gaps → review of the final head → host gate → one question with the locks, push and PR. Locks then add `checks/locked/queue/` (new subfolder) and MAP's locked list.
-- Session: 784adf3c-8912-4a13-80c9-8ff0a82ab6bd (Claude Opus 5.5 high).
-- `.env`: `MCP_TOKEN_SECRET`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` set by the owner (10 Dec). No passkey enrolment until the real tailnet name is in.
-- Review notes (owner, 10 Dec): the Vibe prompt must explicitly check `.dockerignore` (allowlist only, `.env` never let in) and `backend/Dockerfile` (no secrets, no host ports).
-- Brake (owner, 10 Dec): continue while weekly % + remaining PR (d) high estimate + 10 % reserve < 70 %. d1: 3.65M total tokens, week 20 → 21 %; d2: 2.5M (measured at 20:54). Remaining estimate corrected to ~11 % (21 + 11 + 10 = 42 %).
-- Costs this week (10 Dec ~20:00 UTC): Claude session 16%, week 17% (Usage page: at this pace it runs out Tue, before the Wed 16 Dec reset); Codex 5h 59%, week 9%; Mistral €2.59 of €255.
-- Open risks: Claude's weekly pace is tight (PR (d) estimate 9–17%); the hourly vault sync task is not created.
+- Where we are: PR (d) (#44: `api` service, `PgRunStore`, Redis repo lock, `AGENTS.md` refusal) is merged; MVP item 7's code is in, and it was the Claude-only baseline.
+- What's next: compare the Codex pilot with this Claude baseline, then the cleanup PR on Codex, starting with the `test_auth_pg.py` password-leak fix.
+- What waits for you: the OK to push this closeout and open its PR; later, the exact `git mv -f` for the `test_auth_pg.py` fix.
+- Costs this week: Claude session 80%, week 26% (week resets Wed 16 Dec 20:00); Codex 5h 65%, week 10%; Mistral Vibe €2.86 of €255, API €0.02 of €25.50.
+- Open risks: Claude's week is 26% used 1 day after the reset (the alarm flagged PR (d)'s session use: 46 vs a median of 20); the hourly vault sync task is not created.
 
-Updated 2026-12-10 ~20:43 UTC (Claude Opus 5.5 high; label `normal`; session 784adf3c-8912-4a13-80c9-8ff0a82ab6bd).
+Updated 2026-12-10 ~22:20 UTC (Claude Opus 5.5 high; label `normal`; session 784adf3c-8912-4a13-80c9-8ff0a82ab6bd).
 
 ## Done
-- #40: 6 tests locked after a mutation check (33/50 → 50/50). #41: standard host tools (PLAN 54): `worker_review.py` + `session_host.py gate --full` with a receipt, `--accept-finding`, `--docs-only`, raw gate refuses in the main checkout, Stop hook reads the receipt; 2 tests locked. #42: `/review-gate` skill, first live use REVIEW CLEAN + GATE PASS.
+- #44 merged: d1 `api` service (multi-stage `backend/Dockerfile`, allowlist `.dockerignore`, no host port); d2 migration 0002 + `PgRunStore`; d3 repo lock (Lua, FIFO tickets, `LockLost`, arq re-queue); d4 `enqueue_repo_task` refuses a repo without its own `AGENTS.md`; d5 `api-test` (profile `test`). 7 tests locked (new `checks/locked/queue/`).
+- Review: 3 rounds (4 lows fixed, one real fail-open in `hold()`); Codex mutation 24/40 + host 5/8, all 15 real gaps closed; GATE PASS a498846. Run: `runs/2026-12-10T2028_pr-d/summary.md`.
+- PR (d) used ~6% of the week (20 → 26) against the plan's 9–17% estimate; 42.2M Claude tokens; Codex 0.10M.
 
 ## Branch and PRs
-- On `feat/pr-d-api-runstore` (on master cee9ee0, #43 merged). No open PRs.
+- On `chore/end-session-2026-12-10c` (this closeout, from master 3c03eb3). `feat/pr-d-api-runstore` deleted. No open PRs.
 
 ## Next
-1. Fresh session: PR (d) per `docs/plans/pr-d.md` (Claude codes d1–d5 on Opus high; d3 repo lock spec-free; Codex mutation check only, Claude fixes gaps; commit + STATUS + Claude % after each sub-task).
-2. After PR (d): the cleanup PR, routed to Codex: nightly reviews only new commits, plus the to-dos below.
-3. In the cleanup PR, propose the optional head-to-head rule (Claude vs Codex on the same small task, Vibe reviews both, logged side by side; removed if it never changes routing; about once per task type).
+1. The comparison of the Codex pilot vs the Claude baseline (PR (d)): planned vs real usage, fix rounds, review findings, mutation scores, minutes (data: `docs/USAGE.md`, `docs/learning/routing.md`, both run summaries); verdict on Codex as the coder goes to the owner.
+2. The cleanup PR on Codex, first item: `checks/locked/auth/test_auth_pg.py` compares only the database name (no URL with the real Postgres password in a failure message): proposed copy at the same path, brought to the owner with the exact `git mv -f`.
 
 ## To-dos (cleanup PR)
-- Routing uses the pace (projected use at reset): a window green now but projected to run out before its reset shows amber (owner, 10 Dec).
-- Nightly: mark highs 1–3 (`9b0ba61`, `f25c899`) "accepted, older than the rule"; fix the temp-folder "access denied" cleanup (every night since 7 Dec).
+- `backend/app/mcp/run_tools.py`: `MCPError(ErrorData(...))` without `message` (a `TypeError`, not "Run audit unavailable.").
+- Review prompt: a per-PR focus slot (the owner's `.dockerignore`/Dockerfile checks went into static tests this time).
+- Codex sandbox: skip socket-needing async tests and Starlette `TestClient`; the host re-checks those mutations.
+- Nightly: mark highs 1–3 (`9b0ba61`, `f25c899`) "accepted, older than the rule"; record the nightly highs and mediums; fix the temp-folder "access denied" cleanup.
+- Routing uses the pace (projected use at reset): green now but projected to run out before the reset shows amber.
 - Guard hook: allow exactly `gate.sh … --allow-locked <paths>` and `session_host.py gate … --allow-locked <paths>`; `/start-session` fetches origin first.
-- `session_host.py` model flags required or printed; trim `docs/prompts/codex/end-session.md` (3,502 > 3,500); skip socket-needing async tests in the Codex sandbox; `claude_task_usage.py` worktree sessions; free-text review locations (locked-test replacement); ruff format skips `.claude/` and `.vibe/`; gate check for fenced files; #57; full-model-name line in the Codex start prompt; vault script and dated balances; the hourly vault sync task (show the `schtasks` command first).
+- `session_host.py` model flags required or printed; trim `docs/prompts/codex/end-session.md` (3,502 > 3,500); `claude_task_usage.py` worktree sessions; free-text review locations; ruff format skips `.claude/` and `.vibe/`; gate check for fenced files; #57; full-model-name line in the Codex start prompt; vault script and dated balances; the hourly vault sync task (show the `schtasks` command first); the optional head-to-head rule (Claude vs Codex on one small task).

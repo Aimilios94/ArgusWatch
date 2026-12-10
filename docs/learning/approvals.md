@@ -61,4 +61,5 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-10 | d2: migration 0002 option A (nullable `role`, `deadline`) | A | A; tests with d2, not d5 | Done |
 | 2026-12-10 | `fakeredis[lua]` (dev, `lupa`) + its DECISIONS row | yes | yes | Done |
 | 2026-12-10 | d5: `api-test` option A, files, commands 1–6, DECISIONS rows A–D | yes | yes with notes (state the main DB migration; Redis database 15 only, no FLUSHALL) | Done: main DB 0001+0002 (empty, nothing overwritten); db 0 untouched |
-| 2026-12-10 | PR (d) locks (7 files, new `checks/locked/queue/`), path edits, re-review, gate, push, PR via `gh pr create` | yes | yes (stop at a commit if the session passes 90 % before the push; cleanup PR starts with the `test_auth_pg.py` URL fix as a `git mv -f`) | In progress |
+| 2026-12-10 | PR (d) locks (7 files, new `checks/locked/queue/`), path edits, re-review, gate, push, PR via `gh pr create` | yes | yes (stop at a commit if the session passes 90 % before the push; cleanup PR starts with the `test_auth_pg.py` URL fix as a `git mv -f`) | Done: #44 merged; GATE PASS a498846 |
+| 2026-12-10 | Closeout: push `chore/end-session-2026-12-10c` and open its PR (docs-only, GATE PASS 96b4535); harvest alarm PR (d) session use | yes | yes; alarm real but expected (big Claude-only baseline), not false | Done: pushed, PR opened |

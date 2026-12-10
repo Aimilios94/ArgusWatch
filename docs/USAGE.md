@@ -28,6 +28,7 @@ Cap: 150 lines.
 | 2026-12-10 | 2026-12-10T1820_mutation-locks | #40: mutation check (33/50 → 50/50) and 6 locks; session findings | Claude Opus 5.5 medium (orchestrate, gate); Codex gpt-6.2-sol medium (check, fix round); Vibe Mistral Large 4 medium (1 review) | S 11→16, W 13→17 (whole session, 3 runs) | 5h 0→10, W 0→2, T 0.12M | 1 | 1 | 30 | Merged (#40); gate Windows 1125 / Linux 1150 | normal | 0 | 1 |
 | 2026-12-10 | 2026-12-10T1905_host-tools | #41: standard host tools (PLAN 54), Stop hook receipt, 2 locks | Claude Opus 5.5 medium (orchestrate, docs, gate); Codex gpt-6.2-astra high (spec, tests), gpt-6.2-sol medium (code, mutation, fix); Vibe Mistral Large 4 medium (3 reviews) | see the row above | 5h 10→59, W 2→9, T 0.29M | 1 | 3 | 50 | Merged (#41); GATE PASS Windows 1172 / Linux 1197 | normal | 0 | 4 |
 | 2026-12-10 | 2026-12-10T1950_skill-review-gate | #42: `/review-gate` skill; PR (d) plan | Claude Opus 5.5 medium (write, gate); Vibe Mistral Large 4 medium (1 review) | see the first row | n/a | 0 | 1 | 10 | Merged (#42); GATE PASS with receipt | normal | 0 | 1 |
+| 2026-12-10 | 2026-12-10T2028_pr-d | #44 PR (d): api service, PgRunStore, per-repo lock (spec-free baseline), AGENTS.md refusal, api-test; 7 locks (MVP item 7) | Claude Opus 5.5 high (code, tests, gate); Codex gpt-6.2-sol medium (mutation check, 2 runs); Vibe Mistral Large 4 medium (3 reviews) | S 34→80, W 20→26 | 5h 59→65, W 9→10, T 0.10M | 2 | 3 | 110 | Merged (#44); GATE PASS Windows 1221 / Linux 1248; mutation 24/40, 15 gaps closed by Claude | normal | 0 | 4 |
 
 ## Sessions
 
@@ -46,6 +47,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-09 | 2026-12-09T2100_gate-timeout | 5,200 | est.: auto-loaded files, characters / 4 |
 | 2026-12-10 | 2026-12-09T2356_t3-claude-task-usage | 4,100 | est.: auto-loaded files |
 | 2026-12-10 | 1b39d9d8 (locks, host tools, skill) | 4,400 | est.: auto-loaded files, characters / 4 |
+| 2026-12-10 | 784adf3c (PR (d)) | 4,600 | est.: auto-loaded files, characters / 4 |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 
@@ -70,5 +72,6 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - End of session, 2026-12-09 23:20 UTC: Claude session 30%, weekly 5% (resets Thu 02:00 and Wed 16 Dec 20:00), credits €0, monthly spend cap reached (€100.06 of €100, no paid overflow); Mistral Vibe €2.38 of €255, API €0.02 of €25.50 (both reset in 22 days).
 - End of session, 2026-12-10 00:30 UTC: Claude session 50%, weekly 8%, credits €0, monthly spend cap reached (€100.06 of €100, no paid overflow); Mistral Vibe €2.46 of €255, API €0.02 of €25.50.
 - 2026-12-10 ~19:50 UTC (owner): Claude session 16%, weekly 17% (resets Fri 00:00 / Wed 16 Dec 20:00; Usage page: at this pace it runs out Tue afternoon), credits €0, spend cap reached; Codex 5h 59%, week 9% (`usage.py`); Mistral Vibe €2.59 of €255, API €0.02 of €25.50.
+- End of session, 2026-12-10 ~22:15 UTC (owner): Claude session 80%, weekly 26% (resets Fri 00:00 / Wed 16 Dec 20:00), credits €0, spend cap reached; Codex 5h 65%, week 10% (`usage.py`); Mistral Vibe €2.86 of €255, API €0.02 of €25.50.
 - Earlier screenshot, 2026-12-08 about 02:20 UTC: Claude paid credits €7.91 left; Mistral (Vibe) €1.96 of €255. Monthly spend cap at 01:25: €69.21 of €82 used (a hard limit).
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.
