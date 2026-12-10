@@ -20,10 +20,19 @@ async def _queued(redis) -> int:
 def test_a_repo_with_agents_md_is_enqueued(projects, make_redis, run):
     async def flow():
         redis = make_redis()
-        job = await enqueue_repo_task(redis, "job", projects / "beta" / ".." / "alpha", "x", projects_root=projects)
-        assert job is not None
+        job = await enqueue_repo_task(
+            redis,
+            "job",
+            projects / "beta" / ".." / "alpha",
+            "x",
+            projects_root=projects,
+            _job_id="fixed-id",
+            ticket="t",
+        )
+        assert job is not None and job.job_id == "fixed-id"
         info = await job.info()
         assert info.function == "job" and info.args == (str((projects / "alpha").resolve()), "x")
+        assert info.kwargs == {"ticket": "t"}
         assert await _queued(redis) == 1
 
     run(flow())
@@ -59,6 +68,25 @@ def test_a_linked_agents_md_is_refused(projects, make_redis, run):
     gamma.mkdir()
     try:
         os.symlink(projects / "alpha" / "AGENTS.md", gamma / "AGENTS.md")
+    except OSError:
+        pytest.skip("this system can't create symlinks")
+
+    async def flow():
+        redis = make_redis()
+        with pytest.raises(RepoRefused):
+            await enqueue_repo_task(redis, "job", gamma, projects_root=projects)
+        assert await _queued(redis) == 0
+
+    run(flow())
+
+
+def test_a_link_inside_the_repo_is_refused_too(projects, make_redis, run):
+    gamma = projects / "gamma"
+    gamma.mkdir()
+    # A file right next to AGENTS.md, so only the link check (not the folder check) can refuse it.
+    (gamma / "rules.md").write_text("# rules\n", encoding="utf-8", newline="\n")
+    try:
+        os.symlink(gamma / "rules.md", gamma / "AGENTS.md")
     except OSError:
         pytest.skip("this system can't create symlinks")
 

@@ -11,7 +11,7 @@ import asyncio
 import pytest
 from arq.worker import Worker, func
 
-from backend.app.safety.repo_lock import REQUEUED, LockLost, RepoLock, hold, repo_key, run_locked
+from backend.app.safety.repo_lock import PREFIX, REQUEUED, LockLost, RepoLock, hold, repo_key, run_locked
 
 
 async def _work(seconds: float, log: list, label: str):
@@ -199,6 +199,47 @@ def test_work_that_swallows_the_stop_still_raises_lock_lost(projects, make_redis
 
         with pytest.raises(LockLost):
             await hold(lock, repo, token, stubborn)
+
+    run(flow())
+
+
+def test_nothing_is_left_behind_once_every_ticket_is_served(projects, make_redis, run):
+    """Served tickets leave the queue and their expiry entry; dead ones too. Only the arrival counter stays."""
+
+    async def flow():
+        redis = make_redis()
+        lock = RepoLock(redis, projects_root=projects, ticket_ttl=0.2)
+        repo = projects / "alpha"
+        holder = await lock.try_acquire(repo, "holder")
+        assert await lock.try_acquire(repo, "dead") is None  # joins, then never asks again
+        assert await lock.try_acquire(repo, "served") is None
+        await lock.release(repo, holder)
+        await asyncio.sleep(0.3)
+        token = await lock.try_acquire(repo, "served")  # drops "dead", takes the lock
+        assert token
+        await lock.release(repo, token)
+        assert sorted(await redis.keys(f"{PREFIX}:*")) == [f"{PREFIX}:seq".encode()]
+
+    run(flow())
+
+
+def test_a_served_ticket_joins_at_the_back_when_it_asks_again(projects, make_redis, run):
+    async def flow():
+        lock = RepoLock(make_redis(), projects_root=projects)
+        repo = projects / "alpha"
+        first = await lock.try_acquire(repo, "t1")
+        assert await lock.try_acquire(repo, "t2") is None
+        await lock.release(repo, first)
+        assert await lock.try_acquire(repo, "t1") is None  # t2 has waited longer
+        assert await lock.try_acquire(repo, "t2")
+
+    run(flow())
+
+
+def test_a_time_limit_under_a_millisecond_still_works(projects, make_redis, run):
+    async def flow():
+        lock = RepoLock(make_redis(), projects_root=projects, lock_ttl=0.0004, ticket_ttl=0.0004)
+        assert await lock.try_acquire(projects / "alpha", "t1")
 
     run(flow())
 

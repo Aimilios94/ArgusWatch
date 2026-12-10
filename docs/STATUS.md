@@ -8,7 +8,8 @@
 - d4 done: `backend/app/queue.py` (`enqueue_repo_task` refuses a repo without its own regular `AGENTS.md` with `RepoRefused`); proposed tests `checks/proposed/queue/test_agents_md.py` (the symlink case skips on Windows, runs in the Linux gate half).
 - d5 done: `api-test` service (profile `test`), `checks/proposed/stack/test_api_compose_static.py`, MAP/AGENTS/PLAN item 7, 5 DECISIONS rows; `api` is up (main DB migrated 0001+0002, see `runs/2026-12-10T2028_pr-d/summary.md`); `api-test` 5 passed.
 - Review of 68d058b: REVIEW CLEAN, 4 lows all fixed in round 1 (26fa7c8; one real: `hold()` returned a result after the lock was lost).
-- In flight (~21:45 UTC): Codex · gpt-6.2-sol · medium mutation check in the clone at 26fa7c8 (brief and output in `runs/2026-12-10T2028_pr-d/`). If this session stops: read `codex_mutation_out.txt` there, Claude fixes real gaps, then re-review the final head, host gate, and one question (locks, push, PR).
+- Mutation check done: Codex 24/40 (2 runs: the first stopped at the baseline because `TestClient` hangs in its sandbox) + host 5/8 on `main.py`; Claude closed the 15 real gaps (all re-checks killed; 4 equivalent accepted); row in `docs/learning/process.md`, 4 findings in `findings.md`.
+- If this session stops: re-review the head (`worker_review.py`), host gate (`session_host.py gate --full`), then one question (locks, push, PR).
 - Next (owner's order, 10 Dec): mutation check → Claude fixes gaps → review of the final head → host gate → one question with the locks, push and PR. Locks then add `checks/locked/queue/` (new subfolder) and MAP's locked list.
 - Session: 784adf3c-8912-4a13-80c9-8ff0a82ab6bd (Claude Opus 5.5 high).
 - `.env`: `MCP_TOKEN_SECRET`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` set by the owner (10 Dec). No passkey enrolment until the real tailnet name is in.

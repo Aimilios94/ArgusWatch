@@ -69,7 +69,7 @@ def test_api_has_the_workers_projects_mounts(services):
     worker, api = projects_mounts(services["worker"]), projects_mounts(services["api"])
     assert worker, "the worker lost its /projects mounts"
     assert api == worker
-    assert any(v.endswith(":/projects") for v in api)
+    assert "..:/projects" in api, "the checkout's parent folder (C:\\Projects) is mounted at /projects"
     assert any(v.endswith("/.env:ro") for v in api), "each repo .env is masked read-only"
     assert any(v.endswith("/checks/locked:ro") for v in api), "checks/locked is read-only"
 
@@ -100,6 +100,12 @@ def test_api_test_runs_only_under_its_profile(services):
     assert env["ARGUS_TEST_DATABASE_URL"].endswith("@postgres:5432/argus_test")
     assert env["ARGUS_TEST_REDIS_URL"].endswith("@redis:6379/15")
     assert "integration" in test["command"]
+    for check in (
+        "checks/locked/auth/test_auth_pg.py",
+        "checks/proposed/runs/test_pg_run_store.py",
+        "checks/proposed/queue/test_repo_lock_redis.py",
+    ):
+        assert check in test["command"], check
     for name, svc in services.items():
         if name != "api-test":
             assert not svc.get("profiles"), f"{name} must start with `docker compose up -d`"
@@ -115,6 +121,7 @@ def test_dockerignore_is_an_allowlist():
     let_in = {line[1:] for line in lines if line.startswith("!")}
     assert let_in == ALLOWLIST
     assert not any(".env" in line for line in let_in)
+    assert "**/__pycache__" in lines, "bytecode caches stay out of the image"
 
 
 def test_dockerfile_exposes_nothing_and_holds_no_secret():
@@ -128,4 +135,10 @@ def test_dockerfile_exposes_nothing_and_holds_no_secret():
     assert ".env" not in "\n".join(line for line in instructions if line.upper().startswith(("COPY", "ADD")))
     stages = re.findall(r"^FROM\s+\S+\s+AS\s+(\S+)", text, re.MULTILINE | re.IGNORECASE)
     assert stages[-1] == "api", "the last stage is the service image"
-    assert re.search(r"^USER\s+agent\s*$", text.split("AS api", 1)[1], re.MULTILINE), "the api runs as agent"
+    api_stage = text.split("AS api", 1)[1]
+    assert re.search(r"^USER\s+agent\s*$", api_stage, re.MULTILINE), "the api runs as agent"
+    cmd = next(line for line in api_stage.splitlines() if line.startswith("CMD"))
+    migrate_then_serve = (
+        r"python -m backend\.app\.db\.migrate && exec uvicorn --factory backend\.app\.main:app_from_env"
+    )
+    assert re.search(migrate_then_serve, cmd), "migrations run before the app starts"
