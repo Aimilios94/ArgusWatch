@@ -48,6 +48,7 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Session plan and pilot closeout (#35); `runs/2026-12-09T2100_gate-timeout/spec.md`; base 576fc81.
 - Gate deadlines and review fixes (#36); `runs/2026-12-09T2100_gate-timeout/spec.md`; base 773c39e.
 | Review exemption for end-of-session docs PRs | PLAN 52 | exempt PRs and their paths; bugs traced to one | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |
+| `/review-gate` skill | PLAN 54, `skill-candidates.md` | uses, review and fix rounds per use, accepted findings, failures by step, scratch .sh use | `docs/learning/skills.md` | 10 Dec 2026 | no data yet |
 | Standard host tools | PLAN 54 | receipts per merged PR, accepted findings per PR, bugs traced to an accepted finding | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |
 | Every surface | PLAN 53 | surface gaps per rule | `docs/learning/findings.md` | 10 Dec 2026 | 3 gaps (session plan) |
 | Claude task counts | PLAN 52 (T3) | Claude tokens per task | `docs/learning/routing.md` | 10 Dec 2026 | 1 row |
