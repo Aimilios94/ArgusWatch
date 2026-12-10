@@ -49,6 +49,10 @@ Before a task in the Codex clone, run `.venv/bin/python scripts/task_usage.py` a
 
 Dot's five-day review compares the number of Codex-led task rows with real counts and checks them against Codex's own session totals. Revert the helper and its prompt references to return to manual counts.
 
+## Claude task counts
+
+At the start of a Claude-led task, run `uv run python scripts/claude_task_usage.py` and save its `at` (or note the UTC time of the user's go-ahead); at the end run it with `--since <at>` (and `--until <time>` to reproduce a count later, `--session <id>` for another session). It reads this project's session transcript in `~/.claude/projects/` and counts each assistant message once: `tokens` leaves out cache reads (comparable with Codex's count), `total` includes them (the USAGE `T` figure), `models` lists every model seen. Subagents that write their own transcript files are not counted (`"subagents": "n/a"`). Log the figures and the times in `docs/learning/routing.md`; if the tool prints "Claude task usage unavailable.", record `n/a`. Dot's five-day review checks that Claude-led task rows have counts. Revert by deleting the script and this section (back to `n/a`).
+
 ## Paid models and services
 
 Every usage check asks the user for all of these, never just one (PLAN point 43). A new paid service is added here in the same change that adds it.
