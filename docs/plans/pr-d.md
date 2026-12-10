@@ -39,4 +39,4 @@ Not in scope: the GitHub and OpenRouter tokens (the owner created them; nothing 
 | d1–d5 code and tests | Claude · Opus 5.5 · high | writes |
 | Mutation check | Codex · GPT-6.2 Sol · medium | checks only |
 | Review | Vibe · Mistral Large 4 · medium | reviews |
-| Relays | Dot | relays approvals (resume with `claude --resume <id> --model opus --effort high`) |
+| Relays | Dot | relays approvals (resume with `claude --resume <id> --model claude-opus-5-5 --effort high`) |

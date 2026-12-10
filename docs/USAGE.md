@@ -68,7 +68,7 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - Mistral (Vibe): monthly budget, screenshot of admin.mistral.ai → Billing → Subscription (Vibe € of €255, resets on the 1st; pay-as-you-go off). 7 Dec 2026: €1.62 of €255.
 - Screenshots, 2026-12-09 about 21:00 UTC: Claude session 7%, weekly 1%, credits €0 (monthly spend limit €100.06 of €100); Mistral (Vibe) €2.16 of €255.
 - End of session, 2026-12-09 23:20 UTC: Claude session 30%, weekly 5% (resets Thu 02:00 and Wed 16 Dec 20:00), credits €0, monthly spend cap reached (€100.06 of €100, no paid overflow); Mistral Vibe €2.38 of €255, API €0.02 of €25.50 (both reset in 22 days).
-- 2026-12-10 ~19:50 UTC (owner): Claude session 16%, weekly 17% (resets Fri 00:00 / Wed 16 Dec 20:00; Usage page: at this pace it runs out Tue afternoon), credits €0, spend cap reached; Codex 5h 59%, week 9% (`usage.py`); Mistral Vibe €2.59 of €255, API €0.02 of €25.50.
 - End of session, 2026-12-10 00:30 UTC: Claude session 50%, weekly 8%, credits €0, monthly spend cap reached (€100.06 of €100, no paid overflow); Mistral Vibe €2.46 of €255, API €0.02 of €25.50.
+- 2026-12-10 ~19:50 UTC (owner): Claude session 16%, weekly 17% (resets Fri 00:00 / Wed 16 Dec 20:00; Usage page: at this pace it runs out Tue afternoon), credits €0, spend cap reached; Codex 5h 59%, week 9% (`usage.py`); Mistral Vibe €2.59 of €255, API €0.02 of €25.50.
 - Earlier screenshot, 2026-12-08 about 02:20 UTC: Claude paid credits €7.91 left; Mistral (Vibe) €1.96 of €255. Monthly spend cap at 01:25: €69.21 of €82 used (a hard limit).
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.
