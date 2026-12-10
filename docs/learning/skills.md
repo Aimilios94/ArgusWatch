@@ -1,0 +1,10 @@
+# Skill uses
+
+One row per use of a project command that came from `skill-candidates.md`. Dot's 5-day review reads it.
+Review rule: after 5 uses, the builder proposes keep, change or drop. A failure in the same step twice sends
+that step back for a fix. Revert a skill by deleting its command file and its rows, and setting its
+skill-candidates status back to "draft due". The "Scratch .sh" column shows when the guard-hook fix
+(`--allow-locked` on the command line) removes that workaround.
+
+| Date | Skill | Branch | Head | Review rounds | Fix rounds | Accepted findings | Gate | Scratch .sh | Failure (step) | Minutes |
+|------|-------|--------|------|---------------|------------|-------------------|------|-------------|----------------|---------|

@@ -1,0 +1,27 @@
+---
+description: Review and gate a branch for its PR: fetch into the Codex clone, worker review, host gate, receipt
+argument-hint: <branch> [--docs-only]
+---
+Review and gate `$ARGUMENTS` for its PR (PLAN 54). The head you review is the head you gate and push:
+commit STATUS and every log row first.
+
+1. Preconditions: on the branch in `C:\Projects\ArgusWatch`, `git status --short` empty, note the head sha.
+   Codex-written code has not run on the host yet (it runs on the host only after its review).
+2. Clone sync: if the clone has the branch checked out,
+   `git -C C:/Worktrees/ArgusWatch-codex fetch -q C:/Projects/ArgusWatch <b>` then `merge -q --ff-only FETCH_HEAD`;
+   otherwise `fetch -q C:/Projects/ArgusWatch <b>:<b>`. The clone tip must equal the head sha, its status empty.
+3. Review (skip with `--docs-only`): `uv run --no-env-file python scripts/worker_review.py --branch <b> --commit <sha>`.
+   - REVIEW CLEAN (lows only): log each low as fixed, accepted or false positive; go to 4.
+   - A medium or high: stop. Real → a fix round by the task's coder from the session plan (Claude in Claude-led
+     work, Codex only when the plan names it), then back to 2 with the new head; at most 2 rounds (rule 10).
+     False positive → ask the user to accept it by name:
+     `--accept-finding "<file:line>"` exactly as in `runs/host/<sha>/review.json`.
+4. Gate: `uv run --no-env-file python scripts/session_host.py gate --branch <b> --full`
+   plus `--allow-locked <paths>` for approved locks, `--accept-finding "<loc>"` for each one the user named,
+   or `--docs-only` for a PLAN 52 closeout. Until the hook allows `--allow-locked` on the command line, run that
+   one command from a one-line scratch `.sh`, show it, and delete it after.
+5. Done when `runs/host/<sha>/full_gate.json` exists for the head and its line starts with `GATE PASS`.
+   Report the review line, the gate line and any accepted findings. Push and PR only after the user's yes.
+6. Tracking: write one row for `docs/learning/skills.md` (date, branch, head, review rounds, fix rounds,
+   accepted findings, gate result, scratch .sh used, failure and its step, minutes) into the run summary;
+   `/end-session` adds it to `skills.md` (a PLAN 52 status file), so the gated head stays the pushed head.

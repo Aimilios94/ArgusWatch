@@ -2,10 +2,10 @@
 
 ## For me
 
-- Where we are: #40 merged (master e6ca51b). Standard host tools (PLAN 54) on `feat/host-tools-standard`: code, docs, Stop hook (owner's Copy-Item), 2 tests locked; final head reviewed and gated with today's path; PR open, waiting for your merge.
-- Next: after the merge, the skill draft "fetch branch into clone, worker review, host gate" (now using `session_host.py gate --full`); then PR (d) on Opus high.
-- Waiting for you: the merge of the host-tools PR.
-- Costs (10 Dec ~18:15 UTC): Claude session 11%, week 13%, no paid overflow (spend cap €100.06 of €100); Codex 5h 10%, week 2% (18:48); Mistral Vibe €2.46 of €255.
+- Where we are: #41 merged (master 60038e5, standard host tools, PLAN 54). `/review-gate` skill on `chore/skill-review-gate`, reviewed and gated with itself (first use); PR open, waiting for your merge.
+- Next: PR (d) spec + estimate of its share of Claude's weekly limit, then the owner decides; PR (d) on Opus high (`/effort high`); then the cleanup PR on Codex.
+- Waiting for you: the merge of the skill PR; the go/no-go on PR (d) after its estimate.
+- Costs (10 Dec ~19:50 UTC): Claude session 16%, week 17% (Usage page: at this pace it runs out Tue afternoon, before the Wed 16 Dec 20:00 reset), no paid overflow; Codex 5h 59%, week 9%; Mistral Vibe €2.59 of €255.
 - Open risks: the hourly vault sync task is not created; `session_host.py` silently picks sol medium if model flags are left out.
 
 Updated 2026-12-10 (Claude Opus 5.5 medium; label `low: Codex`).
