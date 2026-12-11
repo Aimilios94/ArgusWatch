@@ -7,6 +7,7 @@
 - What waits for you: the OK to push this closeout and open its PR; later, the exact `git mv -f` for the `test_auth_pg.py` fix.
 - Costs this week: Claude session 80%, week 26% (week resets Wed 16 Dec 20:00); Codex 5h 65%, week 10%; Mistral Vibe €2.86 of €255, API €0.02 of €25.50.
 - Open risks: Claude's week is 26% used 1 day after the reset (the alarm flagged PR (d)'s session use: 46 vs a median of 20); the hourly vault sync task is not created.
+- Open item: week 2 signed off by the owner (11 Dec); passkey enrolment stays open until week 4's app.
 
 Updated 2026-12-10 ~22:20 UTC (Claude Opus 5.5 high; label `normal`; session 784adf3c-8912-4a13-80c9-8ff0a82ab6bd).
 
