@@ -14,12 +14,14 @@ from pathlib import Path
 from threading import Event, Timer
 
 if __package__:
-    from . import build_prompt, github_base, session_checks, usage
+    from . import build_prompt, github_base, session_checks, shared_core, usage
 else:  # Direct invocation from the Windows host
     import build_prompt
     import github_base
     import session_checks
     import usage
+
+    import shared_core
 
 ROOT = Path(__file__).resolve().parents[1]
 CLONE = Path("C:/Worktrees/ArgusWatch-codex")
@@ -248,7 +250,7 @@ def main(argv=None, *, root=ROOT, clone_path=CLONE):
             path = root / "docs/prompts/codex" / f"{args.action}-session.md"
             if path.resolve() != path or build_prompt.EXPERTISE["codex"].resolve() != build_prompt.EXPERTISE["codex"]:
                 raise ValueError
-            brief = path.read_text(encoding="utf-8")
+            brief = shared_core.load_body(root, path.relative_to(root).as_posix())
             prompt, _ = build_prompt.build("codex", brief, [], [])
             prompt += "\n" + facts(root, args.preview)
             command.append(prompt)

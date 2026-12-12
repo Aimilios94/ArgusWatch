@@ -83,12 +83,12 @@ print(json.dumps({
 
 
 RAW_LIMIT = 6000
-# Mistral varies the finding format between runs, so the prompt shows the one it must use.
-FORMAT_NOTE = (
-    "\nEvery finding must include a file:line with the line number, in exactly this form, one example:\n"
-    "low | scripts/gate.py:295 | text\n"
-    "Write only finding lines or exactly NO FINDINGS: no title, summary or notes before or after them."
-)
+if __package__:
+    from . import session_checks as review_delivery
+else:
+    import session_checks as review_delivery
+
+FORMAT_NOTE = review_delivery.FORMAT_NOTE
 # Vibe sometimes adds a closing remark after its answer. It may be dropped only when it cannot hide
 # a finding: any word naming a severity, or any file:line, keeps the whole text (and NOT CLEAN).
 # Word starts only, so inflected forms (highest, critically, lower) also keep the text.
@@ -231,8 +231,6 @@ def main():
     from scripts import session_checks as checks
     from scripts import session_host
 
-    if FORMAT_NOTE not in checks.BRIEF:
-        checks.BRIEF += FORMAT_NOTE
     if not checks.OID.fullmatch(args.commit):
         parser.error("--commit requires the full lowercase commit SHA.")
     try:
