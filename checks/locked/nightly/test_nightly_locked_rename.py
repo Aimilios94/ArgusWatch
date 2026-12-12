@@ -26,7 +26,7 @@ def nr(monkeypatch, tmp_path):
     spec.loader.exec_module(mod)
     repo = tmp_path / "repo"
     repo.mkdir()
-    (tmp_path / "gitconfig").write_text("", encoding="utf-8")
+    (tmp_path / "gitconfig").write_text("", encoding="utf-8", newline="\n")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for k in ("AUTHOR", "COMMITTER"):
@@ -34,7 +34,8 @@ def nr(monkeypatch, tmp_path):
         monkeypatch.setenv(f"GIT_{k}_EMAIL", "test@example.invalid")
         monkeypatch.setenv(f"GIT_{k}_DATE", f"{DAY.isoformat()}T12:00:00")
     monkeypatch.setattr(mod, "REPO", repo)
-    git(repo, "init", "-q", "-b", "master")
+    git(repo, "init", "-q", "-b", "fixture")
+    git(repo, "symbolic-ref", "HEAD", "refs/remotes/github/master")
     mod.test_repo = repo
     return mod
 
@@ -46,7 +47,7 @@ def git(repo: Path, *args: str) -> str:
 def commit(repo: Path, path: str, text: str, msg: str) -> None:
     f = repo / path
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(text, encoding="utf-8")
+    f.write_text(text, encoding="utf-8", newline="\n")
     git(repo, "add", path)
     git(repo, "commit", "-q", "-m", msg)
 
@@ -55,7 +56,7 @@ def move(repo: Path, src: str, dst: str, edit: str | None = None, keep_staged: b
     (repo / dst).parent.mkdir(parents=True, exist_ok=True)
     git(repo, "mv", src, dst)
     if edit is not None:
-        (repo / dst).write_text(edit, encoding="utf-8")
+        (repo / dst).write_text(edit, encoding="utf-8", newline="\n")
         git(repo, "add", dst)
     if not keep_staged:
         git(repo, "commit", "-q", "-m", f"move {src}")

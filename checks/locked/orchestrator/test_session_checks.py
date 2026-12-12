@@ -30,7 +30,7 @@ def host(tmp_path):
         assert kw["cwd"] == root
         assert kw["env"]["UV_NO_ENV_FILE"] == "1"
         assert not kw.get("shell")
-        assert str(clone) not in command or command[:2] == ["git", "fetch"]
+        assert str(clone) not in command or command[:2] in (["git", "fetch"], ["git", "ls-remote"])
         calls.append(command)
         out, code = "", 0
         if command[:2] == ["git", "fetch"]:
@@ -41,7 +41,12 @@ def host(tmp_path):
             (gate / ".venv-linux/bin").mkdir(parents=True)
         elif command[:2] == ["git", "rev-parse"]:
             out = COMMIT
+        elif command[:2] == ["git", "ls-remote"]:
+            out = replies.get("clone_refs", f"{BASE}\trefs/remotes/github/master")
+        elif command[:2] == ["git", "for-each-ref"]:
+            out = replies.get("base_refs", f"refs/remotes/github/master commit {BASE}")
         elif command[:2] == ["git", "merge-base"]:
+            assert command[2] == "refs/remotes/github/master"
             out = BASE
         elif command[:2] == ["git", "ls-tree"]:
             out = replies.get("tree", "")
@@ -81,6 +86,40 @@ def test_invalid_branch(host, branch):
     invoke, calls, *_ = host
     assert invoke("gate", branch) == 1
     assert calls == []
+
+
+@pytest.mark.parametrize("action", ["review", "gate"])
+@pytest.mark.parametrize(
+    ("refs", "reason"),
+    [
+        (f"refs/remotes/github/master commit {BASE}\nrefs/heads/master commit {BASE}", "Local master exists"),
+        (f"refs/heads/github/master commit {BASE}", "Missing or invalid base"),
+        (f"refs/remotes/github/master commit {BASE} refs/heads/shadow", "Missing or invalid base"),
+    ],
+)
+def test_refuses_stale_or_missing_base(host, action, refs, reason):
+    invoke, calls, replies, _, directory = host
+    replies["base_refs"] = refs
+    assert invoke(action, "feat/x") == 1
+    assert reason in (directory / "summary.txt").read_text()
+    assert not any(c[0] in ("vibe", "docker") for c in calls)
+    assert not (directory / "full_gate.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("refs", "reason"),
+    [
+        (f"{BASE}\trefs/remotes/github/master\n{BASE}\trefs/heads/master", "Local master exists in the Codex clone"),
+        (f"{COMMIT}\trefs/remotes/github/master", "Codex clone base must match"),
+        ("", "Codex clone base must match"),
+    ],
+)
+def test_review_checks_the_clones_copy_before_starting(host, refs, reason):
+    invoke, calls, replies, _, directory = host
+    replies["clone_refs"] = refs
+    assert invoke("review", "feat/x") == 1
+    assert reason in (directory / "summary.txt").read_text()
+    assert not any(c[0] == "vibe" for c in calls)
 
 
 @pytest.mark.parametrize(
@@ -441,19 +480,21 @@ def test_real_fetch_and_detached_checkout_reuse(tmp_path):
     def git(*args):
         return subprocess.run(["git", *map(str, args)], cwd=tmp_path, check=True, capture_output=True, text=True)
 
-    git("init", "-b", "master", root)
+    git("init", "-b", "feat/seed", root)
     (root / "tracked").write_bytes(b"approved")
     git("-C", root, "add", "tracked")
     git("-C", root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "base")
+    git("-C", root, "update-ref", "refs/remotes/github/master", "HEAD")
     git("-C", root, "branch", "feat/test")
     git("clone", "--bare", root, clone)
-    commit = git("-C", root, "rev-parse", "master").stdout.strip()
+    commit = git("-C", root, "rev-parse", "refs/remotes/github/master").stdout.strip()
+    git("-C", clone, "update-ref", "refs/remotes/github/master", commit)
     for attempt in range(2):
 
         def runner(command, *, attempt=attempt, check, **kw):
             assert kw["cwd"] == root
             if command[0] == "git":
-                assert str(clone) not in command or command[1] == "fetch"
+                assert str(clone) not in command or command[1] in ("fetch", "ls-remote")
                 return subprocess.run(command, check=check, **kw)
             if command[0] == "docker":
                 assert not (gate / ".git").exists() and not (gate / ".venv").exists()
@@ -465,6 +506,7 @@ def test_real_fetch_and_detached_checkout_reuse(tmp_path):
                 (gate / ".venv-linux/bin").mkdir(parents=True, exist_ok=True)
                 output = ""
             else:
+                assert command[command.index("--base") + 1] == "refs/remotes/github/master"
                 assert not (gate / "junk").exists() and not (gate / ".venv/unsafe").exists()
                 assert (gate / "tracked").read_bytes() == b"approved"
                 assert git("-C", gate, "rev-parse", "HEAD").stdout.strip() == commit

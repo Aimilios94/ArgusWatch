@@ -14,9 +14,10 @@ from pathlib import Path
 from threading import Event, Timer
 
 if __package__:
-    from . import build_prompt, session_checks, usage
+    from . import build_prompt, github_base, session_checks, usage
 else:  # Direct invocation from the Windows host
     import build_prompt
+    import github_base
     import session_checks
     import usage
 
@@ -240,6 +241,8 @@ def main(argv=None, *, root=ROOT, clone_path=CLONE):
     ]
     try:
         check_clone(clone_path)
+        if args.action == "start" and not args.preview:
+            github_base.refresh(root, clone_path, session_checks.GATE)
         prompt = None
         if args.action != "resume":
             path = root / "docs/prompts/codex" / f"{args.action}-session.md"
@@ -268,6 +271,9 @@ def main(argv=None, *, root=ROOT, clone_path=CLONE):
             return 1
         session_checks.console_print("Codex CLI connector and MCP inventory: empty.")
         return subprocess.run(command, cwd=root, env=env, check=False).returncode
+    except github_base.BaseError as error:
+        print(str(error), file=sys.stderr)
+        return 1
     except (OSError, ValueError, build_prompt.PromptError):
         print("Session launcher unavailable.", file=sys.stderr)
         return 1

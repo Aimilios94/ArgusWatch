@@ -27,7 +27,7 @@ def nr(monkeypatch, tmp_path):
     spec.loader.exec_module(mod)
     repo = tmp_path / "repo"
     repo.mkdir()
-    (tmp_path / "gitconfig").write_text("", encoding="utf-8")
+    (tmp_path / "gitconfig").write_text("", encoding="utf-8", newline="\n")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for k in ("AUTHOR", "COMMITTER"):
@@ -241,8 +241,9 @@ def test_11_ollama_note_with_no_skipped_entries_counts_as_ollama(nr):
 
 def test_8_crash_report_says_partial_review_crashed(nr, monkeypatch):
     repo = nr.test_repo
-    git(repo, "init", "-q", "-b", "master")
-    (repo / "a.py").write_text("x = 1\n", encoding="utf-8")
+    git(repo, "init", "-q", "-b", "fixture")
+    git(repo, "symbolic-ref", "HEAD", "refs/remotes/github/master")
+    (repo / "a.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
     git(repo, "add", "a.py")
     git(repo, "commit", "-q", "-m", "work")
     monkeypatch.setattr(nr, "ollama_up", lambda: True)

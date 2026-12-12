@@ -140,14 +140,19 @@ def test_changed_paths_keep_spaces_and_unicode(tmp_path):
             capture_output=True,
         )
 
-    git("init")
+    git("init", "-b", "feat/test")
     (tmp_path / "old file.py").write_text("pass\n", newline="\n", encoding="utf-8")
     git("add", ".")
     git("commit", "-m", "base")
-    git("branch", "comparison")
+    git("update-ref", "refs/remotes/github/master", "HEAD")
     (tmp_path / "café.py").write_text("pass\n", newline="\n", encoding="utf-8")
     git("add", ".")
     git("commit", "-m", "add file")
     git("mv", "old file.py", "new file.py")
     (tmp_path / "untracked file.py").write_text("pass\n", newline="\n", encoding="utf-8")
-    assert gate.changed_files(tmp_path, "comparison") == (["café.py", "new file.py", "untracked file.py"], True)
+    assert gate.changed_files(tmp_path, "refs/remotes/github/master") == (
+        ["café.py", "new file.py", "untracked file.py"],
+        True,
+    )
+    with pytest.raises(ValueError, match="Base must be refs/remotes/github/master"):
+        gate.changed_files(tmp_path, "HEAD")

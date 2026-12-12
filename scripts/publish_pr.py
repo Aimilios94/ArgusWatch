@@ -18,6 +18,7 @@ else:
 
 MAIN = Path("C:/Projects/ArgusWatch")
 PASS = re.compile(r"GATE PASS win=\d+/0/\d+ linux=\d+/0/\d+ ruff=ok newline=ok scope=ok locked=ok parity=ok")
+ATTRIBUTION = re.compile(r"(?im)^\s*(?:Co-Authored-By\s*:|(?:🤖\s*)?Generated (?:with|by)\s+)")
 
 
 def scan(value):
@@ -27,7 +28,7 @@ def scan(value):
 
 def changes(run, base, tip, allowed):
     if base == tip or run(["git", "merge-base", "--is-ancestor", base, tip], check=False).returncode:
-        raise checks.Refused("Candidate must extend origin master.")
+        raise checks.Refused("Candidate must extend github/master.")
     seen = set(checks.tree(base, run).values())
     names = set()
     subjects = []
@@ -48,7 +49,9 @@ def changes(run, base, tip, allowed):
             seen.add(blob)
         message = run(["git", "show", "-s", "--format=%s%x00%B", oid]).stdout
         scan(message)
-        subject, _, _ = message.partition("\0")
+        subject, _, body = message.partition("\0")
+        if ATTRIBUTION.search(body):
+            raise checks.Refused("Commit contains a prohibited attribution line.")
         subjects.append(subject.rstrip() if subject.rstrip().isprintable() else ascii(subject.rstrip()))
     return subjects, sorted(names)
 
@@ -61,7 +64,17 @@ def publish(args, root, clone, run):
     run(["git", "check-ref-format", "refs/heads/" + branch])
     session_host.check_clone(clone)
     tip = checks.fetch(run, clone, branch)
-    base = checks.fetch(run, "origin", "master")
+    run(
+        [
+            "git",
+            "fetch",
+            "--no-tags",
+            "--no-recurse-submodules",
+            "github",
+            "refs/heads/master:" + checks.github_base.BASE,
+        ]
+    )
+    base = checks.checked_base(run)
     subjects, files = changes(run, base, tip, args.allow_locked)
     directory = root / "runs/host" / tip
     checks.plain(directory)
@@ -82,7 +95,7 @@ def publish(args, root, clone, run):
     if args.preview:
         return 0
 
-    url = run(["git", "remote", "get-url", "--push", "--all", "origin"]).stdout.strip()
+    url = run(["git", "remote", "get-url", "--push", "--all", "github"]).stdout.strip()
     match = re.fullmatch(
         r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
         r"([\w-]+/[\w.-]+?)(?:\.git)?",
@@ -90,12 +103,12 @@ def publish(args, root, clone, run):
         re.ASCII,
     )
     if not match:
-        raise checks.Refused("GitHub origin required.")
+        raise checks.Refused("GitHub remote required.")
     repo = match[1]
     ref = "refs/heads/" + branch
-    remote = run(["git", "ls-remote", "--refs", "origin", ref]).stdout.split()
+    remote = run(["git", "ls-remote", "--refs", "github", ref]).stdout.split()
     if remote != [tip, ref]:
-        run(["git", "push", "origin", tip + ":" + ref])
+        run(["git", "push", "github", tip + ":" + ref])
     gh = ["gh", "pr"]
     try:
         prs = json.loads(
