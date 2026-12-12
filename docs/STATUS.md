@@ -26,6 +26,9 @@ Base migration updated 2026-12-11. Usage figures above are from 2026-12-10.
 ## Small PR after 4a merges, before 4b (owner, 12 Dec)
 - The Codex container gets pytest and Ruff offline (bake them into `docker/codex/`), so Codex runs real tests and Ruff itself: today the image has neither, the clone's `.venv` is empty and the uv cache is memory-backed (4a.4 ran without both; what 4a.3 used is gone).
 
+## For the 21 Dec vault check (owner; step 4a)
+- A roster/core bookmark, and the five-hour % left on `_live/usage.md`. 4b later adds the applied-lessons page and an alarms bookmark.
+
 ## To-dos (cleanup PR)
 - `backend/app/mcp/run_tools.py`: `MCPError(ErrorData(...))` without `message` (a `TypeError`, not "Run audit unavailable.").
 - Review prompt: a per-PR focus slot (the owner's `.dockerignore`/Dockerfile checks went into static tests this time).
