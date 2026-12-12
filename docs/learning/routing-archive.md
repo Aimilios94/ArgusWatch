@@ -81,3 +81,44 @@ the 5-task cheapest-option review (AGENTS rule 24) reads this file together with
 - 2026-12-10; PR (d) remaining estimate after d3, over d1–d3 (W 20→22 for ≥9.6M ≈ 4.8M per 1 %): d4 + d5 + mutation, review, gate, fixes ≈ 17M ≈ 3.5 % best, 7 % cautious (brake: 22 + 7 + 10 = 39 % < 70 %). The PR as a whole now looks like ~6–9 % of the week against the plan's 9–17 %. Measuring note: `claude_task_usage.py` reads the transcript as written; on 10 Dec it lagged several minutes behind (d4 read 0.64M at a cut-off of 21:10:49), so per-sub-task counts are low and the PR total at the end is the reliable figure.
 - 2026-12-10; PR (d) d4 (queue refuses a repo without `AGENTS.md`); easy; Claude Opus 5.5 high; estimate ~2M; real n/a per sub-task (transcript lag, see above); session 52→55, W 22→22.
 - 2026-12-10; PR (d) d5 (stack tests, api-test, docs, live demo); medium; Claude Opus 5.5 high; estimate ~5M; real at the PR total (transcript lag).
+
+## Tasks (moved 12 Dec 2026, third pass)
+
+| Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
+|------|------|------------|---------------|-------------|------------|-------------|------|
+| 2026-12-10 | PR (d) d1–d5 + review and mutation fixes (Claude-only baseline, MVP item 7) | backend + compose, large (d3 hard) | Claude Opus 5.5, high (planned: same) | host gate 1 of 1 (Windows 1172, Linux 1197) | 2 (review lows, mutation gaps) | 42.2M total, 0.39M w/o cache reads (20:28–21:50); session 34→75 %, W 20→25 % | 20:28–21:50 |
+| 2026-12-10 | PR (d) mutation check | tests, medium | Codex gpt-6.2-sol, medium (planned: same) | n/a | 0 (Claude fixed the 15 gaps) | 34,786 + 61,957 | 21:28–21:31, 21:31–21:38 |
+
+## Reviews (moved 12 Dec 2026, third pass)
+
+| Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
+|------|------|----------------|---------------|-----------------|--------|------|
+| 2026-12-10 | PR (d) d1–d5 (68d058b) | Mistral Large 4, medium, via the worker | 4 low, all fixed in fix round 1 (2 fixture writes without `newline`, 1 constant-vs-itself assert, 1 real fail-open edge in `hold()`: a work that swallows the stop returned success; new test fails on the old code) | 0 | 63,105 | n/a (174.2 s elapsed, $0 reported) |
+| 2026-12-10 | PR (d) final head with the mutation tests (5341767) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | see `runs/host/5341767…/review.json` | n/a ($0 reported) |
+
+## Capacity log (moved 12 Dec 2026, third pass)
+
+- 2026-12-10; PR (d) total; Claude Opus 5.5 high; plan 9–17 % of the week (60–120M), revised after d3 to 3.5 % best / 7 % cautious for the rest; real: W 20→25 % (5 points) for 42.2M total, session 34→75 %. The plan was high by about 2x; the revised high end was right, the best estimate low (review, mutation and fix rounds cost more than d1–d4 suggested).
+
+## Weekly threshold (moved 12 Dec 2026, third pass)
+
+- 2026-12-07: Mistral (Vibe) is about 1% used (€1.62 of €255 this month): candidate for more Vibe reviews later.
+
+## Orchestrator pilot (moved 12 Dec 2026, third pass)
+
+- 2026-12-07; Claude (building the pilot); no PR yet; Linux gate pass, Windows tests pass; 2 fix rounds; about €5 and Codex 0.25M; user: 2 chat screen tests, 1 lock approval.
+- 2026-12-08; Claude (building the pilot); PR from chore/codex-orchestrator; host gate Linux pass, full gate red only for approved locks; 3 fix rounds; about €6.63 and Codex 0.37M; user: 1 approval, balance screenshots.
+Note 2026-12-09: `worker_review.py` lives only in the Codex clone's `runs/host/`; moving it into the repo belongs with T2 or later.
+
+## Pilot part cap (moved 12 Dec 2026, third pass)
+
+- plan draft; Codex 52k; 250k.
+- chat test (two turns); Codex about 14k; 250k.
+- part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
+- 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
+- parts 2 and 3 together (mutation check and test fixes covered both): Codex 374k + Vibe 153k = 527k; cap 500k (2 × 250k), about 5% over, from the 8 test gaps.
+- 47b per-task token capture and timeout-test isolation, separately: Codex 34,131 and 4,442 of 250,000 each. Vibe pending. Fit estimate per small part 5h +7 / W +1, with 10-point reserve; actual +3 / +1 and +1 / +0.
+- 2026-12-08: astra medium built both host scripts with 1 gate pass each; sol medium did every fix and test round; no astra high needed.
+Planned vs actual (AGENTS rule 25), 2026-12-09: the plan said Claude Opus for T1 and T2; the session ran on Claude Sonnet 5.5 (effort not reported). No `/model` switch was confirmed. Mismatch logged; both tasks passed their gates, so Sonnet is a candidate for docs and tooling tasks of this size.
+Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (about €0.02 each).
+- 2026-12-11 21:32–22:11 UTC, Git base migration (large, gate-critical tooling and test replacements). Planned Codex GPT-6.2 Astra high throughout per owner. Actual Codex, runtime model/effort and tokens n/a from this session surface. One mutation fix round (20/21 → 21/21). Builder Vibe review and full gate pending. Owner reported GPT-6.2 Astra high exhausted the 5-hour window during this task. Exact start/end percentages and token counts n/a. Gate-critical design stays on Astra. Mechanical steps go to Sol medium based on usage pace. Measure 5-hour-window percentage used per task by model and effort at `/end-session`.

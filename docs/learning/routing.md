@@ -44,8 +44,6 @@ One line per switch (PLAN point 39): date; from → to; usage at the switch; sug
 One line per week (PLAN point 40). Threshold now: 85%.
 Line: week ending; threshold; % at the switch; ran out before the reset (paid €); unused % at the reset.
 
-- 2026-12-07: Mistral (Vibe) is about 1% used (€1.62 of €255 this month): candidate for more Vibe reviews later.
-
 ## Swaps
 
 One line per swap (PLAN point 45): date; role; from → to; reason; result; wait hours avoided.
@@ -54,7 +52,6 @@ One line per swap (PLAN point 45): date; role; from → to; reason; result; wait
 
 One line per task: date; task; size; model; estimate; real.
 
-- 2026-12-10; PR (d) total; Claude Opus 5.5 high; plan 9–17 % of the week (60–120M), revised after d3 to 3.5 % best / 7 % cautious for the rest; real: W 20→25 % (5 points) for 42.2M total, session 34→75 %. The plan was high by about 2x; the revised high end was right, the best estimate low (review, mutation and fix rounds cost more than d1–d4 suggested).
 - 2026-12-12; budget rule change (owner): Astra high needs at least 60 % of the Codex 5h window left (was 90 %). Reason: the step 4 design run used 8 %, the revision 13 %.
 - 2026-12-12; budget rule change (owner), replaces the line above: every Codex run starts a job only with at least 30 % of the 5h window left, otherwise it stops and asks; holds until step 5 replaces it.
 
@@ -66,8 +63,6 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 
 | Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
 |------|------|------------|---------------|-------------|------------|-------------|------|
-| 2026-12-10 | PR (d) d1–d5 + review and mutation fixes (Claude-only baseline, MVP item 7) | backend + compose, large (d3 hard) | Claude Opus 5.5, high (planned: same) | host gate 1 of 1 (Windows 1172, Linux 1197) | 2 (review lows, mutation gaps) | 42.2M total, 0.39M w/o cache reads (20:28–21:50); session 34→75 %, W 20→25 % | 20:28–21:50 |
-| 2026-12-10 | PR (d) mutation check | tests, medium | Codex gpt-6.2-sol, medium (planned: same) | n/a | 0 (Claude fixed the 15 gaps) | 34,786 + 61,957 | 21:28–21:31, 21:31–21:38 |
 | 2026-12-12 | Step 4 design, shared core + applied lessons (2bd8181) | design, large | Codex GPT-6.3 Astra, high (planned: GPT-6.2 Astra, high) | n/a (design only) | 0 | 5h window left 95 % → 87 % (owner); tokens n/a | n/a–17:41 (commit time) |
 | 2026-12-12 | Step 4 design revision (cbbce7b) | design fix, medium | Codex GPT-6.3 Astra, high | n/a (design only) | 1 | 5h window left 86 % → 73 % (owner); tokens n/a | n/a |
 | 2026-12-12 | Step 4 design edit, six fixes (0028f85) | design fix, small | Codex GPT-6.2 Sol, medium (planned: same) | n/a (docs only, no tests run) | 2 | 5h window left 73 % → 67 % (owner); tokens n/a | n/a |
@@ -75,6 +70,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-12 | Step 4 phase 4a.2, indexed generation and Dot checklist (a454c60): FAIL at builder verification (Codex reported PASS) | implementation and fixtures, medium | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate: 1261 passed, 1 locked failed, 2 Ruff I001; proposed 48 passed; Codex container 51 passed, 6/6 mutations) | 1 (inside the run); gate fix round in the next row | 5h window left 57% → 46% (owner); Codex's reading at verification 48%, 89,408 tokens | 19:18–19:31 |
 | 2026-12-12 | Step 4 phase 4a.2 fix round 1 (98ab12b): PASS | fix, small | Codex GPT-6.2 Sol, medium (planned: same) | 1 of 1 (Linux-only gate: 1262 passed, Ruff ok; proposed 48 passed; Codex container 59 passed; reported 3 files +6 −2, actual 5 files +67 −65) | 1 | 5h window 45% at the start (owner), no closing reading; tokens n/a | n/a |
 | 2026-12-12 | Step 4 phase 4a.3, delivery and migration (1b17a24): FAIL at builder verification | implementation, large | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate 1262 passed, newline check 1: `scripts/build_prompt.py:172`, an older line; proposed win 54/0/1, linux 53/0/2; rehearsal all steps ok) | 1 (inside the run); gate fix pending | 43% five-hour left at start (owner, 20:25); unknown at end | 20:25–20:39. Rule-11 deviation: by its own account Ruff ran with a cached Windows executable, which the container cannot run; no other trace. Its PowerShell cases were skipped in the container, not run |
+| 2026-12-12 | Step 4 phase 4a.3 gate fix: `newline=` in `scripts/build_prompt.py` (builder-authored, author model: Claude) | fix, tiny | Claude Sonnet 5.5, medium | gate runs on this commit; result in the next log entry | 1 | n/a | n/a |
 
 ## Reviews
 
@@ -86,8 +82,6 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 
 | Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
 |------|------|----------------|---------------|-----------------|--------|------|
-| 2026-12-10 | PR (d) d1–d5 (68d058b) | Mistral Large 4, medium, via the worker | 4 low, all fixed in fix round 1 (2 fixture writes without `newline`, 1 constant-vs-itself assert, 1 real fail-open edge in `hold()`: a work that swallows the stop returned success; new test fails on the old code) | 0 | 63,105 | n/a (174.2 s elapsed, $0 reported) |
-| 2026-12-10 | PR (d) final head with the mutation tests (5341767) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | see `runs/host/5341767…/review.json` | n/a ($0 reported) |
 | 2026-12-12 | Step 4 brief + design (2bd8181) | Mistral Large 4, medium, via the worker | 1 medium (design saved in `docs/design/`, brief says `docs/plans/`); open, owner to decide | 0 | 34,283 | n/a (83.66 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 revised design (cbbce7b) | Mistral Large 4, medium, via the worker | 1 medium (header vs the 3,500-character pilot cap), 2 low (brief's budget line, brief's design model); first try timed out at 300 s, 1 retry | 0 | 42,075 | n/a (93.94 s elapsed for the retry, $0 reported) |
 | 2026-12-12 | Step 4 design edit (0028f85) | Mistral Large 4, medium, via the worker | CLEAN; 2 low (reviewer `effort = "script"` wording; budget rule not in `docs/PLAN.md`), open | 0 | 41,469 | n/a (39.75 s elapsed, $0 reported) |
@@ -113,28 +107,9 @@ Hook (owner, 12 Dec). Recorded: one row per review, from `runs/host/<sha>/review
 
 One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails; fix rounds; cost; the user's manual steps for that PR.
 
-- 2026-12-07; Claude (building the pilot); no PR yet; Linux gate pass, Windows tests pass; 2 fix rounds; about €5 and Codex 0.25M; user: 2 chat screen tests, 1 lock approval.
-- 2026-12-08; Claude (building the pilot); PR from chore/codex-orchestrator; host gate Linux pass, full gate red only for approved locks; 3 fix rounds; about €6.63 and Codex 0.37M; user: 1 approval, balance screenshots.
-
-Note 2026-12-09: `worker_review.py` lives only in the Codex clone's `runs/host/`; moving it into the repo belongs with T2 or later.
-
 ## Pilot part cap
 
 One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
-
-- plan draft; Codex 52k; 250k.
-- chat test (two turns); Codex about 14k; 250k.
-- part 1 session_host (astra high build, sol medium 2 fix rounds and mutation); Codex 179k, Vibe 2 reviews (tokens not reported); 250k.
-- 2026-12-07 capacity: part 1; Codex 5h estimate 15 points after 59%; real 4 (63%).
-- parts 2 and 3 together (mutation check and test fixes covered both): Codex 374k + Vibe 153k = 527k; cap 500k (2 × 250k), about 5% over, from the 8 test gaps.
-- 47b per-task token capture and timeout-test isolation, separately: Codex 34,131 and 4,442 of 250,000 each. Vibe pending. Fit estimate per small part 5h +7 / W +1, with 10-point reserve; actual +3 / +1 and +1 / +0.
-
-- 2026-12-08: astra medium built both host scripts with 1 gate pass each; sol medium did every fix and test round; no astra high needed.
-
-Planned vs actual (AGENTS rule 25), 2026-12-09: the plan said Claude Opus for T1 and T2; the session ran on Claude Sonnet 5.5 (effort not reported). No `/model` switch was confirmed. Mismatch logged; both tasks passed their gates, so Sonnet is a candidate for docs and tooling tasks of this size.
-Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (about €0.02 each).
-
-- 2026-12-11 21:32–22:11 UTC, Git base migration (large, gate-critical tooling and test replacements). Planned Codex GPT-6.2 Astra high throughout per owner. Actual Codex, runtime model/effort and tokens n/a from this session surface. One mutation fix round (20/21 → 21/21). Builder Vibe review and full gate pending. Owner reported GPT-6.2 Astra high exhausted the 5-hour window during this task. Exact start/end percentages and token counts n/a. Gate-critical design stays on Astra. Mechanical steps go to Sol medium based on usage pace. Measure 5-hour-window percentage used per task by model and effort at `/end-session`.
 
 - 2026-12-12 16:11–16:11 UTC, mechanical finish (small), Codex GPT-6.2 Sol (`gpt-6.2-sol`), medium per owner. Added the vault handoff and finalized the commit. Tokens and usage delta n/a. No additional fix rounds or formal gates. Prior container suite and mutation results carried forward.
 

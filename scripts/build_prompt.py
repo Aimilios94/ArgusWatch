@@ -169,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     args.out.write_text(prompt, encoding="utf-8", newline="\n")
     if args.key is not None:
-        args.key.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
+        args.key.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{args.out} ({len(prompt)} chars){'; key ' + str(args.key) if args.key else ''}")
     return 0
 

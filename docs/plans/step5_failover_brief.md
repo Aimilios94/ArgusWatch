@@ -2,6 +2,10 @@
 
 Owner's scope, 12 Dec 2026. Scope only: no work on it yet. It comes after step 4.
 
+## First item of the design: safe setup for the Codex extension
+
+The Codex VS Code extension runs commands on the Windows host unless they go through `docker exec`. The design starts here.
+
 ## Backups per role
 
 - Each role has a backup model.
@@ -14,7 +18,6 @@ Owner's scope, 12 Dec 2026. Scope only: no work on it yet. It comes after step 4
 ## Also in scope
 
 - Find out why the Codex clone has a `.env` (AGENTS rule 11 says it has none). Do not read the file.
-- Set up the Codex VS Code extension safely.
 
 ## Automatic budget ladder
 
