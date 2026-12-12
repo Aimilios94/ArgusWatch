@@ -36,6 +36,7 @@ def branch(nr, monkeypatch, tmp_path):
     monkeypatch.setattr(nr, "REPO", repo)
     nr.git("init", "-q", "-b", "feat/parts")
     nr.git("commit", "-q", "--allow-empty", "-m", "base")
+    nr.git("update-ref", "refs/remotes/github/master", "HEAD")
     base = nr.git("rev-parse", "HEAD").strip()
     (repo / "a.py").write_text("value = 1\n" * 10, encoding="utf-8", newline="\n")
     nr.git("add", "a.py")
@@ -78,7 +79,7 @@ def test_next_night_resumes_mid_file_and_advances_state(nr, branch, monkeypatch)
     assert "Model review: 1 of 2 diff parts" in first
     assert "a.py (part 2 of 2), time budget used up" in first
     assert calls == [("a.py", diff[:split], "part 1 of 2")]
-    assert read_json(state_path) == {"feat/parts": base}
+    assert read_json(state_path) == {"github/master": base, "feat/parts": base}
     assert read_json(parts_path) == [hashlib.sha256(f"a.py\0{diff[:split]}".encode()).hexdigest()]
 
     calls.clear()
@@ -87,7 +88,7 @@ def test_next_night_resumes_mid_file_and_advances_state(nr, branch, monkeypatch)
     assert "Model review: 1 of 1 diff parts" in second
     assert second.count("Diff parts reviewed on earlier nights and not repeated: 1.") == 1
     assert "skipped:" not in second
-    assert read_json(state_path) == {"feat/parts": tip}
+    assert read_json(state_path) == {"github/master": base, "feat/parts": tip}
     assert read_json(parts_path) == sorted(
         hashlib.sha256(f"a.py\0{chunk}".encode()).hexdigest() for chunk in (diff[:split], diff[split:])
     )
@@ -138,7 +139,7 @@ def test_unsuccessful_parts_are_not_saved(nr, branch, monkeypatch, ollama_up):
     assert ("model error" if ollama_up else "Ollama not reachable") in report
     assert "- Model review: 0 of 1 diff parts\n" in report
     assert read_json(out / "parts.json") == []
-    assert read_json(out / "state.json") == {"feat/parts": base}
+    assert read_json(out / "state.json") == {"github/master": base, "feat/parts": base}
 
 
 @pytest.mark.parametrize("no_model", [True, False])

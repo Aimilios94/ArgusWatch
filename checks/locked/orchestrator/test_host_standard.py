@@ -10,9 +10,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from checks.locked.orchestrator import test_session_checks as locked_checks
 from scripts import gate, session_checks
 from scripts.session_host import check_clone
+
+from . import test_session_checks as locked_checks
 
 host = locked_checks.host
 COMMIT = locked_checks.COMMIT
@@ -257,7 +258,7 @@ def docs_gate(tmp_path):
             text=True,
         ).stdout.strip()
 
-    git(tmp_path, "init", "-b", "master", root)
+    git(tmp_path, "init", "-b", "feat/seed", root)
     (root / "app.py").write_bytes(b"pass\n")
     git(root, "add", ".")
     git(root, "commit", "-m", "base")
@@ -267,6 +268,8 @@ def docs_gate(tmp_path):
     (root / "main-only.py").write_bytes(b"pass\n")
     git(root, "add", ".")
     git(root, "commit", "-m", "master moved")
+    git(root, "update-ref", "refs/remotes/github/master", "HEAD")
+    git(clone, "fetch", str(root), "refs/remotes/github/master:refs/remotes/github/master")
 
     calls = []
 

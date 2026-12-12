@@ -4,6 +4,8 @@ description: Start an ArgusWatch build session: read the status, say where we st
 
 Start of a build session. AGENTS.md is already loaded; don't read it again.
 
+Before reading branch facts, run `uv run --no-env-file python scripts/github_base.py` from C:\Projects\ArgusWatch. This permitted pre-OK fetch checks main, gate and the Codex clone. Require exit 0 and three lines ending in `local master: none, base = github/master: yes`. Stop on any failure. The clone has no remote or credentials. Its fetch source is the main checkout's refs/remotes/github/master. Create feature branches from refs/remotes/github/master.
+
 1. Read, in this order:
    - `docs/STATUS.md`
    - your memory for this project (the `arguswatch-*` files in your memory folder)

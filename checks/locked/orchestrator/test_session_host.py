@@ -81,6 +81,7 @@ def calls(monkeypatch, checkout):
         return subprocess.CompletedProcess(command, 3)
 
     monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(host.github_base, "refresh", lambda *paths: history.append(("refresh", *paths)))
     monkeypatch.setattr(host, "verify_tool_inventory", lambda root, env: None)
     return history, replies
 
@@ -99,6 +100,42 @@ def save_usage(checkout):
     write(checkout / "runs/usage/latest.json", json.dumps({"claude": claude, "codex": codex}))
 
 
+def test_refresh_copies_one_tip_into_remote_free_clone(tmp_path, capsys):
+    def git(repo, *args):
+        return subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=t@example.invalid", *map(str, args)],
+            cwd=repo,
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout.strip()
+
+    main, gate, clone, upstream = (tmp_path / name for name in ("main", "gate", "clone", "upstream"))
+    git(tmp_path, "init", "--bare", upstream)
+    git(tmp_path, "init", "-b", "feat/seed", main)
+    git(main, "commit", "--allow-empty", "-m", "seed")
+    git(main, "remote", "add", "github", upstream)
+    git(main, "push", "github", "HEAD:refs/heads/master")
+    git(main, "worktree", "add", "--detach", gate)
+    git(tmp_path, "init", "-b", "feat/local", clone)
+    expected = git(main, "rev-parse", "HEAD")
+    git(main, "update-ref", "-d", "refs/remotes/github/master")
+    host.github_base.refresh(main, clone, gate)
+    assert capsys.readouterr().out.splitlines() == [
+        f"{repo}: local master: none, base = github/master: yes" for repo in (main, gate, clone)
+    ]
+    for repo in (main, gate, clone):
+        assert git(repo, "show-ref", "--hash", "--verify", "refs/remotes/github/master") == expected
+    assert git(clone, "remote") == ""
+    git(clone, "remote", "add", "origin", upstream)
+    with pytest.raises(host.github_base.BaseError, match="no configured remote"):
+        host.github_base.refresh(main, clone, gate)
+    git(clone, "remote", "remove", "origin")
+    git(main, "branch", "master")
+    with pytest.raises(host.github_base.BaseError, match="Local master exists"):
+        host.github_base.refresh(main, clone, gate)
+
+
 def test_start(checkout, calls):
     history, _ = calls
     save_usage(checkout)
@@ -112,7 +149,7 @@ def test_start(checkout, calls):
         "## Run summaries of the day\n### private title\n- Orchestrator: private note",
     )
     assert host.main(["start"], root=checkout, clone_path=checkout) == 3
-    assert history[:-1] == READS
+    assert history[:-1] == [("refresh", checkout, checkout, host.session_checks.GATE), *READS]
     assert history[-1][:-1] == DOCKER + DEFAULTS
     prompt = history[-1][-1]
     assert "Start the ArgusWatch pilot session" in prompt
@@ -484,7 +521,7 @@ def test_env_appearing_during_host_facts_refuses_launch(checkout, calls, capsys,
     monkeypatch.setattr(host, "nightly", nightly)
     assert host.main(["start"], root=checkout, clone_path=checkout) == 1
     assert capsys.readouterr() == ("", "Session launcher unavailable.\n")
-    assert history == READS
+    assert history == [("refresh", checkout, checkout, host.session_checks.GATE), *READS]
 
 
 @pytest.mark.parametrize("over", [0, 1])

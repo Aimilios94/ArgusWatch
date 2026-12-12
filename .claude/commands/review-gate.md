@@ -5,7 +5,7 @@ argument-hint: <branch> [--docs-only]
 Review and gate `$ARGUMENTS` for its PR (PLAN 54). The head you review is the head you gate and push:
 commit STATUS and every log row first.
 
-1. Preconditions: on the branch in `C:\Projects\ArgusWatch`, `git status --short` empty, note the head sha.
+1. Run `uv run --no-env-file python scripts/github_base.py` from the main checkout and require all three base checks to pass. Preconditions: on the branch in `C:\Projects\ArgusWatch`, `git status --short` empty, note the head sha.
    Codex-written code has not run on the host yet (it runs on the host only after its review).
 2. Clone sync: if the clone has the branch checked out,
    `git -C C:/Worktrees/ArgusWatch-codex fetch -q C:/Projects/ArgusWatch <b>` then `merge -q --ff-only FETCH_HEAD`;
@@ -21,7 +21,7 @@ commit STATUS and every log row first.
    or `--docs-only` for a PLAN 52 closeout. Until the hook allows `--allow-locked` on the command line, run that
    one command from a one-line scratch `.sh`, show it, and delete it after.
 5. Done when `runs/host/<sha>/full_gate.json` exists for the head and its line starts with `GATE PASS`.
-   Report the review line, the gate line and any accepted findings. Push and PR only after the user's yes.
+   Report the review line, the gate line and any accepted findings. Push and PR only after the user's yes. Use `gh pr create --body-file` with a real description. Apply AGENTS rule 27 to commits, PRs and comments.
 6. Tracking: write one row for `docs/learning/skills.md` (date, branch, head, review rounds, fix rounds,
    accepted findings, gate result, scratch .sh used, failure and its step, minutes) into the run summary;
    `/end-session` adds it to `skills.md` (a PLAN 52 status file), so the gated head stays the pushed head.

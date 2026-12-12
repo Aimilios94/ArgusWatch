@@ -31,7 +31,8 @@ def nr(monkeypatch, tmp_path):
         monkeypatch.setenv(f"GIT_{k}_NAME", "test")
         monkeypatch.setenv(f"GIT_{k}_EMAIL", "test@example.invalid")
     monkeypatch.setattr(mod, "REPO", repo)
-    git(repo, "init", "-q", "-b", "master")
+    git(repo, "init", "-q", "-b", "fixture")
+    git(repo, "symbolic-ref", "HEAD", "refs/remotes/github/master")
     mod.test_repo = repo
     mod.test_out = tmp_path / "out"
     return mod
@@ -51,7 +52,8 @@ def commit(repo: Path, path: str, text: str, msg: str) -> str:
 
 
 def merge(repo: Path, branch: str) -> str:
-    git(repo, "checkout", "-q", "master")
+    git(repo, "checkout", "-q", "--detach", "refs/remotes/github/master")
+    git(repo, "symbolic-ref", "HEAD", "refs/remotes/github/master")
     git(repo, "merge", "-q", "--no-ff", "-m", f"Merge {branch}", branch)
     return git(repo, "rev-parse", "HEAD")
 
@@ -152,8 +154,8 @@ def test_only_commits_after_the_stored_tip_are_reviewed(nr):
     repo = nr.test_repo
     old = commit(repo, "a.txt", "1", "old")
     new = commit(repo, "a.txt", "2", "new")
-    review = review_of(nr, {"master": old})
-    assert review.branches == {"master": [new]}
+    review = review_of(nr, {"github/master": old})
+    assert review.branches == {"github/master": [new]}
 
 
 def test_state_with_only_missing_commits_falls_back_to_the_day(nr, monkeypatch):
@@ -162,8 +164,8 @@ def test_state_with_only_missing_commits_falls_back_to_the_day(nr, monkeypatch):
     commit(repo, "a.txt", "1", "long ago")
     monkeypatch.delenv("GIT_COMMITTER_DATE")
     today = commit(repo, "a.txt", "2", "today")
-    review = review_of(nr, {"master": "0" * 40})  # e.g. after a rebase or force-push
-    assert review.branches == {"master": [today]}  # not the whole history
+    review = review_of(nr, {"github/master": "0" * 40})  # e.g. after a rebase or force-push
+    assert review.branches == {"github/master": [today]}  # not the whole history
     assert any("exist any more" in n for n in review.notes)
 
 
@@ -173,8 +175,8 @@ def test_branch_work_is_not_reviewed_again_after_its_merge(nr):
     git(repo, "checkout", "-q", "-b", "feat/x")
     tip = commit(repo, "b.txt", "2", "branch work")
     merge(repo, "feat/x")
-    review = review_of(nr, {"master": base, "feat/x": tip})
-    assert list(review.branches) == ["master"]  # only the merge commit is new
+    review = review_of(nr, {"github/master": base, "feat/x": tip})
+    assert list(review.branches) == ["github/master"]  # only the merge commit is new
     assert nr.collect_diffs(review) == []  # and it brings no file to review
 
 
@@ -183,7 +185,7 @@ def test_state_is_saved_and_the_next_run_has_nothing_new(nr, monkeypatch):
     tip = commit(repo, "a.py", "x = 1\n", "first")
     fake_model(nr, monkeypatch)
     run_main(nr, monkeypatch)
-    assert state(nr) == {"master": tip}
+    assert state(nr) == {"github/master": tip}
     second = run_main(nr, monkeypatch)
     assert "- Commits: 0" in second
 
@@ -196,7 +198,17 @@ def test_state_stays_when_the_model_review_is_cut_short(nr, monkeypatch):
     commit(repo, "a.py", "x = 2\n", "new")
     fake_model(nr, monkeypatch)
     run_main(nr, monkeypatch, "--max-minutes", "0")
-    assert state(nr) == {"master": old}  # the new commit comes up again next night
+    assert state(nr) == {"github/master": old}  # the new commit comes up again next night
+
+
+def test_legacy_state_key_migrates_without_losing_other_cursors(nr, tmp_path):
+    path = tmp_path / "state.json"
+    old = {"master": "a" * 40, "feat/x": "b" * 40}
+    path.write_text(json.dumps(old), encoding="utf-8", newline="\n")
+    assert nr.load_state(path) == {"github/master": old["master"], "feat/x": old["feat/x"]}
+    old["github/master"] = "c" * 40
+    path.write_text(json.dumps(old), encoding="utf-8", newline="\n")
+    assert nr.load_state(path) == {"github/master": "c" * 40, "feat/x": old["feat/x"]}
 
 
 def test_no_model_run_leaves_the_state_alone(nr, monkeypatch):
