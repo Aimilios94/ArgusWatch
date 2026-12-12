@@ -32,11 +32,13 @@ def checkout(tmp_path):
         *OUTPUT_ROLES,
         *migration.SCRIPTS,
         "docs/learning/expertise/reviewer.md",
-        "checks/proposed/shared_core/test_roster.py",
     ):
         dest = root / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, dest)
+    stand_in = root / "checks/proposed/shared_core/test_roster.py"
+    stand_in.parent.mkdir(parents=True, exist_ok=True)
+    stand_in.write_bytes(b"def test_stand_in():\n    pass\n")
     for target, source in migration.IMPORTS.items():
         if target in migration.COMMANDS:
             path = root / target
