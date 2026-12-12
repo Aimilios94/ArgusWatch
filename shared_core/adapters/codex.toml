@@ -1,0 +1,15 @@
+version = 1
+roles = ["coder"]
+family = "codex"
+delivery = "container-prompt"
+transport = "codex-container"
+requires = ["workspace-write", "isolated-launch"]
+redact = ["codex", "openai", "chatgpt", "gpt"]
+
+[models]
+"gpt-6.3-astra" = ["GPT-6.3 Astra", "astra"]
+"gpt-6.2-sol" = ["GPT-6.2 Sol", "sol"]
+
+[efforts]
+high = "high"
+medium = "medium"

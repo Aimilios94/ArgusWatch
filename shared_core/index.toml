@@ -1,0 +1,124 @@
+version = 1
+
+# "document" selects an intact imported file, including its front matter.
+# Empty targets identify on-demand reference material.
+
+[[sections]]
+id = "repository-guide"
+source = "rules/agents.md"
+section = "document"
+level = 1
+targets = ["AGENTS.md"]
+applicability = { builder = "plans and gates", coder = "implements in scope", reviewer = "follows review limits", relay = "relays exact approvals" }
+
+[[sections]]
+id = "builder-duties"
+source = "roles/builder.md"
+section = "builder"
+level = 1
+targets = ["AGENTS.md"]
+applicability = { builder = "owns host handoff", coder = "follows pilot handoff", reviewer = "receives checked diff", relay = "carries owner decisions" }
+
+[[sections]]
+id = "coder-duties"
+source = "roles/coder.md"
+section = "coder"
+level = 1
+targets = ["docs/prompts/codex/task.md"]
+applicability = { builder = "hands off approved task", coder = "implements task", reviewer = "checks supplied diff", relay = "relays brief when approved" }
+
+[[sections]]
+id = "reviewer-duties"
+source = "roles/reviewer.md"
+section = "reviewer"
+level = 1
+targets = ["docs/prompts/reviewer/review.md"]
+applicability = { builder = "supplies checked diff", coder = "provides evidence", reviewer = "reports findings", relay = "relays outcome when requested" }
+
+[[sections]]
+id = "reviewer-format"
+source = "roles/reviewer.md"
+section = "worker-format"
+level = 1
+targets = ["docs/prompts/reviewer/review.md"]
+applicability = { builder = "reads findings", coder = "addresses assigned findings", reviewer = "uses exact format", relay = "no finding authoring" }
+
+[[sections]]
+id = "relay-duties"
+source = "roles/relay.md"
+section = "relay"
+level = 1
+targets = ["docs/prompts/dot/checklist.md"]
+applicability = { builder = "records self-report", coder = "no relay duties", reviewer = "no relay duties", relay = "relays and reports" }
+
+[[sections]]
+id = "relay-checklist"
+source = "relay/checklist.md"
+section = "document"
+level = 2
+targets = ["docs/prompts/dot/checklist.md"]
+applicability = { builder = "hands off versioned checklist", coder = "no relay duties", reviewer = "no relay duties", relay = "runs the approved checklist" }
+
+[[sections]]
+id = "builder-start"
+source = "commands/start-session.md"
+section = "document"
+level = 2
+targets = ["docs/generated/claude/commands/start-session.md"]
+applicability = { builder = "runs host start", coder = "uses pilot start instead", reviewer = "no start procedure", relay = "relays when asked" }
+
+[[sections]]
+id = "builder-end"
+source = "commands/end-session.md"
+section = "document"
+level = 2
+targets = ["docs/generated/claude/commands/end-session.md"]
+applicability = { builder = "closes host session", coder = "uses pilot closeout instead", reviewer = "reports findings only", relay = "supplies five-day review" }
+
+[[sections]]
+id = "review-gate"
+source = "commands/review-gate.md"
+section = "document"
+level = 2
+targets = ["docs/generated/claude/commands/review-gate.md"]
+applicability = { builder = "runs procedure", coder = "hands off commit", reviewer = "receives anonymous review task", relay = "relays exact commands" }
+
+[[sections]]
+id = "coder-start"
+source = "commands/coder/start-session.md"
+section = "document"
+level = 2
+targets = ["docs/prompts/codex/start-session.md"]
+applicability = { builder = "supplies host facts", coder = "leads pilot start", reviewer = "no start procedure", relay = "relays when asked" }
+
+[[sections]]
+id = "coder-end"
+source = "commands/coder/end-session.md"
+section = "document"
+level = 2
+targets = ["docs/prompts/codex/end-session.md"]
+applicability = { builder = "runs host harvest", coder = "prepares closeout", reviewer = "reports findings only", relay = "supplies five-day review" }
+
+[[sections]]
+id = "review-gate-skill"
+source = "skills/index.md"
+section = "review-gate"
+level = 2
+targets = ["docs/generated/claude/commands/review-gate.md"]
+applicability = { builder = "records skill usage", coder = "provides test evidence", reviewer = "reviews diff", relay = "checks skill use" }
+
+[[sections]]
+id = "hook-index"
+source = "hooks/index.md"
+section = "hooks"
+level = 2
+targets = []
+applicability = { builder = "uses host checks", coder = "respects fences", reviewer = "respects isolated review", relay = "no host hook execution" }
+
+[[sections]]
+id = "lesson-index"
+source = "lessons/index.md"
+section = "lessons"
+level = 2
+targets = []
+applicability = { builder = "maintains learning files", coder = "reads coder guide", reviewer = "receives reviewer guide", relay = "reviews supplied evidence" }

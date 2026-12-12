@@ -1,0 +1,13 @@
+version = 1
+roles = ["reviewer"]
+family = "vibe"
+delivery = "review-prompt"
+transport = "vibe-worker"
+requires = ["read-only", "isolated-worktree", "anonymous-prompt", "bounded-review", "structured-findings"]
+redact = ["vibe", "mistral vibe", "mistral", "devstral"]
+
+[models]
+"Mistral Large 4" = ["mistral-large-4"]
+
+[efforts]
+script = "medium"
