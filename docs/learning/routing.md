@@ -73,6 +73,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-12 | Step 4 phase 4a.3 gate fix: `newline=` in `scripts/build_prompt.py` (builder-authored, author model: Claude) | fix, tiny | Claude Sonnet 5.5, medium | 1 of 1 (755ab60, Linux-only gate: 1262 passed; newline, Ruff, scope, locked ok) | 1 | n/a | n/a |
 | 2026-12-12 | Step 4 phase 4a.4, trusted gate integration (6a5be3b): FAIL at builder verification | implementation, large | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate: 1262 passed, Ruff 5 errors and 4 unformatted files; proposed win 90/0/1, linux 89/0/2; 30 % budget rule missing from PLAN) | 1 (inside the run); gate fix pending | 33% five-hour left at start (owner, 21:01); no closing reading; tokens n/a | 21:01–21:16 |
 | 2026-12-12 | Step 4 phase 4a.4 fix: Ruff, PLAN 55's 30 % line, repeated `dot.md` lines (builder-authored, author model: Claude) | fix, small | Claude Sonnet 5.5, medium | 1 of 1 (724b746, Linux-only gate: 1262 passed, Ruff, newline, scope, locked ok; proposed win 90/0/1, linux 89/0/2) | 1 | n/a | n/a |
+| 2026-12-12 | Step 4 phase 4a.5, evidence size boundary and mutation consolidation | test and verification, small | Codex GPT-6.2 Sol, medium (planned: same) | n/a (container 91 passed, 2 skipped, 3/3 mutations, 10 tracked outputs current, 3 owner-pending copies) | 0 | 5h window left 91% at 22:14 (owner), closing reading and tokens n/a | 22:17–22:19 |
 
 ## Reviews
 

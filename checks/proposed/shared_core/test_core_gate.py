@@ -253,6 +253,23 @@ def test_accepted_location_precedes_core_status(host, capsys):
     assert read_json(directory / "full_gate.json")["accepted"] == [location]
 
 
+@pytest.mark.parametrize(("size", "accepted"), [(8192, True), (8193, False)])
+def test_evidence_size_limit(tmp_path, size, accepted):
+    invocation = "fresh"
+    record = {
+        "status": "PASS",
+        "checked": len(shared_core.OUTPUT_ROLES),
+        "stale": 0,
+        "pending": 0,
+        "digests": dict.fromkeys(shared_core.OUTPUT_ROLES, "a" * 64),
+    }
+    payload = json.dumps({"commit": COMMIT, "invocation": invocation, "core": record}).encode("utf-8")
+    path = tmp_path / core_gate.EVIDENCE
+    path.write_bytes(payload.ljust(size))
+    assert path.stat().st_size == size
+    assert core_gate.read_evidence(path, COMMIT, invocation) == (record if accepted else None)
+
+
 def test_scope_refusal_prints_no_core(raw, monkeypatch, capsys):
     invoke, run = raw
     monkeypatch.setattr(gate, "changed_files", lambda *_: (["outside.py"], False))
