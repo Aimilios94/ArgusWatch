@@ -1,0 +1,14 @@
+version = 1
+roles = ["builder"]
+family = "claude"
+delivery = "host-command"
+transport = "claude-code"
+requires = ["host-gate", "owner-approval"]
+redact = ["claude", "claude code", "anthropic", "haiku", "fable"]
+
+[models]
+"Claude Sonnet 5.5" = ["sonnet"]
+"Claude Opus 5.5" = ["opus"]
+
+[efforts]
+medium = "medium"

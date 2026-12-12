@@ -1,0 +1,28 @@
+version = 1
+
+[builder]
+always = ["MAP.md", "AGENTS.md", "builder-duties"]
+on_demand = ["builder-start", "builder-end", "review-gate", "review-gate-skill", "hook-index", "lesson-index", "run summary with Usage"]
+named = ["specific PLAN, STATUS, DECISIONS and learning sections"]
+
+[coder]
+always = ["MAP.md", "AGENTS.md", "coder-duties", "docs/learning/expertise/codex.md"]
+on_demand = ["coder-start", "coder-end", "task pack", "lesson-index", "run summary with Usage"]
+named = ["approved spec sections, code and tests named in the task"]
+
+[reviewer]
+always = ["reviewer-duties", "reviewer-format", "docs/learning/expertise/reviewer.md"]
+on_demand = ["checked diff", "proposed tests", "review task"]
+named = ["named excerpts supplied by the builder"]
+
+[relay]
+always = ["relay-duties", "handoff pointers"]
+on_demand = ["relay-checklist", "review evidence", "run summary with Usage"]
+named = ["STATUS, usage and approved handoff sections within PLAN 41"]
+
+[commands]
+builder-start = "builder"
+builder-end = "builder"
+review-gate = "builder"
+coder-start = "coder"
+coder-end = "coder"

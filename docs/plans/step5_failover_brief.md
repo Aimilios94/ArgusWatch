@@ -30,13 +30,17 @@ For all roles and models. Checked only between jobs; a started job always finish
 - Effort never goes to low.
 - Design and important jobs never step down automatically.
 
-- A job starts only if the % left is at least 2× the median cost of the last 5 jobs of that type.
+- A job starts only under the reset-aware start rule below.
 - Week under 20% left: start at the effort-down step.
 - Back to normal automatically after the reset (over 40%).
 - A one-line owner message on every switch, down or up.
 - High effort (Astra high, Opus) is used only for design and important jobs. Normal jobs run at normal effort (Sol medium, Sonnet medium).
 - Never downgraded automatically (ask the owner instead: wait for the reset or go anyway): design, owner `.ps1` scripts and migrations, lock moves and fences, security fixes, review.
 - The reviewer is never the author's model.
+
+## Reset-aware start rule
+
+Reset-aware start rule, for all models. A job starts if any of these is true: (1) % left >= 2x the median cost of the last 5 jobs of that type; (2) % left >= 1x that cost and the reset is <= 60 min away (if it runs out, it pauses and continues in the same session after the reset); (3) if the reset is <= 15 min away, wait for it instead. Never rely on the reset (full 2x margin needed): owner .ps1 scripts, migrations, lock moves, push and PR. A job that hits the limit mid-run is logged as 'paused by limit' and continues in the same session after the reset. The same rule applies to the weekly limit. Hook: log per job: % left at start, minutes to reset, cost, limit hit mid-job, pause minutes, pass/fail, fix rounds; review at /end-session; tighten rule 2 if pauses cause breakage or extra fixes, loosen it if they never hurt; revert = roster setting 'reset_aware: off'.
 
 ## Hook
 

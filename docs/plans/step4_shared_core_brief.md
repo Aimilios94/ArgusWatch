@@ -4,7 +4,7 @@ For: Codex, as designer and then coder. Owner's scope, 12 Dec 2026. Branch: `fea
 
 ## Budget line (first, before any work)
 
-Every Codex run starts a job only if at least 30% of the 5h window is left; otherwise stop and ask the owner. This holds until step 5 replaces it,. Read the window with `/status` or from your launch prompt. If the reading is unavailable, stop and tell the owner. The host runs `uv run python scripts/usage.py codex` just before a launch and puts the reading in the prompt.
+Every Codex run starts a job only if at least 30% of the 5h window is left; otherwise stop and ask the owner. This holds until step 5 replaces it. Read the window with `/status` or from your launch prompt. If the reading is unavailable, stop and tell the owner. The host runs `uv run python scripts/usage.py codex` just before a launch and puts the reading in the prompt.
 
 ## Models
 
@@ -64,7 +64,15 @@ If the scope or `docs/PLAN.md` does not decide something, list it as a question 
 
 ## PR split (owner decided, 12 Dec)
 
-One `gpt-6.3-astra` design run covers both PRs. `gpt-6.2-sol` implements 4a, then 4b.
+One `gpt-6.3-astra` design run covers 4a and 4b. `gpt-6.2-sol` implements 4a, then 4b.
+
+4a lands in three PRs, because the branch diff passed the 200,000-byte review cap:
+
+1. **4a-docs** (merged, #48): the plan documents.
+2. **4a-part1:** phases 4a.1 and 4a.2.
+3. **4a-part2:** phase 4a.3 onward, on `feat/shared-core-part2`, created from `github/master` with `git switch --no-track` after 4a-part1 is merged. The Codex clone then switches to it. Codex doesn't start 4a.3 before that merge.
+
+`feat/shared-core` stays as a local branch until all of 4a is merged.
 
 - **4a:** a, b, c, d, h; the generator-run and stale-detection part of g; the plan, map and decision updates. It moves existing content into the core without changing any rule.
 - **4b** (after 4a is merged): e, f; the applied-vs-alarmed part of g. It adds new behaviour and its tests.
@@ -80,13 +88,13 @@ One phase per Codex session. Fill in N and `<sha>`.
 ```text
 Role: coder. Model: GPT-6.2 Sol medium.
 Budget check first: if less than 30% of your 5h window is left, or you can't read it, stop and ask the owner.
-On feat/shared-core, do the Codex steps of phase N of docs/plans/step4_shared_core_design.md, and only that phase. Run the phase's Codex tests in the Codex container. Commit with a plain message. No network, never read .env, don't touch fenced paths, no AI attribution lines. Then stop and report: commit sha, tests result, 5h-window % left, anything that didn't go as the design says.
+On the branch the PR split names, do the Codex steps of phase N of docs/plans/step4_shared_core_design.md, and only that phase. Run the phase's Codex tests in the Codex container. Commit with a plain message. No network, never read .env, don't touch fenced paths, no AI attribution lines. Then stop and report: commit sha, tests result, 5h-window % left, anything that didn't go as the design says. List the changed files and counts from git diff --stat, never from memory.
 ```
 
 ### Builder template
 
 ```text
-Codex finished phase N of step 4 at commit <sha>. Fetch it into main the #47 way. Confirm only the planned files changed and there are no attribution lines. Obtain independent review, then rerun the phase's tests on the host and complete any named builder handoffs. Bring the Codex clone up to date. Report pass/fail in a few lines. Don't push.
+Codex finished phase N of step 4 at commit <sha>. Fetch it into main the #47 way. Confirm only the planned files changed and there are no attribution lines; your git diff --stat is the source of truth for the file list. Obtain independent review, then rerun the phase's tests on the host and complete any named builder handoffs. Bring the Codex clone up to date. Report pass/fail in a few lines. Don't push.
 ```
 
 Under AGENTS rule 11, Codex runs its tests and mutations in its container. The builder reruns them on the host after review and runs PowerShell rehearsals on a temporary copy at that point. The builder performs the named `git mv -f` operations only after the owner's explicit OK.

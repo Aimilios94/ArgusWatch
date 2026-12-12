@@ -1,0 +1,12 @@
+version = 1
+roles = ["relay"]
+family = "codex"
+delivery = "checklist"
+transport = "dot-handoff"
+requires = ["read-only", "owner-approved-relay"]
+redact = ["chatgpt", "openai", "gpt"]
+
+[models]
+
+
+[efforts]

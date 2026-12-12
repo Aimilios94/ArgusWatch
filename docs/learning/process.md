@@ -51,6 +51,8 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-10 | 2026-12-10T1820_mutation-locks (6 locks, 1 a `git mv -f` replacement) | test_task_usage, test_nightly_timeout, test_gate_timeouts, test_review_formats, test_review_prose, test_claude_task_usage | 33/50 | 50/50 (17 cases added; 17 re-checks killed) | 17 | 68,232 + 50,050 | 0 |
 | 2026-12-10 | 2026-12-10T2028_pr-d (PR (d), Claude fixed the gaps per the owner) | test_repo_lock, test_agents_md, test_pg_run_store_offline, test_api_compose_static (+ host: main.py routes vs test_app_routes, which hangs in the Codex sandbox) | 24/40 Codex + 5/8 host | 38/40 + 6/8 (15 real gaps closed by Claude: 10 test cases added or sharpened; 14 Codex survivors re-checked and killed, 13 on the host, the symlink one on Linux; equivalent: `>`/`>=` at the ticket-expiry millisecond, the resolved-parent check in `queue.py`, docs/redoc pages while `openapi_url=None`) | 15 | 34,786 (stopped at baseline: TestClient hang) + 61,957; fix by Claude | 0 |
 | 2026-12-10 | 2026-12-10T1905_host-tools (standard host tools) | test_host_standard, test_stop_gate_receipt | 37/43 | 40/43 + 3 killed by locked tests (`test_gate_newlines`, `test_stop_gate`) | 3 | 55,206 + 48,028 | 0 |
+| 2026-12-12 | 2026-12-12T1845_shared-core-4a1 | test_roster | 7/7 | 7/7 | 0 | n/a (no separate mutation sample) | n/a (lock pending) |
+| 2026-12-12 | 2026-12-12T1918_shared-core-4a2 | test_generation | 6/6 | 6/6 | 0 | n/a (no separate mutation sample) | n/a (lock pending) |
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
@@ -75,6 +77,7 @@ The user's claude.ai planning chat uses the same credits: log its share separate
 
 One line per change: name: before → after; how it helps; how it's measured.
 
+- 2026-12-12 Shared-core generation: hand-maintained pilot briefs → indexed sources and per-output SHA-256 digests. The builder and Dot review changed or stale outputs during closeout and the five-day review. Measure reproducibility, selective updates and pilot brief lengths. Revert the generation and prompt commit to restore the prior briefs.
 - 2026-12-08 Pilot Codex task usage: manual figures or n/a → transcript token deltas and limit readings at task boundaries. Dot measures routing rows with actual counts against Codex session totals.
 - 2026-12-05 Limit-stop STATUS: limit, reset, next step → plus session ID and "idle since <UTC>"; Dot can verify and resume the same session; Dot's resumes done/missed/failed in `dot.md`.
 - 2026-12-05 Test container /tmp: `--tmpfs /tmp` (noexec) → `--tmpfs /tmp:exec`; locked tests that run a git hook from tmp_path can pass on Linux (still no network, read-only root, no capabilities); gate failures caused by the container (target 0).
@@ -134,3 +137,4 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-11 Mutation check for the GitHub base migration: 20/21 killed initially. The publisher test advanced GitHub and its local tracking ref together. Resetting that fixture ref to the prior commit exposed a missing refresh. Rerun: 21/21 killed across twelve proposed replacements. Codex tokens n/a. Locks await owner approval.
 - 2026-12-11 Git base: local master → verified refs/remotes/github/master in main, gate and clone (option B). Measure three yes lines at each start and zero stale-base reviews.
 - 2026-12-11 Publication: optional attribution and auto-filled PRs → unattributed commits, descriptions and comments and explicit PR body files. Measure zero attribution lines and empty PR descriptions at closeout.
+- 2026-12-12 HARNESS CHANGES: step 4 phase report: file list from the coder's memory → from `git diff --stat`, with the builder's `git diff --stat` as the source of truth; stops wrong change summaries; measured by report vs diff mismatches per phase (0 expected).

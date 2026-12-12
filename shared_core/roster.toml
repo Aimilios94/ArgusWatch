@@ -1,0 +1,6 @@
+version = 1
+
+builder = { adapter = "claude", default = "Claude Sonnet 5.5", design_heavy = "Claude Opus 5.5", effort = "medium" }
+coder = { adapter = "codex", design = "gpt-6.3-astra/high", implementation = "gpt-6.2-sol/medium" }
+reviewer = { adapter = "vibe", model = "Mistral Large 4", effort = "script" }
+relay = { adapter = "dot", surface = "ChatGPT", model_from = "failover" }

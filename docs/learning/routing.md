@@ -54,19 +54,9 @@ One line per swap (PLAN point 45): date; role; from → to; reason; result; wait
 
 One line per task: date; task; size; model; estimate; real.
 
-- 2026-12-07; usage script (PR A); small; Codex sol; 5h 10 / W 2; 5h 7 / W 1.
-- 2026-12-07: Codex sol medium did a script, its tests and its mutation check in 3 runs per feature with no escalation.
-- 2026-12-08; pilot part 2 (first logged fit check: Codex 5h 0, W 64 + 10 reserve, fits); medium; Codex astra medium; 5h 20 / W 4; 5h 32 / W 5 (build), 5h 2 / W 0 (fix, sol).
-- 2026-12-08; pilot part 3; medium; Codex astra medium; 5h 30 / W 5 (34→74, 69→84 with the reserve: fits, barely).
-- 2026-12-10; label error at `/start-session` (Claude Sonnet 5.5): it said `low: Claude, Codex` because Claude's reached monthly spend cap (€100.06 of €100) was read as red, though its plan windows were green (session 30%, weekly 5%); the owner corrected it to `low: Codex`. Fix: PLAN 45, AGENTS 17, `start-session.md` and the Codex start prompt now say that a reached spend cap only blocks paid overflow and never makes a model red alone. Measured: label corrections by the owner at session start.
-- 2026-12-10; PR (d) d1 (api service); medium; Claude Opus 5.5 high; plan share of 60–120M ≈ 12–24M / W 2–3; 3.65M total (69k w/o cache reads), session 34→42, W 20→21.
-- 2026-12-10; PR (d) d2 (PgRunStore); medium; Claude Opus 5.5 high; corrected after d1: ~5–8M / W ~1–2; 2.5M total (46k), session 42→47, W 21→21.
-- 2026-12-10; PR (d) remaining-estimate revision: after d1 "~6 %" (≈40M at the plan's 7M per 1 %), then "~11 %" (same 40M at d1's own 3.6M per 1 %). Cause: the weekly reading is whole percent, so one sub-task's "1 point" is ±1 point of rounding; d1 alone overstated the rate. d1+d2 together: 6.15M for 1 point (20→21) ≈ 6M per 1 % → best estimate ~7 % for d3–d5 + review/gate/fixes; the brake uses 11 % as the cautious high end until a reading of several points exists. Lesson: compute the rate over the whole PR so far, never from one sub-task's 1-point move.
-- 2026-12-10; PR (d) d3 (repo lock, spec-free baseline); hard; Claude Opus 5.5 high; estimate session +15–25, W ~2; real: 3.45M total (60k w/o cache reads) by the tool's count at 21:04 (the last messages may not be in the transcript yet); session 47→52, W 21→22.
-- 2026-12-10; PR (d) remaining estimate after d3, over d1–d3 (W 20→22 for ≥9.6M ≈ 4.8M per 1 %): d4 + d5 + mutation, review, gate, fixes ≈ 17M ≈ 3.5 % best, 7 % cautious (brake: 22 + 7 + 10 = 39 % < 70 %). The PR as a whole now looks like ~6–9 % of the week against the plan's 9–17 %. Measuring note: `claude_task_usage.py` reads the transcript as written; on 10 Dec it lagged several minutes behind (d4 read 0.64M at a cut-off of 21:10:49), so per-sub-task counts are low and the PR total at the end is the reliable figure.
-- 2026-12-10; PR (d) d4 (queue refuses a repo without `AGENTS.md`); easy; Claude Opus 5.5 high; estimate ~2M; real n/a per sub-task (transcript lag, see above); session 52→55, W 22→22.
-- 2026-12-10; PR (d) d5 (stack tests, api-test, docs, live demo); medium; Claude Opus 5.5 high; estimate ~5M; real at the PR total (transcript lag).
 - 2026-12-10; PR (d) total; Claude Opus 5.5 high; plan 9–17 % of the week (60–120M), revised after d3 to 3.5 % best / 7 % cautious for the rest; real: W 20→25 % (5 points) for 42.2M total, session 34→75 %. The plan was high by about 2x; the revised high end was right, the best estimate low (review, mutation and fix rounds cost more than d1–d4 suggested).
+- 2026-12-12; budget rule change (owner): Astra high needs at least 60 % of the Codex 5h window left (was 90 %). Reason: the step 4 design run used 8 %, the revision 13 %.
+- 2026-12-12; budget rule change (owner), replaces the line above: every Codex run starts a job only with at least 30 % of the 5h window left, otherwise it stops and asks; holds until step 5 replaces it.
 
 ## Tasks
 
@@ -76,28 +66,14 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 
 | Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
 |------|------|------------|---------------|-------------|------------|-------------|------|
-| 2026-12-09 | T1 pilot closeout and session-plan rule (#35) | docs, small | Claude Sonnet 5.5, effort n/a (planned: Claude Opus low) | raw gate 1 of 1 (Windows 1049, Linux 1074 passed) | 2 | n/a (Claude tokens not measured; T3 builds the count) | 21:01–n/a |
-| 2026-12-09 | T2 gate deadlines, review fixes (#36) | host tooling, medium | Claude Sonnet 5.5, effort n/a (planned: Claude Opus high) | raw gate 1 of 1 (Windows 1049, Linux 1074 passed, proposed 40 and 39) | 4 | n/a | n/a |
-| 2026-12-09 | T3a trailing-prose fix (`worker_review.py`, proposed test) | review tooling, small | Claude Opus 5.5, medium (planned: same) | n/a (local 34 passed) | 0 | 100,374 (total with cache reads 1,044,105; `claude_task_usage.py`) | 23:56:45–23:58:00 |
-| 2026-12-10 | T3c + T3b Claude task tokens and rule changes | tooling + docs, medium | Claude Opus 5.5, medium (planned: same) | n/a (local 1049 + proposed 64 passed) | 0 | 64,480 (total 4,101,179) | 23:58:02–00:05:10 |
-| 2026-12-10 | T3 review, fix round 1, full gate (#38) | review fixes, small | Claude Opus 5.5, medium (planned: same) | host gate 1 of 1 (Windows 1049, Linux 1074) | 1 | 28,958 (total 3,193,521) | 00:05:14–00:18:43 |
-| 2026-12-10 | Mutation check of 6 proposed tests | test check, medium | Codex gpt-6.2-sol, medium (planned: same) | n/a (33/50 killed; first launch failed on a Git Bash path rewrite, 1 retry) | 0 | 68,232 (Codex) | 18:21–18:29 |
-| 2026-12-10 | Mutation fix round, 17 cases | tests, small | Codex gpt-6.2-sol, medium (planned: same) | raw gate 1 of 1 after the locks (Windows 1125/0/41, Linux 1150/0/16; first Windows run interrupted) | 1 | 50,050 (Codex) | 18:29–18:36 |
-| 2026-12-10 | Host tools: spec + proposed tests | spec and tests, medium | Codex gpt-6.2-astra, high (planned: same) | n/a (31 fail on the missing feature, 12 pass) | 0 (2 launches stopped early on locked-test conflicts, owner decided option C; then additive receipt keys) | 26,169 + 20,180 + 80,706 (Codex) | 19:02–19:12 |
-| 2026-12-10 | Host tools: code | host tooling, medium | Codex gpt-6.2-sol, medium (planned: same) | raw gate 1 of 1 in the gate worktree (GATE PASS win 1125/0/41, linux 1150/0/16) | 0 | 55,486 (Codex) | 19:13–19:19 |
-| 2026-12-10 | Host tools: mutation check + fix round | test check, small | Codex gpt-6.2-sol, medium (planned: same) | n/a (37/43 → all real gaps closed) | 1 | 55,206 + 48,028 (Codex) | 19:24–19:34 |
-| 2026-12-10 | `/review-gate` skill + PR (d) plan | docs + command, small | Claude Opus 5.5, medium (planned: same) | host gate 1 of 1 (receipt, GATE PASS win 1172, linux 1197) | 0 | 376,658 for the session 18:00–19:58 (total 33,580,092) | 19:40–20:05 |
-| 2026-12-10 | Host tools: orchestration, docs lines, DECISIONS | orchestration + docs, medium | Claude Opus 5.5, medium (planned: same) | see rows above | 0 | 115,109 (total 13,763,803; `--session 1b39d9d8`, 18:56–19:35) | 18:56–19:35 |
-| 2026-12-10 | Orchestration: briefs, locks, gates, logs | orchestration, medium | Claude Opus 5.5, medium (planned: same) | see the two rows above | 0 | 74,486 (total 7,198,051; `claude_task_usage.py --session 1b39d9d8`, 18:21–18:48) | 18:21–18:48 |
-| 2026-12-10 | Host tools diff (f679505) | Mistral Large 4, medium, via the worker | 1 low accepted (`--accept-finding` list stored uncapped; bounded by the findings cap and the owner's command) | 1 low (cp1253 print: `console_print` already replaces) | 37,468 | n/a (122.4 s, $0 reported) |
-| 2026-12-10 | Skill diff (12e78a6) | Mistral Large 4, medium, via the worker | 1 low accepted (scratch .sh step) | 0 | see `runs/host/12e78a6…/review.json` | n/a |
-| 2026-12-10 | Host tools mutation cases (871368b) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 44,647 | n/a (182.6 s, $0 reported) |
-| 2026-12-10 | 17 new test cases + 2 findings rows (bfda420) | Mistral Large 4, medium, via the worker | 0 | 1 (medium: "constant vs itself"; it compares with the literal 600, mutation killed; owner agreed) | 18,596 | n/a (30.5 s elapsed, $0 reported) |
-| 2026-12-10 | T3 diff, 2 reviews (ad74bdb, 200cf15) | Mistral Large 4, medium, via the worker | 1 medium + 1 low fixed, then CLEAN with 2 low accepted | 0 | 40,422 and 40,819 | n/a (162 s and 164 s elapsed, $0 reported) |
-| 2026-12-09 | T1 docs diff, 4 reviews (e72e6b7, 761583d, 87c0e45) | Mistral Large 4 via the worker | 6 low (5 fixed, 1 accepted) | 0 | see `runs/host/<commit>/review.json` | n/a |
-| 2026-12-09 | T2 diff, 5 reviews (1d6c933 to 95181dd) | Mistral Large 4 via the worker | 1 medium and 3 low fixed, 2 low left and logged | 2 (locked-test pin, already answered) | see `runs/host/<commit>/review.json` | n/a |
 | 2026-12-10 | PR (d) d1–d5 + review and mutation fixes (Claude-only baseline, MVP item 7) | backend + compose, large (d3 hard) | Claude Opus 5.5, high (planned: same) | host gate 1 of 1 (Windows 1172, Linux 1197) | 2 (review lows, mutation gaps) | 42.2M total, 0.39M w/o cache reads (20:28–21:50); session 34→75 %, W 20→25 % | 20:28–21:50 |
 | 2026-12-10 | PR (d) mutation check | tests, medium | Codex gpt-6.2-sol, medium (planned: same) | n/a | 0 (Claude fixed the 15 gaps) | 34,786 + 61,957 | 21:28–21:31, 21:31–21:38 |
+| 2026-12-12 | Step 4 design, shared core + applied lessons (2bd8181) | design, large | Codex GPT-6.3 Astra, high (planned: GPT-6.2 Astra, high) | n/a (design only) | 0 | 5h window left 95 % → 87 % (owner); tokens n/a | n/a–17:41 (commit time) |
+| 2026-12-12 | Step 4 design revision (cbbce7b) | design fix, medium | Codex GPT-6.3 Astra, high | n/a (design only) | 1 | 5h window left 86 % → 73 % (owner); tokens n/a | n/a |
+| 2026-12-12 | Step 4 design edit, six fixes (0028f85) | design fix, small | Codex GPT-6.2 Sol, medium (planned: same) | n/a (docs only, no tests run) | 2 | 5h window left 73 % → 67 % (owner); tokens n/a | n/a |
+| 2026-12-12 | Step 4 phase 4a.1, core sources and roster validator (df6a7bf): PASS | source extraction, medium | Codex GPT-6.2 Sol, medium (planned: same) | n/a (no gate; container 18 passed, Ruff, 7/7 mutations; host rerun 18 passed, Ruff) | 0 | 5h window left 59 % at the end (owner); Codex's own reading 66 % → 60 %, 75,861 tokens | 18:45–18:56 |
+| 2026-12-12 | Step 4 phase 4a.2, indexed generation and Dot checklist (a454c60): FAIL at builder verification (Codex reported PASS) | implementation and fixtures, medium | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate: 1261 passed, 1 locked failed, 2 Ruff I001; proposed 48 passed; Codex container 51 passed, 6/6 mutations) | 1 (inside the run); gate fix round in the next row | 5h window left 57% → 46% (owner); Codex's reading at verification 48%, 89,408 tokens | 19:18–19:31 |
+| 2026-12-12 | Step 4 phase 4a.2 fix round 1 (98ab12b): PASS | fix, small | Codex GPT-6.2 Sol, medium (planned: same) | 1 of 1 (Linux-only gate: 1262 passed, Ruff ok; proposed 48 passed; Codex container 59 passed; reported 3 files +6 −2, actual 5 files +67 −65) | 1 | 5h window 45% at the start (owner), no closing reading; tokens n/a | n/a |
 
 ## Reviews
 
@@ -111,6 +87,22 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 |------|------|----------------|---------------|-----------------|--------|------|
 | 2026-12-10 | PR (d) d1–d5 (68d058b) | Mistral Large 4, medium, via the worker | 4 low, all fixed in fix round 1 (2 fixture writes without `newline`, 1 constant-vs-itself assert, 1 real fail-open edge in `hold()`: a work that swallows the stop returned success; new test fails on the old code) | 0 | 63,105 | n/a (174.2 s elapsed, $0 reported) |
 | 2026-12-10 | PR (d) final head with the mutation tests (5341767) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | see `runs/host/5341767…/review.json` | n/a ($0 reported) |
+| 2026-12-12 | Step 4 brief + design (2bd8181) | Mistral Large 4, medium, via the worker | 1 medium (design saved in `docs/design/`, brief says `docs/plans/`); open, owner to decide | 0 | 34,283 | n/a (83.66 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 revised design (cbbce7b) | Mistral Large 4, medium, via the worker | 1 medium (header vs the 3,500-character pilot cap), 2 low (brief's budget line, brief's design model); first try timed out at 300 s, 1 retry | 0 | 42,075 | n/a (93.94 s elapsed for the retry, $0 reported) |
+| 2026-12-12 | Step 4 design edit (0028f85) | Mistral Large 4, medium, via the worker | CLEAN; 2 low (reviewer `effort = "script"` wording; budget rule not in `docs/PLAN.md`), open | 0 | 41,469 | n/a (39.75 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.1 (df6a7bf) | Mistral Large 4, medium, via the worker | 1 medium (design §11 still says 60 %; the brief's 30 % replaces it), 2 low (budget lines under the capacity log; AGENTS not updated until the cutover); open | 0 | 88,969 | n/a (251.16 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.2 (a454c60) | Mistral Large 4, medium, via the worker | NOT RUN: branch diff 230,878 bytes is over the 200,000 review cap; owner to decide | n/a | 0 | n/a |
+| 2026-12-12 | Step 4 plan documents (da77c43) | Mistral Large 4, medium, via the worker | 1 low (brief's stale 60 % clause) | 2 (medium: length unit; low: the two baselines) | 43,247 | n/a (40.38 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 plan documents, wording fixes (565342e) | Mistral Large 4, medium, via the worker | 1 low (30 % rule before the PLAN update), 1 low already agreed (reviewer `effort`) | 1 medium (design:272, Windows run ignored) | 47,194 | n/a (75.8 s elapsed, $0 reported) |
+
+## Review size and time per PR
+
+Hook (owner, 12 Dec). Recorded: one row per review, from `runs/host/<sha>/review.json` and the diff against `github/master`. Measured: bytes against the 200,000 cap, seconds against the 300 s limit. Reviewed at `/end-session` and in Dot's 5-day review: raise the warning level (150,000 bytes) or split earlier from the data. Reverted: drop this section and the warning.
+
+| Date | PR, head | Diff bytes | Review seconds | Tokens |
+|------|----------|------------|----------------|--------|
+| 2026-12-12 | #48, da77c43 | 96,091 | 40.38 | 43,247 |
+| 2026-12-12 | #48, 565342e | 96,072 | 75.8 | 47,194 |
 
 ## Orchestrator pilot
 
@@ -140,3 +132,6 @@ Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (a
 - 2026-12-11 21:32–22:11 UTC, Git base migration (large, gate-critical tooling and test replacements). Planned Codex GPT-6.2 Astra high throughout per owner. Actual Codex, runtime model/effort and tokens n/a from this session surface. One mutation fix round (20/21 → 21/21). Builder Vibe review and full gate pending. Owner reported GPT-6.2 Astra high exhausted the 5-hour window during this task. Exact start/end percentages and token counts n/a. Gate-critical design stays on Astra. Mechanical steps go to Sol medium based on usage pace. Measure 5-hour-window percentage used per task by model and effort at `/end-session`.
 
 - 2026-12-12 16:11–16:11 UTC, mechanical finish (small), Codex GPT-6.2 Sol (`gpt-6.2-sol`), medium per owner. Added the vault handoff and finalized the commit. Tokens and usage delta n/a. No additional fix rounds or formal gates. Prior container suite and mutation results carried forward.
+
+- 2026-12-12 18:45–18:56 UTC, shared core 4a.1 (medium, source extraction and validator), Codex GPT-6.2 Sol medium planned and observed. Phase commit contains this row, started at `56975cb`. Container checks passed, 18 tests and 7/7 mutations, one retry after formatting the descriptor arrays. Host gate and Vibe review pending. At verification the session had recorded 75,861 uncached-input plus output tokens and the 5-hour window went from 66% to 60% left.
+- 2026-12-12, 4a.2 deviation: the Codex container's offline cache had no Linux Ruff wheel, so Codex ran Ruff on the Windows host (its code had no review yet). The builder's verification ran the branch code only in the gate's Linux-only container.
