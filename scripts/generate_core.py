@@ -9,10 +9,27 @@ from uuid import uuid4
 
 if __package__:
     from . import core_events
-    from .shared_core import HEADER, OUTPUT_ROLES, CoreError, checked_path, delivery_digest, header_offset, render_outputs
+    from .shared_core import (
+        HEADER,
+        OUTPUT_ROLES,
+        CoreError,
+        checked_path,
+        delivery_digest,
+        header_offset,
+        render_outputs,
+    )
 else:
     import core_events
-    from shared_core import HEADER, OUTPUT_ROLES, CoreError, checked_path, delivery_digest, header_offset, render_outputs
+
+    from shared_core import (
+        HEADER,
+        OUTPUT_ROLES,
+        CoreError,
+        checked_path,
+        delivery_digest,
+        header_offset,
+        render_outputs,
+    )
 
 
 def managed(data):
@@ -84,9 +101,7 @@ def generate(root, *, write=False, report=print, event=None):
         for relative in obsolete:
             report(f"OBSOLETE {relative}")
             if event is not None:
-                event["drift"].append(
-                    {"path": relative, "role": "unassigned", "reason": "obsolete", "pending": False}
-                )
+                event["drift"].append({"path": relative, "role": "unassigned", "reason": "obsolete", "pending": False})
         for relative, output in outputs.items():
             path = checked_path(root, relative)
             old = existing_bytes(path)

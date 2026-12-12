@@ -155,7 +155,8 @@ def host(candidate, tmp_path):
                 partial = "--linux-only" in command
                 stdout = (
                     FULL.replace("PASS win=1/0/0", "PARTIAL win=skipped").replace("parity=ok", "parity=n/a")
-                    if partial else FULL
+                    if partial
+                    else FULL
                 )
                 if core:
                     pos = command.index(core_gate.REQUIRE_FLAG)

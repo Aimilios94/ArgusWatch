@@ -9,9 +9,7 @@ OID = re.compile(r"[a-f0-9]{40}(?:[a-f0-9]{24})?")
 
 
 def current_head(root):
-    result = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
-    )
+    result = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     head = result.stdout.strip()
     return head if result.returncode == 0 and OID.fullmatch(head) else None
 
@@ -34,7 +32,7 @@ def record(directory, *, operation, head, mode, success, digests, changed, drift
 
 
 def summarize(events):
-    counts = dict(writes=0, failed_writes=0, checks=0, checks_with_drift=0)
+    counts = {"writes": 0, "failed_writes": 0, "checks": 0, "checks_with_drift": 0}
     seen, stale, pending = set(), set(), set()
     for event in events:
         key = (event["run"], event["operation"])

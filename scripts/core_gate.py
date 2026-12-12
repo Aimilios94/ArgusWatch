@@ -9,6 +9,7 @@ if __package__:
     from .shared_core import OUTPUT_ROLES, checked_path, delivery_digest, render_outputs
 else:
     from generate_core import existing_bytes, obsolete_outputs
+
     from shared_core import OUTPUT_ROLES, checked_path, delivery_digest, render_outputs
 
 EVIDENCE = "core-result.json"

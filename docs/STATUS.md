@@ -23,6 +23,9 @@ Base migration updated 2026-12-11. Usage figures above are from 2026-12-10.
 1. The comparison of the Codex pilot vs the Claude baseline (PR (d)): planned vs real usage, fix rounds, review findings, mutation scores, minutes (data: `docs/USAGE.md`, `docs/learning/routing.md`, both run summaries); verdict on Codex as the coder goes to the owner.
 2. The cleanup PR on Codex, first item: `checks/locked/auth/test_auth_pg.py` compares only the database name (no URL with the real Postgres password in a failure message): proposed copy at the same path, brought to the owner with the exact `git mv -f`.
 
+## Small PR after 4a merges, before 4b (owner, 12 Dec)
+- The Codex container gets pytest and Ruff offline (bake them into `docker/codex/`), so Codex runs real tests and Ruff itself: today the image has neither, the clone's `.venv` is empty and the uv cache is memory-backed (4a.4 ran without both; what 4a.3 used is gone).
+
 ## To-dos (cleanup PR)
 - `backend/app/mcp/run_tools.py`: `MCPError(ErrorData(...))` without `message` (a `TypeError`, not "Run audit unavailable.").
 - Review prompt: a per-PR focus slot (the owner's `.dockerignore`/Dockerfile checks went into static tests this time).
@@ -31,7 +34,6 @@ Base migration updated 2026-12-11. Usage figures above are from 2026-12-10.
 - Routing uses the pace (projected use at reset): green now but projected to run out before the reset shows amber.
 - Guard hook: allow exactly `gate.sh … --allow-locked <paths>` and `session_host.py gate … --allow-locked <paths>`.
 - `session_host.py` model flags required or printed; `claude_task_usage.py` worktree sessions; free-text review locations; ruff format skips `.claude/` and `.vibe/`; gate check for fenced files; #57; full-model-name line in the Codex start prompt; vault script and dated balances; the hourly vault sync task (show the `schtasks` command first); the optional head-to-head rule (Claude vs Codex on one small task).
-- The Codex container must have pytest and Ruff offline (bake them into `docker/codex/`), so Codex never lints on the host: today the image has neither, the clone's `.venv` is empty and the uv cache is memory-backed (4a.4 ran without both; what 4a.3 used is gone).
 - Vibe review time limit: reviews already come close to 300 s.
 - Gate warning when a branch diff passes 150,000 bytes (before it hits the 200,000 review cap).
 - Give the Codex clone a readable usage file (`runs/usage/latest.json` is only in main), so Codex doesn't stop at its budget check.

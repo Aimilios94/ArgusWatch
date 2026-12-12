@@ -701,10 +701,8 @@ def gate(run, args, commit, directory, checkout, root, *, invocation=None):
     core = None
     status = ""
     if invocation is not None:
-        refused = (
-            line.startswith("GATE REFUSED ")
-            or line.startswith("GATE FAIL this checkout has a Linux .venv;")
-            or any(re.fullmatch(r"(?:scope|locked)=[1-9][0-9]*", part) for part in line.split())
+        refused = line.startswith(("GATE REFUSED ", "GATE FAIL this checkout has a Linux .venv;")) or any(
+            re.fullmatch(r"(?:scope|locked)=[1-9][0-9]*", part) for part in line.split()
         )
         if not (refused and proc.returncode):
             try:
