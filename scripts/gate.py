@@ -32,6 +32,7 @@ from pathlib import Path
 _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:  # the file is also loaded by path, not as a package
     sys.path.insert(0, _HERE)
+import github_base
 import tree_run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -221,6 +222,7 @@ def _git(checkout: Path, *args: str) -> str:
 
 def changed_files(checkout: Path, base: str) -> tuple[list[str], bool]:
     """Files changed since the merge base with `base`, plus uncommitted ones; and whether the tree is dirty."""
+    base = github_base.require_base(lambda *args: _git(checkout, *args), base)
     committed = _git(checkout, "diff", "--name-only", "-z", f"{base}...HEAD").split("\0")[:-1]
     # Environment contents are generated, including when a candidate changes .gitignore.
     status = _git(
@@ -373,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         argv, pytest_args = argv[:cut], argv[cut + 1 :]
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--checkout", type=Path, default=ROOT)
-    parser.add_argument("--base", default="master")
+    parser.add_argument("--base", choices=[github_base.BASE], default=github_base.BASE)
     parser.add_argument("--scope", nargs="*", default=[], help="globs every changed file must match")
     parser.add_argument("--allow-locked", nargs="*", default=[], help="locked files approved to change")
     parser.add_argument("--linux-only", action="store_true", help="no Windows run (Codex code before Vibe)")
@@ -396,7 +398,11 @@ def main(argv: list[str] | None = None) -> int:
         print("GATE FAIL this checkout has a Linux .venv; use --linux-only here (Windows runs happen after Vibe)")
         return 2
 
-    changed, dirty = changed_files(checkout, args.base)
+    try:
+        changed, dirty = changed_files(checkout, args.base)
+    except github_base.BaseError as error:
+        print(f"GATE REFUSED {error}")
+        return 2
     scope = scope_violations(changed, args.scope)
     locked = locked_violations(changed, args.allow_locked)
     lint = ruff(checkout, changed)

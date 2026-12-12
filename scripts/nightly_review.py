@@ -37,6 +37,13 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
+if __package__:
+    from . import github_base
+else:
+    # Nightly is also loaded by file path in archived checkouts.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import github_base
+
 REPO = Path(__file__).resolve().parents[1]
 OLLAMA_URL = "http://localhost:11434"
 MODEL = "qwen2.5-coder:7b"
@@ -48,7 +55,7 @@ KILL_TIMEOUT_S = 5
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 LOCKED_PREFIX = "checks/locked/"
 PROPOSED_PREFIX = "checks/proposed/"
-MASTER = "master"
+MASTER = "github/master"
 STATE_FILE = "state.json"  # in the report folder: {branch: last reviewed commit}
 PARTS_FILE = "parts.json"  # in the report folder: reviewed diff part IDs
 MAX_MODEL_FINDINGS = 10  # per report, most serious first; fixed checks are never cut
@@ -131,7 +138,10 @@ def load_state(path: Path) -> dict[str, str]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    state = {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    if "master" in state:
+        state.setdefault(MASTER, state.pop("master"))
+    return state
 
 
 def load_parts(path: Path) -> set[str]:
@@ -174,12 +184,20 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
     since, until = day_window(review.date)
     reviewed = [sha for sha in dict.fromkeys(state.values()) if commit_exists(sha)]
     seen: set[str] = set()
-    for branch in git("for-each-ref", "refs/heads", "--format=%(refname:short)").split():
-        review.tips[branch] = git("rev-parse", branch).strip()
+    base = github_base.require_base(git)
+    tips = {MASTER: base}
+    for line in git("for-each-ref", "refs/heads", "--format=%(refname) %(objectname)").splitlines():
+        ref, tip = line.split()
+        branch = ref.removeprefix("refs/heads/")
+        if branch in tips:
+            raise ValueError(f"Local branch collides with nightly state key {branch}.")
+        tips[branch] = tip
+    for branch, tip in tips.items():
+        review.tips[branch] = tip
         if reviewed:
-            shas = git("rev-list", "--reverse", branch, "--not", *reviewed, "--").split()
+            shas = git("rev-list", "--reverse", tip, "--not", *reviewed, "--").split()
         else:
-            shas = git("rev-list", branch, f"--since={since}", f"--until={until}", "--reverse").split()
+            shas = git("rev-list", tip, f"--since={since}", f"--until={until}", "--reverse").split()
         if not shas:
             continue
         review.branches[branch] = shas
@@ -222,7 +240,7 @@ def collect_diffs(review: Review) -> list[tuple[str, str, str]]:
     """One entry per distinct file diff; review.shared names every branch that has it."""
     file_diffs, first = [], {}
     for branch, shas in review.branches.items():
-        for path, diff in split_by_file(branch_diff(branch, shas)):
+        for path, diff in split_by_file(branch_diff(review.tips[branch], shas)):
             key = hashlib.sha256(diff.encode()).hexdigest()
             if key in first:
                 review.shared[first[key]].add(branch)
@@ -255,7 +273,9 @@ def check_master(review: Review) -> None:
     new = set(review.branches.get(MASTER, []))
     if not new:
         return
-    direct = [sha for sha in git("rev-list", "--first-parent", "--no-merges", MASTER, "--").split() if sha in new]
+    direct = [
+        sha for sha in git("rev-list", "--first-parent", "--no-merges", review.tips[MASTER], "--").split() if sha in new
+    ]
     for sha in reversed(direct):
         review.findings.append(
             Finding(
@@ -318,7 +338,7 @@ def check_locked(review: Review) -> None:
                         f"{sha[:7]} {status} `{paths[0]}`",
                         "Replaced by its new version from checks/proposed/ (`git mv -f`), the approved way to change "
                         "a locked check.",
-                        "Nothing, if the user approved this change; otherwise restore the file from master.",
+                        "Nothing, if the user approved this change; otherwise restore the file from github/master.",
                         "fixed check",
                     )
                 )
@@ -347,7 +367,7 @@ def check_locked(review: Review) -> None:
                         "Locked check changed",
                         f"{sha[:7]} {status} `{path}`",
                         "Locked checks are approved before the code and never edited by agents.",
-                        "Restore the file from master and find which agent changed it.",
+                        "Restore the file from github/master and find which agent changed it.",
                         "fixed check",
                     )
                 )
@@ -397,7 +417,7 @@ def check_secrets(review: Review, file_diffs: list[tuple[str, str, str]]) -> Non
 
 
 def check_map(review: Review) -> None:
-    targets = list(review.branches) or ["HEAD"]
+    targets = [review.tips[branch] for branch in review.branches] or ["HEAD"]
     for ref in targets:
         try:
             text = git("show", f"{ref}:MAP.md")
@@ -517,7 +537,7 @@ def run_tests(review: Review) -> None:
     for branch in review.branches:
         tmp = Path(tempfile.mkdtemp(prefix="argus-nightly-"))
         try:
-            data = git("archive", "--format=tar", branch, binary=True)
+            data = git("archive", "--format=tar", review.tips.get(branch, branch), binary=True)
             with tarfile.open(fileobj=io.BytesIO(data)) as tar:
                 tar.extractall(tmp, filter="data")
             if not (tmp / "pyproject.toml").exists():

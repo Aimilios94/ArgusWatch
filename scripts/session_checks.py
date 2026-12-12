@@ -18,9 +18,10 @@ from tempfile import NamedTemporaryFile, TemporaryFile
 from uuid import uuid4
 
 if __package__:
-    from . import build_prompt, tree_run
+    from . import build_prompt, github_base, tree_run
 else:
     import build_prompt
+    import github_base
     import tree_run
 
 GATE = Path("C:/Worktrees/ArgusWatch-gate")
@@ -133,6 +134,13 @@ def clone_summary(clone, commit, check_clone):
         target = directory / (commit + ".txt")
         plain(target)
         yield target
+
+
+def checked_base(run):
+    try:
+        return github_base.require_base(lambda *args: run(["git", *args]).stdout)
+    except github_base.BaseError as error:
+        raise Refused(str(error)) from error
 
 
 def fetch(run, source, branch):
@@ -318,7 +326,7 @@ def vibe_failure(stderr, returncode, output, stop):
 
 
 def review_prompt(run, commit):
-    base = run(["git", "merge-base", "master", commit]).stdout.strip()
+    base = run(["git", "merge-base", github_base.BASE, commit]).stdout.strip()
     if not OID.fullmatch(base):
         raise Refused("Merge base unavailable.")
     tree(base, run)
@@ -546,7 +554,7 @@ def check_accepted_findings(directory, commit, accepted):
 
 
 def check_docs_scope(run, commit):
-    base = run(["git", "merge-base", "refs/heads/master", commit]).stdout.strip()
+    base = run(["git", "merge-base", github_base.BASE, commit]).stdout.strip()
     if not OID.fullmatch(base):
         raise Refused("Merge base unavailable.")
     changed = run(
@@ -656,7 +664,7 @@ def gate(run, args, commit, directory, checkout, root):
         "--checkout",
         str(checkout),
         "--base",
-        "master",
+        github_base.BASE,
         "--run",
         str(directory),
         "--scope",
@@ -761,6 +769,15 @@ def main(argv, root, clone, check_clone, *, checkout=GATE, runner=tree_run.run):
                                 "seconds": 0,
                             }
                         ),
+                    )
+                base = checked_base(run)
+                refs = run(["git", "ls-remote", "--refs", str(clone), github_base.LOCAL, github_base.BASE]).stdout
+                clone_refs = {name: oid for oid, name in (row.split() for row in refs.splitlines())}
+                if github_base.LOCAL in clone_refs:
+                    raise Refused("Local master exists in the Codex clone.")
+                if clone_refs.get(github_base.BASE) != base:
+                    raise Refused(
+                        "Codex clone base must match refs/remotes/github/master in main. Run the host refresh."
                     )
                 tree(commit, run)
                 if argv[0] == "review":
