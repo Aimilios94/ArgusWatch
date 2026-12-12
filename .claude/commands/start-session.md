@@ -1,6 +1,7 @@
 ---
 description: Start an ArgusWatch build session: read the status, say where we stand and the next step, then wait for the user's OK
 ---
+<!-- generated, do not edit | schema=1 | sha256=b6407cad9ffc3bdd5fa652a8eea563a0ac5ca82dc2abb629f5e7d02494cb070e -->
 
 Start of a build session. AGENTS.md is already loaded; don't read it again.
 

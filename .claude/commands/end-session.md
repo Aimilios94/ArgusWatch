@@ -1,6 +1,7 @@
 ---
 description: End an ArgusWatch build session: check consistency, write docs/STATUS.md, update memory, commit and push with the user's OK, then summarise
 ---
+<!-- generated, do not edit | schema=1 | sha256=b12bfaa609596334cbc6a8f319c47b0ee34414b14ee78957f3b6e6c91afad30f -->
 
 End of a build session. Do these steps in order.
 
@@ -30,6 +31,7 @@ End of a build session. Do these steps in order.
    - `approvals.md`: each approval question this session: recommendation, decision, outcome (update earlier outcomes).
    - `expertise/codex.md` after each Codex run, `expertise/reviewer.md` when `findings.md` got a new bug type (40 lines / 3,000 characters each).
    - `process.md`: each promotion (expected effect; measured after 3–5 runs; revert if no gain) and each HARNESS CHANGES line (step 7).
+   - `process.md`: one line with this session's shared-core counts from the `core-events.jsonl` files under `runs/`: checks with drift, missed stale files (target zero) and owner-pending copies.
    - `seeds.md`: a row for every plan item added this session (which build data seeds it, where it is collected, since when); update the Data cell when a component gets its first data.
    - `mcp.md` (from week 3, when agents use the MCP server): one row per session from the MCP call log: calls and errors per tool, fence refusals, cut results and `read_more` calls, git call time (median / max ms: is the per-call metadata copy too slow?), unused tools. Counts and tool names only. Changes to tools or limits are proposals (tests and the user's yes), never edits here.
    - `dot.md`: if Dot sent a "Dot self-report" since the last session (its 5-day review), copy it in as one row: suggestions made/accepted, resumes done/missed/failed, relays, mistakes. Check the revert rules at the top of the file and list any that triggered under WAITING FOR YOU.

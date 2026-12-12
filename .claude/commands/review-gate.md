@@ -2,6 +2,7 @@
 description: Review and gate a branch for its PR: fetch into the Codex clone, worker review, host gate, receipt
 argument-hint: <branch> [--docs-only]
 ---
+<!-- generated, do not edit | schema=1 | sha256=f9f1ac82764f62a978acfdfa370a38e7bab70088a1906305a16e02d096104316 -->
 Review and gate `$ARGUMENTS` for its PR (PLAN 54). The head you review is the head you gate and push:
 commit STATUS and every log row first.
 
