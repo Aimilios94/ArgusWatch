@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 8 | 80.60M (n=2) | €5.32 (n=2) | 0.17M (n=3) | 127.5 | 2.2 | 0.2 (n=6) | 6.5 (n=6) |
+| normal | 9 | 71.10M (n=3) | €5.32 (n=2) | 0.17M (n=3) | 153.3 | 2.6 | 0.7 (n=7) | 9.6 (n=7) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -75,6 +75,8 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-12 | Step 4 phase 4a.4 fix: Ruff, PLAN 55's 30 % line, repeated `dot.md` lines (builder-authored, author model: Claude) | fix, small | Claude Sonnet 5.5, medium | 1 of 1 (724b746, Linux-only gate: 1262 passed, Ruff, newline, scope, locked ok; proposed win 90/0/1, linux 89/0/2) | 1 | n/a | n/a |
 | 2026-12-12 | Step 4 phase 4a.5, evidence size boundary and mutation consolidation | test and verification, small | Codex GPT-6.2 Sol, medium (planned: same) | n/a (container 91 passed, 2 skipped, 3/3 mutations, 10 tracked outputs current, 3 owner-pending copies) | 0 | 5h window left 91% at 22:14 (owner), closing reading and tokens n/a | 22:17–22:19 |
 | 2026-12-12 | Step 4 phase 4a.5 fix: shared-core counts line in the `/end-session` source (builder-authored, author model: Claude) | fix, tiny | Claude Sonnet 5.5, medium | 1 of 1 (ed120bf, Linux-only gate: 1262 passed, only the expected CORE OWNER PENDING; proposed win 92/0/1, linux 91/0/2; install rehearsal passed). Lock: full gate on 94de084 FAILED (test_migration fixture, 2 linux, 4 win); fixture fix builder-authored | 1 | n/a | n/a |
+| 2026-12-12 | Step 4a builder session (#48 to #52), closeout | orchestration, large | Claude Sonnet 5.5 medium (planned: same) | 4 red host gates, expected ones left out | 5 | 1.21M tokens without cache reads, 52.1M total (transcript) | 17:15–23:10 |
+| 2026-12-12 | Label until Wed 16 Dec: `tight: Claude` (owner): builder stays on Sonnet medium, work moves to Codex where possible | capacity | n/a | n/a | n/a | Claude week 50% on day 4 | 23:30 |
 
 ## Reviews
 
@@ -99,6 +101,9 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-12 | Step 4 phase 4a.4 (6a5be3b) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing PLAN budget rule) | 0 | 78,762 | n/a (227.06 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 phase 4a.5 (33ab2bf) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing closeout counts) | 0 | 19,504 | n/a (49.78 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 phase 4a.5 closeout line (ed120bf) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 20,549 | n/a (30.67 s elapsed, $0 reported) |
+| 2026-12-12 | #47 (e36aef3, then bd2b95d) | Mistral Large 4, medium, via the worker | CLEAN; 2 low on bd2b95d (one is the resume-skips-base-refresh, cleanup list) | 0 | 53,673 and 60,922 | n/a (123.73 s and 209.64 s) |
+| 2026-12-12 | Step 4 phase 4a.5 lock (94de084) | Mistral Large 4, medium, via the worker | 1 low (design wording) | 0 | 29,404 | n/a (91.03 s) |
+| 2026-12-12 | Step 4 part3 PR head (c5fae71), #52 | Mistral Large 4, medium, via the worker | 1 low (stale `git mv -f` rows, fix in 4b) | 0 | 28,569 | n/a (73.14 s); host full gate PASS win 1327/0/44, linux 1353/0/18, CORE PASS |
 | 2026-12-12 | Step 4 phase 4a.4 fix (724b746) | Mistral Large 4, medium, via the worker | 2 low (an OSError from `core_events.record` only warns: `gate.py:511`, `generate_core.py:173`; open) | 0 | 82,009 | n/a (168.56 s elapsed, $0 reported) |
 | 2026-12-12 | Archive PR #50 (0b7d911) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 20,896 | n/a (18.39 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 part2 PR head (cbb6f32), attempts 1 and 2: TIMED OUT at 300 s | Mistral Large 4, medium, via the worker | n/a | n/a | n/a | n/a (about 300 s each; second 300.59 s; prompt 174,921 characters) |

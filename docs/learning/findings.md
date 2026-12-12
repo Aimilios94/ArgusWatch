@@ -123,3 +123,5 @@ From #16, the user, 5 Dec:
 - 2026-12-12 (gap, builder, before the 4a.5 install): the generated `/end-session` had no run or stale counts although design §9 puts them in 4a. Missed at 4a.4 verification and by both reviews. Fix: one line in the command source.
 - 2026-12-12 (mistake, caught by the guard hook): the builder's lock question listed `git mv -f` for new tests, copied from design §10; `-f` only replaces an existing locked test. Fix: list plain `git mv` for new tests.
 - 2026-12-12 (bug, host full gate, after the lock): `test_migration.py`'s fixture copied a file from `checks/proposed/shared_core/`, which the lock empties; 4 tests errored. Missed by mutation run and reviews: all ran before the move. Fix: a stand-in written by the fixture.
+- 2026-12-12 (owner accepted): my verdicts on the 2026-12-11 nightly (partial coverage, temp-folder access denied, old highs stay queued for the cleanup PR).
+- 2026-12-12 (bug, pre-existing, closeout): `scripts/harvest_check.py` records its alarms, then crashes printing them on the cp1253 console (`→`), so they never show. Workaround: `PYTHONIOENCODING=utf-8`; fix in the cleanup PR.

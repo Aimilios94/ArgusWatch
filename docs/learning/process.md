@@ -92,6 +92,9 @@ One line per change: name: before → after; how it helps; how it's measured.
 - 2026-12-12 HARNESS CHANGES: installed `.claude/commands` (start-session, end-session, review-gate): hand-kept → generated from `shared_core/`, installed by the owner; the gate checks them; measured by drift.
 - 2026-12-12 HARNESS CHANGES: six shared-core tests: proposed → `checks/locked/shared_core/`; the normal run, gate and nightly now check the core; measured by failures they catch.
 - 2026-12-12 Shared-core counts, 4a.5 session: 3 gate and generator checks recorded in 4 event files, 2 with drift, 3 distinct stale files, 0 missed stale files, 3 owner-pending copies (installed this session).
+- 2026-12-12 HARNESS CHANGES: AGENTS rule 2 and PLAN lock flow: unstated → one approval per `git mv` (`-f` only to replace), run from the locked location first, exact gate command; measured by failed post-lock gates.
+- 2026-12-12 HARNESS CHANGES: coder role, builder role, reviewer item 4 and 16, Codex guide: lesson lines added (file counts, skipped tests, design checks, skip findings, locked location); measured by repeats.
+- 2026-12-12 Shared-core counts, end of session: 5 recorded checks and writes by 23:10, 2 with drift, 3 distinct stale files, 0 missed stale files, 3 owner-pending copies (installed).
 
 ### Shared-core 4a mutation evidence for the lock decision
 

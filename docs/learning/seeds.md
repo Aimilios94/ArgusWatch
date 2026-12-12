@@ -58,5 +58,8 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Standard host tools (#41); `runs/2026-12-10T1905_host-tools/spec.md`; base e6ca51b.
 - `/review-gate` skill (#42); `runs/2026-12-10T1950_skill-review-gate/summary.md` (no spec); base 60038e5.
 - PR (d) api, PgRunStore, repo lock, AGENTS.md refusal (#44; Claude-only baseline); `runs/2026-12-10T2028_pr-d/spec.md`; base cee9ee0.
+- Step 4a part1 (#49); `docs/plans/step4_shared_core_design.md` phases 4a.1–4a.2; base ea9ed01.
+- Step 4a part2 (#51); same design, phases 4a.3–4a.4; base 797b1f5 (archive #50 has no code to replay).
+- Step 4a part3 (#52); same design, phase 4a.5; base df45d71 (#48 was documents only).
 | Shared build core and gate evidence | PLAN 55 | write and check runs, drift rate, missed stale files, owner-pending copies | local core-events.jsonl, docs/learning/process.md | 12 Dec 2026 | container baseline, host baseline pending |
 | Offline pytest and Ruff in the Codex container | STATUS, small PR before 4b (owner, 12 Dec) | phases that need a fix for lint or tests after the coder finishes | docs/learning/routing.md | 12 Dec 2026 | 4a.2 to 4a.4 baseline: 3 of 3 |

@@ -27,3 +27,5 @@ Cap: 150 lines.
 - Resumes 5 min after a limit reset.
 - 2026-12-09 · Claude Sonnet 5.5 (planned Opus) did a medium tool task with 9 Vibe reviews and about 10 fix rounds; slower on locked-test pins, which it hit only by running the gate.
 - 2026-12-09 · Mistral Large 4 as reviewer: useful lows and one real medium; its output format varies, so give the format and an example in the prompt.
+- 2026-12-12 · Codex gpt-6.2-sol medium, step 4a: good phase work and mutations; lint, newline and doc lines needed builder fixes (no Ruff or pytest offline).
+- 2026-12-12 · Mistral Large 4 reviews did not notice missing design deliveries (two clean reviews); verification against the design stays the builder's job.

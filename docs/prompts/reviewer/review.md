@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=935ddb57a75bd5a51b3f7033ec59cf5df73adbaa53d8934d350fddcce740f8f6 -->
+<!-- generated, do not edit | schema=1 | sha256=a93f55b679a4f3f97c73b2cc0eb93445e9da09c17752b53e482d905722c80ce9 -->
 # Reviewer expertise
 
 Checklist of real past bug types (from findings.md). Updated when findings.md gets a new type.
@@ -7,7 +7,7 @@ CAP: at most 40 lines and 3,000 characters.
 1. Caps on stored and returned data (bytes, entries, per run).
 2. Limits measured on the representation the contract names.
 3. Windows vs Linux differences (newlines, paths, case and Unicode folding, symlinks).
-4. Tests that skip on every system the gate runs.
+4. Tests that skip on every system the gate runs (it runs Windows and Linux: a skip on one is not a finding).
 5. Exception paths that fail open.
 6. Secrets reached through library defaults (dotenv, config files).
 7. Dependency side effects (a new package changes another library's behaviour).
@@ -23,6 +23,7 @@ CAP: at most 40 lines and 3,000 characters.
 - Check the installed library version before saying an API doesn't exist.
 14. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
 15. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
+16. A test that depends on where it lives: it reads files under `checks/proposed/`, which a lock empties.
 
 <!-- review task -->
 

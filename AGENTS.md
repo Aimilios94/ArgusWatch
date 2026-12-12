@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=c45df6ea16a0db1409cf6718cacebca4f5104082fea128c718c2fc671d59769c -->
+<!-- generated, do not edit | schema=1 | sha256=d0e3286c1a2e2f3d6da7ab3dbceabdf81f103440f724dda1c28602452009824e -->
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
@@ -22,7 +22,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 
 ## Rules
 1. Branches only (`chore/...`, `feat/...`). Create branches from `refs/remotes/github/master`. Local `refs/heads/master` is forbidden. Only the user merges.
-2. Never write to `checks/locked/`. New tests go to `checks/proposed/<feature>/` and move only after the user approves; a changed locked test goes to `checks/proposed/` at the same path and replaces the locked one with `git mv -f` after the user's OK. In a worktree, the same moves run as `git -C C:/Worktrees/<name> mv …`, after the user's own OK naming the file. Single files only, never a folder; a new subfolder is made first with the one allowed `mkdir checks/locked/<name>` (in a worktree: `mkdir C:/Worktrees/<name>/checks/locked/<sub>`).
+2. Never write to `checks/locked/`. New tests go to `checks/proposed/<feature>/` and move only after the user approves; a changed locked test goes to `checks/proposed/` at the same path and replaces the locked one with `git mv -f` after the user's OK. In a worktree, the same moves run as `git -C C:/Worktrees/<name> mv …`, after the user's own OK naming the file. Single files only, never a folder; a new subfolder is made first with the one allowed `mkdir checks/locked/<name>` (in a worktree: `mkdir C:/Worktrees/<name>/checks/locked/<sub>`). A lock is one approval listing each `git mv`, or `git mv -f` when replacing a locked test. Before asking, run the tests from their locked location (a temp copy with the moves applied); the question gives the exact gate command with `--allow-locked`.
 3. Never change a test to make it pass. If a test looks wrong, stop and say so.
 4. Secrets live only in `.env`. Never read, print or copy it; use the variable names in `.env.example`.
 5. Ask, don't guess: if `docs/PLAN.md` doesn't decide it, stop and ask the user.
@@ -76,6 +76,6 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 
 ## Builder duties
 
-Plan the work, state the session plan and ask for the owner's approval where required. Refresh the canonical Git base. Prepare the checked diff and proposed tests for independent review. Resolve findings under the two-fix-round limit and run the trusted host gate for the reviewed head. Record the review and gate for that head before handoff.
+Plan the work, state the session plan and ask for the owner's approval where required. Refresh the canonical Git base. Prepare the checked diff and proposed tests for independent review. At phase verification, check each thing the design names for the phase, not only that tests pass. Resolve findings under the two-fix-round limit and run the trusted host gate for the reviewed head. Record the review and gate for that head before handoff.
 
 Only the builder moves individually approved tests under rule 2. The owner installs changed Claude commands and merges. In Codex-led pilots the host still runs review and gate, and the owner runs the publish script. Follow AGENTS and PLAN for capacity, the session plan, and approval scope.
