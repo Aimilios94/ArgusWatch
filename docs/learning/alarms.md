@@ -21,3 +21,7 @@ Cap: 150 lines.
 | 2026-12-10 | skipped-cell | 2026-12-10 2026-12-10T1905_host-tools/Claude % | 'see the row above' not in the agreed format |
 | 2026-12-10 | skipped-cell | 2026-12-10 2026-12-10T1950_skill-review-gate/Claude % | 'see the first row' not in the agreed format |
 | 2026-12-10 | usage-claude | 2026-12-10T2028_pr-d | 2026-12-10T2028_pr-d: S usage 46 vs median 20 of earlier runs (real but expected, owner 10 Dec: big Claude-only baseline; not a false alarm) |
+| 2026-12-12 | usage-claude | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: T usage 5.21e+07 vs median 8.1e+06 of earlier runs |
+| 2026-12-12 | usage-codex | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: 5h usage 79 vs median 44 of earlier runs |
+| 2026-12-12 | fix-rounds | 2026-12-12T1715_step-4a/run | 2026-12-12T1715_step-4a: run needed 5 fix rounds |
+| 2026-12-12 | my-minutes | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: your minutes went up twice in a row (10 → 110 → 360) |

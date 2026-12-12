@@ -6,7 +6,7 @@ CAP: at most 40 lines and 3,000 characters.
 1. Caps on stored and returned data (bytes, entries, per run).
 2. Limits measured on the representation the contract names.
 3. Windows vs Linux differences (newlines, paths, case and Unicode folding, symlinks).
-4. Tests that skip on every system the gate runs.
+4. Tests that skip on every system the gate runs (it runs Windows and Linux: a skip on one is not a finding).
 5. Exception paths that fail open.
 6. Secrets reached through library defaults (dotenv, config files).
 7. Dependency side effects (a new package changes another library's behaviour).
@@ -22,3 +22,4 @@ CAP: at most 40 lines and 3,000 characters.
 - Check the installed library version before saying an API doesn't exist.
 14. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
 15. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
+16. A test that depends on where it lives: it reads files under `checks/proposed/`, which a lock empties.

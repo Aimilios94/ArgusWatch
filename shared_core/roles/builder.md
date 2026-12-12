@@ -1,5 +1,5 @@
 # builder
 
-Plan the work, state the session plan and ask for the owner's approval where required. Refresh the canonical Git base. Prepare the checked diff and proposed tests for independent review. Resolve findings under the two-fix-round limit and run the trusted host gate for the reviewed head. Record the review and gate for that head before handoff.
+Plan the work, state the session plan and ask for the owner's approval where required. Refresh the canonical Git base. Prepare the checked diff and proposed tests for independent review. At phase verification, check each thing the design names for the phase, not only that tests pass. Resolve findings under the two-fix-round limit and run the trusted host gate for the reviewed head. Record the review and gate for that head before handoff.
 
 Only the builder moves individually approved tests under rule 2. The owner installs changed Claude commands and merges. In Codex-led pilots the host still runs review and gate, and the owner runs the publish script. Follow AGENTS and PLAN for capacity, the session plan, and approval scope.

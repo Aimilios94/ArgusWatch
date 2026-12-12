@@ -37,4 +37,4 @@ CAP: at most 40 lines and 3,000 characters.
 ## Tests and gate (6 Dec)
 - If a brief contradicts a locked test, stop and say which; never change it. A new feature never switches off an existing check. Before a spec, list the locked pins it touches (exit codes, key sets) and keep changes additive. Socket-opening async tests and Starlette `TestClient` hang here: leave them out (deselect by name) and say so; the host re-checks those mutations.
 - The gate flags `write_text` / text-mode `open` without `newline=`: pass `newline="\n"`.
-- A proposed test must be able to fail: assert the exact value, not the constant the code uses.
+- A proposed test must be able to fail: assert the exact value, not the constant the code uses. It must also pass from `checks/locked/`: never read or copy files under `checks/proposed/`.
