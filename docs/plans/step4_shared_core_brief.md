@@ -88,7 +88,7 @@ One phase per Codex session. Fill in N and `<sha>`.
 ```text
 Role: coder. Model: GPT-6.2 Sol medium.
 Budget check first: if less than 30% of your 5h window is left, or you can't read it, stop and ask the owner.
-On the branch the PR split names, do the Codex steps of phase N of docs/plans/step4_shared_core_design.md, and only that phase. Run the phase's Codex tests in the Codex container. Commit with a plain message. No network, never read .env, don't touch fenced paths, no AI attribution lines. Then stop and report: commit sha, tests result, 5h-window % left, anything that didn't go as the design says. List the changed files and counts from git diff --stat, never from memory.
+On the branch the PR split names, do the Codex steps of phase N of docs/plans/step4_shared_core_design.md, and only that phase. Run the phase's Codex tests in the Codex container. Ruff and any Windows-only test: never on the host; report them as not run. Commit with a plain message. No network, never read .env, don't touch fenced paths, no AI attribution lines. Then stop and report: commit sha, tests result, 5h-window % left, anything that didn't go as the design says. List the changed files and counts from git diff --stat, never from memory.
 ```
 
 ### Builder template

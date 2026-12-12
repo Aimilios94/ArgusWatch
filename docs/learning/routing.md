@@ -74,6 +74,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-12 | Step 4 phase 4a.1, core sources and roster validator (df6a7bf): PASS | source extraction, medium | Codex GPT-6.2 Sol, medium (planned: same) | n/a (no gate; container 18 passed, Ruff, 7/7 mutations; host rerun 18 passed, Ruff) | 0 | 5h window left 59 % at the end (owner); Codex's own reading 66 % → 60 %, 75,861 tokens | 18:45–18:56 |
 | 2026-12-12 | Step 4 phase 4a.2, indexed generation and Dot checklist (a454c60): FAIL at builder verification (Codex reported PASS) | implementation and fixtures, medium | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate: 1261 passed, 1 locked failed, 2 Ruff I001; proposed 48 passed; Codex container 51 passed, 6/6 mutations) | 1 (inside the run); gate fix round in the next row | 5h window left 57% → 46% (owner); Codex's reading at verification 48%, 89,408 tokens | 19:18–19:31 |
 | 2026-12-12 | Step 4 phase 4a.2 fix round 1 (98ab12b): PASS | fix, small | Codex GPT-6.2 Sol, medium (planned: same) | 1 of 1 (Linux-only gate: 1262 passed, Ruff ok; proposed 48 passed; Codex container 59 passed; reported 3 files +6 −2, actual 5 files +67 −65) | 1 | 5h window 45% at the start (owner), no closing reading; tokens n/a | n/a |
+| 2026-12-12 | Step 4 phase 4a.3, delivery and migration (1b17a24): FAIL at builder verification | implementation, large | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate 1262 passed, newline check 1: `scripts/build_prompt.py:172`, an older line; proposed win 54/0/1, linux 53/0/2; rehearsal all steps ok) | 1 (inside the run); gate fix pending | 43% five-hour left at start (owner, 20:25); unknown at end | 20:25–20:39. Rule-11 deviation: by its own account Ruff ran with a cached Windows executable, which the container cannot run; no other trace. Its PowerShell cases were skipped in the container, not run |
 
 ## Reviews
 
@@ -95,6 +96,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-12 | Step 4 plan documents (da77c43) | Mistral Large 4, medium, via the worker | 1 low (brief's stale 60 % clause) | 2 (medium: length unit; low: the two baselines) | 43,247 | n/a (40.38 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 plan documents, wording fixes (565342e) | Mistral Large 4, medium, via the worker | 1 low (30 % rule before the PLAN update), 1 low already agreed (reviewer `effort`) | 1 medium (design:272, Windows run ignored) | 47,194 | n/a (75.8 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4a part1 (eb2d99f, #49) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (the obsolete-file check skips the repo root and non-Markdown files; for 4a.4) | 1 low (`test_no_escape` skipped on Windows; Linux runs it) | 75,777 | n/a (210.64 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.3 (1b17a24) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (two items numbered 13 in `expertise/reviewer.md`) | 1 low (PowerShell cases skip on Linux; the full gate's Windows half runs them) | 51,935 | n/a (182.61 s elapsed, $0 reported) |
 
 ## Review size and time per PR
 
@@ -105,6 +107,7 @@ Hook (owner, 12 Dec). Recorded: one row per review, from `runs/host/<sha>/review
 | 2026-12-12 | #48, da77c43 | 96,091 | 40.38 | 43,247 |
 | 2026-12-12 | #48, 565342e | 96,072 | 75.8 | 47,194 |
 | 2026-12-12 | #49, eb2d99f (over the 150,000 warning level) | 155,694 | 210.64 | 75,777 |
+| 2026-12-12 | part2, 1b17a24 (4a.3 only) | 84,275 | 182.61 | 51,935 |
 
 ## Orchestrator pilot
 
