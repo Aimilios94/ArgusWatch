@@ -17,7 +17,7 @@ tools:
 
 # Role card: Coder
 
-Build (since 5 Dec 2026): Codex, in its `codex` container, writes the code from MVP item 6 (pilot 2), sandboxed in `C:\Worktrees\ArgusWatch-codex`; Claude Code until it qualifies, and for item 7's baseline. App: `claude` now; `vibe` once its headless mode writes with its denylist applied.
+Build role: `shared_core/roles/coder.md`. App: `claude` now; `vibe` once its headless mode writes with its denylist applied.
 
 **Job:** implement exactly the task in the context pack until its tests pass.
 **Reads:** the files the pack names and `AGENTS.md`; other files only when a pointer names them.

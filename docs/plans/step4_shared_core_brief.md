@@ -26,7 +26,8 @@ f. Reviewer-gap fixes:
    - recurring bug type alarm (3 or more);
    - a "worked well" line (passed the gate first time, 0 fix rounds);
    - obsolete lines retired as `RETIRED <date>: <reason>` into an archive file;
-   - every 4th Dot review lists unused `docs/learning/` files.
+   - every 4th Dot review lists unused `docs/learning/` files;
+   - lost hook data alarm: count failed core-event writes and alarm when any happen (owner, 12 Dec; the gate and generator keep only warning).
 g. A self-learning hook for this add-on: what is recorded (generator runs, stale detections, lessons applied vs alarmed), how it is measured, where it is reviewed (`/end-session`), and how it is reverted (revert the roster or core commit). AGENTS rule 15 also requires Dot's 5-day review and a row in `docs/learning/seeds.md`.
 h. Fences stay: agents do not edit `checks/locked/`, `.claude/` or `.vibe/`. Every change there is a proposal the owner applies (see "Owner commands"). For this step that includes `.claude/commands/`, although AGENTS rule 13 normally allows it. New locked tests follow the lock flow: proposed tests → Codex mutation check → one approval listing each `git mv -f`.
 i. Out of scope for agents: the Obsidian pages (roster/core page, applied lessons, 5h-window % on `_live/usage.md`, alarms bookmark). List them as owner follow-ups for the 21 Dec vault check.
@@ -66,11 +67,15 @@ If the scope or `docs/PLAN.md` does not decide something, list it as a question 
 
 One `gpt-6.3-astra` design run covers 4a and 4b. `gpt-6.2-sol` implements 4a, then 4b.
 
-4a lands in three PRs, because the branch diff passed the 200,000-byte review cap:
+Step 4 lands in this order, because the branch diff passed the 200,000-character review cap (owner, 12 Dec). Branches are created from `github/master` with `git switch --no-track`:
 
 1. **4a-docs** (merged, #48): the plan documents.
-2. **4a-part1:** phases 4a.1 and 4a.2.
-3. **4a-part2:** phase 4a.3 onward, on `feat/shared-core-part2`, created from `github/master` with `git switch --no-track` after 4a-part1 is merged. The Codex clone then switches to it. Codex doesn't start 4a.3 before that merge.
+2. **4a-part1** (merged, #49): phases 4a.1 and 4a.2.
+3. **Archive:** the older `process.md` rows moved to `process-archive.md`, on `chore/process-archive`.
+4. **4a-part2:** phases 4a.3 and 4a.4, on `feat/shared-core-part2`; merged after the archive.
+5. **4a-part3:** phase 4a.5, on `feat/shared-core-part3`, created after part2 merges.
+6. **Codex container:** pytest and Ruff offline, a small PR after 4a merges.
+7. **4b.**
 
 `feat/shared-core` stays as a local branch until all of 4a is merged.
 
@@ -88,7 +93,7 @@ One phase per Codex session. Fill in N and `<sha>`.
 ```text
 Role: coder. Model: GPT-6.2 Sol medium.
 Budget check first: if less than 30% of your 5h window is left, or you can't read it, stop and ask the owner.
-On the branch the PR split names, do the Codex steps of phase N of docs/plans/step4_shared_core_design.md, and only that phase. Run the phase's Codex tests in the Codex container. Commit with a plain message. No network, never read .env, don't touch fenced paths, no AI attribution lines. Then stop and report: commit sha, tests result, 5h-window % left, anything that didn't go as the design says. List the changed files and counts from git diff --stat, never from memory.
+On the branch the PR split names, do the Codex steps of phase N of docs/plans/step4_shared_core_design.md, and only that phase. Run the phase's Codex tests in the Codex container. Ruff and any Windows-only test: never on the host; report them as not run. Commit with a plain message. No network, never read .env, don't touch fenced paths, no AI attribution lines. Then stop and report: commit sha, tests result, 5h-window % left, anything that didn't go as the design says. List the changed files and counts from git diff --stat, never from memory. Report skipped tests as skipped, and say where each test ran.
 ```
 
 ### Builder template

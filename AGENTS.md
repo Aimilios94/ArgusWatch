@@ -1,3 +1,4 @@
+<!-- generated, do not edit | schema=1 | sha256=c45df6ea16a0db1409cf6718cacebca4f5104082fea128c718c2fc671d59769c -->
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
@@ -60,6 +61,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 
 ## Pointers
 - Host gate and review commands → `scripts/session_host.py`, `scripts/worker_review.py` and `docs/PLAN.md` point 54; Codex pilot sessions → `docs/prompts/codex/start-session.md`
+- Shared build core and trusted drift check → `docs/PLAN.md` point 55 and `MAP.md`
 - Pilot task usage → `scripts/task_usage.py` and `docs/USAGE.md` (capture at task boundaries)
 - MCP server and tool reference → `backend/app/mcp/` and `docs/mcp-tools.md`
 - Where the build stands → `docs/STATUS.md` (sessions start with `/start-session` and end with `/end-session`)
@@ -71,3 +73,9 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 - Build workflow v2 (pilot: Dot, Codex specs, worktrees, lessons) → `docs/PLAN.md` "Build workflow v2"; nothing in it is standard until a pilot passes and the user approves
 - Lessons → `docs/LESSONS.md` (written by `/end-session`)
 - Learning → `docs/learning/` (expertise guides go first in Codex and Vibe prompts via `scripts/build_prompt.py`)
+
+## Builder duties
+
+Plan the work, state the session plan and ask for the owner's approval where required. Refresh the canonical Git base. Prepare the checked diff and proposed tests for independent review. Resolve findings under the two-fix-round limit and run the trusted host gate for the reviewed head. Record the review and gate for that head before handoff.
+
+Only the builder moves individually approved tests under rule 2. The owner installs changed Claude commands and merges. In Codex-led pilots the host still runs review and gate, and the owner runs the publish script. Follow AGENTS and PLAN for capacity, the session plan, and approval scope.

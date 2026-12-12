@@ -12,7 +12,7 @@ tools:
 
 # Role card: Reviewer
 
-During the build (since 5 Dec 2026): Vibe is the main diff reviewer; Claude Code runs the fixed checks (1–6), reads Vibe's findings and fixes only what fails, with no full line-by-line review of its own. In the app: the Coder check gate (MVP item 9, code checks only). Not Minos (Phase 6).
+Build role: `shared_core/roles/reviewer.md`. In the app: the Coder check gate (MVP item 9, code checks only). Not Minos (Phase 6).
 
 **Job:** decide whether a Coder diff may be committed.
 

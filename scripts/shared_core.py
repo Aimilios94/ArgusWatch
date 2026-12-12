@@ -200,7 +200,7 @@ def _independent(assignments, author_role):
             raise CoreError("reviewer shares the coder's model family")
 
 
-def load_roster(root: Path, *, transports=TRUSTED_TRANSPORTS, author_role="coder", overrides=None):
+def load_roster(root: Path, *, transports=TRUSTED_TRANSPORTS, author_role="coder", overrides=None, redactions=None):
     """Return all role profiles, with optional task overrides checked against the same contracts.
 
     The trusted caller supplies the real author role and available transport contracts.
@@ -237,6 +237,8 @@ def load_roster(root: Path, *, transports=TRUSTED_TRANSPORTS, author_role="coder
         if role in overrides:
             assignments[role]["task"] = _assignment(adapter, descriptor, models, *overrides[role])
     _independent(assignments, author_role)
+    if redactions is not None:
+        redactions.update(aliases)
     return assignments
 
 
@@ -246,12 +248,16 @@ CODEX_GUIDE = "docs/learning/expertise/codex.md"
 REVIEWER_GUIDE = "docs/learning/expertise/reviewer.md"
 REVIEW_COMMAND = "shared_core/commands/review-gate.md"
 PILOT_PATHS = ("docs/prompts/codex/start-session.md", "docs/prompts/codex/end-session.md")
+TASK_PATH = "docs/prompts/codex/task.md"
+REVIEW_PATH = "docs/prompts/reviewer/review.md"
+REVIEW_TASK = "\n\n<!-- review task -->\n\n"
+REVIEW_FORMAT = "\n\n<!-- review format -->\n\n"
 OUTPUT_ROLES = {
     "AGENTS.md": "builder",
     "CLAUDE.md": None,
     **dict.fromkeys(PILOT_PATHS, "coder"),
-    "docs/prompts/codex/task.md": "coder",
-    "docs/prompts/reviewer/review.md": "reviewer",
+    TASK_PATH: "coder",
+    REVIEW_PATH: "reviewer",
     "docs/prompts/dot/checklist.md": "relay",
     "docs/generated/claude/commands/start-session.md": "builder",
     "docs/generated/claude/commands/end-session.md": "builder",
@@ -259,8 +265,8 @@ OUTPUT_ROLES = {
 }
 ROUTED_OUTPUTS = {
     *PILOT_PATHS,
-    "docs/prompts/codex/task.md",
-    "docs/prompts/reviewer/review.md",
+    TASK_PATH,
+    REVIEW_PATH,
     "docs/prompts/dot/checklist.md",
 }
 SECTION_SOURCES = {
@@ -400,6 +406,38 @@ def header_offset(body):
     return 0
 
 
+def delivery_digest(data):
+    """Read the digest from the schema header, including after front matter."""
+    try:
+        match = HEADER.match(data, header_offset(data))
+    except CoreError:
+        return None
+    return match[0].split(b"sha256=")[1][:64].decode() if match else None
+
+
+def load_body(root, relative):
+    """Read an installed delivery, removing its single schema header."""
+    if relative not in OUTPUT_ROLES:
+        raise CoreError(f"{relative}: unknown delivery")
+    raw = _text(root, relative).encode("utf-8")
+    offset = header_offset(raw)
+    header = HEADER.match(raw, offset)
+    if header is None:
+        raise CoreError(f"{relative}: invalid generated header")
+    body = raw[:offset] + raw[header.end() :]
+    if HEADER.search(body) or not body.strip():
+        raise CoreError(f"{relative}: invalid generated body")
+    return body.decode("utf-8")
+
+
+def load_review(root):
+    guide, task_marker, task = load_body(root, REVIEW_PATH).partition(REVIEW_TASK)
+    brief, format_marker, note = task.partition(REVIEW_FORMAT)
+    if not task_marker or not format_marker or not all(part.strip() for part in (guide, brief, note)):
+        raise CoreError(f"{REVIEW_PATH}: incomplete reviewer delivery")
+    return guide + "\n", brief, note.rstrip("\n")
+
+
 def _canonical(record):
     return json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
@@ -479,10 +517,13 @@ def render_outputs(root):
             dependencies[relative] = adapter
         if role == "reviewer":
             expertise = _text(root, REVIEWER_GUIDE)
-            parts.insert(0, expertise)
             dependencies[REVIEWER_GUIDE] = expertise.encode("utf-8")
             dependencies[REVIEW_COMMAND] = sources["commands/review-gate.md"].encode("utf-8")
-        if len(parts) == 1:
+            if [entry["id"] for entry in selected] != ["reviewer-duties", "reviewer-format"]:
+                raise CoreError(f"{path}: expected the reviewer task and format in order")
+            brief, note = (part.rstrip("\n") for part in parts)
+            body = expertise.rstrip("\n") + REVIEW_TASK + brief + REVIEW_FORMAT + note + "\n"
+        elif len(parts) == 1:
             body = parts[0]
         else:
             body = "\n\n".join(part.rstrip("\n") for part in parts) + "\n"

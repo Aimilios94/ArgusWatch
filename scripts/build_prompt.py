@@ -39,7 +39,7 @@ FAMILIES = {
 # Any non-letter/digit is a boundary, so hyphenated, slashed and dotted spellings (`mistral-vibe`, `.claude`) and
 # plurals or possessives are replaced too. Anonymous prompts are prose; code goes in verbatim through --code.
 _PATTERN = re.compile(
-    r"(?<![A-Za-z0-9])("
+    r"(?<![A-Za-z0-9])(?:"
     + "|".join(f"(?P<{family}>{'|'.join(names)})" for family, names in FAMILIES.items())
     + r")s?(?![A-Za-z0-9])",
     re.IGNORECASE,
@@ -67,25 +67,28 @@ class PromptError(Exception):
 
 
 def check_expertise(path: Path) -> str:
-    text = path.read_text(encoding="utf-8")
+    return bounded_expertise(path.read_text(encoding="utf-8"), path.name)
+
+
+def bounded_expertise(text: str, name: str) -> str:
     lines = len(text.splitlines())
     if lines > MAX_EXPERTISE_LINES or len(text) > MAX_EXPERTISE_CHARS:
         raise PromptError(
-            f"{path.name}: {lines} lines / {len(text)} chars, cap {MAX_EXPERTISE_LINES} / {MAX_EXPERTISE_CHARS}"
+            f"{name}: {lines} lines / {len(text)} chars, cap {MAX_EXPERTISE_LINES} / {MAX_EXPERTISE_CHARS}"
         )
     return text
 
 
-def anonymize(text: str, key: dict[str, str]) -> str:
+def anonymize(text: str, key: dict[str, str], pattern=_PATTERN) -> str:
     """Replace model and tool names with stable letters; `key` maps family -> label and is updated in place."""
 
     def label(match: re.Match) -> str:
-        family = next(name for name in FAMILIES if match.group(name))
+        family = match.lastgroup.split("_", 1)[0]
         if family not in key:
             key[family] = f"Model {chr(ord('A') + len(key))}"
         return key[family]
 
-    return _PATTERN.sub(label, text)
+    return pattern.sub(label, text)
 
 
 def leaks(text: str) -> list[str]:
@@ -97,21 +100,36 @@ def leaks(text: str) -> list[str]:
 def build(role: str, brief: str, attach: list[str], code: list[str]) -> tuple[str, dict[str, str]]:
     if role not in EXPERTISE:
         raise PromptError(f"unknown role {role!r}")
-    expertise = check_expertise(EXPERTISE[role])
+    return assemble(role, check_expertise(EXPERTISE[role]), brief, attach, code)
+
+
+def assemble(role, expertise, brief, attach, code, *, aliases=None):
     key: dict[str, str] = {}
     anonymous = role != "codex"
+    pattern = _PATTERN
     if anonymous:
-        expertise = anonymize(expertise, key)
-        brief = anonymize(brief, key)
-        attach = [anonymize(text, key) for text in attach]
+        spellings = sorted((aliases or {}).items(), key=lambda pair: -len(pair[0]))
+        groups = "|".join(
+            f"(?P<{family}_{index}>{re.escape(alias)})"
+            for index, (alias, family) in enumerate(spellings)
+            if not (match := _PATTERN.fullmatch(alias)) or match.lastgroup != family
+        )
+        if groups:
+            pattern = re.compile(
+                r"(?<![A-Za-z0-9])(?:" + groups + r")s?(?![A-Za-z0-9])|" + _PATTERN.pattern, re.IGNORECASE
+            )
+        expertise = anonymize(expertise, key, pattern)
+        brief = anonymize(brief, key, pattern)
+        attach = [anonymize(text, key, pattern) for text in attach]
     parts = ["## Guide (read first)\n", expertise.rstrip(), "\n\n## Task\n", brief.rstrip()]
     for text in attach:
         parts += ["\n\n## Attached\n", text.rstrip()]
     for text in code:
-        parts += ["\n\n## Code (verbatim)\n", text.rstrip()]
+        parts += ["\n\n## Code (verbatim)\n", text]
     prompt = "".join(parts) + "\n"
     if anonymous:
-        named = leaks("".join(parts[: len(parts) - 2 * len(code)]))
+        prose = "".join(parts[: len(parts) - 2 * len(code)])
+        named = sorted(set(leaks(prose)) | {match.group(0).lower() for match in pattern.finditer(prose)})
         if named:
             raise PromptError(f"model names left in the anonymous part: {', '.join(named)}")
     return prompt, {label: family for family, label in key.items()}
@@ -129,18 +147,29 @@ def main(argv: list[str] | None = None) -> int:
     if args.role != "codex" and args.key is None:
         parser.error("--key is required for anonymous prompts")
     try:
+        brief = args.brief.read_text(encoding="utf-8")
+        if args.role == "codex":
+            # Import only at the task entry point. Low-level callers supply their own brief.
+            if __package__:
+                from .shared_core import TASK_PATH, load_body
+            elif __name__ == "__main__":
+                from shared_core import TASK_PATH, load_body
+            else:
+                from scripts.shared_core import TASK_PATH, load_body
+
+            brief = load_body(ROOT, TASK_PATH).rstrip() + "\n\n" + brief
         prompt, key = build(
             args.role,
-            args.brief.read_text(encoding="utf-8"),
+            brief,
             [path.read_text(encoding="utf-8") for path in args.attach],
             [path.read_text(encoding="utf-8") for path in args.code],
         )
-    except PromptError as error:
+    except (OSError, ValueError, PromptError) as error:
         print(f"build_prompt: {error}", file=sys.stderr)
         return 1
     args.out.write_text(prompt, encoding="utf-8", newline="\n")
     if args.key is not None:
-        args.key.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
+        args.key.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"{args.out} ({len(prompt)} chars){'; key ' + str(args.key) if args.key else ''}")
     return 0
 

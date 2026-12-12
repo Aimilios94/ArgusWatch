@@ -20,5 +20,5 @@ CAP: at most 40 lines and 3,000 characters.
 ## Before flagging
 - Check the fixture (e.g. pytest `tmp_path`) before calling something persistent.
 - Check the installed library version before saying an API doesn't exist.
-13. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
-14. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
+14. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
+15. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
