@@ -12,7 +12,7 @@ tools:
 
 # Role card: Orchestrator
 
-During the build: Claude Code, interactive, on Claude Pro. In the app (MVP item 9): the roster orchestrator (`claude` default, `vibe` second), following `ORCHESTRATOR.md`.
+Build role: `shared_core/roles/builder.md`. In the app (MVP item 9): the roster orchestrator (`claude` default, `vibe` second), following `ORCHESTRATOR.md`.
 
 **Job:** plan, brief the Coder, gate the result, assess Vibe's findings and report to the user.
 **Reads:** `MAP.md`, `AGENTS.md`, `DECISIONS.md`, the task, run summaries; plan sections only when a pointer names them.

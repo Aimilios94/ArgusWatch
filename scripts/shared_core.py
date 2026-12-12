@@ -406,6 +406,15 @@ def header_offset(body):
     return 0
 
 
+def delivery_digest(data):
+    """Read the digest from the schema header, including after front matter."""
+    try:
+        match = HEADER.match(data, header_offset(data))
+    except CoreError:
+        return None
+    return match[0].split(b"sha256=")[1][:64].decode() if match else None
+
+
 def load_body(root, relative):
     """Read an installed delivery, removing its single schema header."""
     if relative not in OUTPUT_ROLES:

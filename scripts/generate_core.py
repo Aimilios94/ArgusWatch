@@ -5,11 +5,14 @@ import os
 import sys
 import tempfile
 from pathlib import Path, PurePosixPath
+from uuid import uuid4
 
 if __package__:
-    from .shared_core import HEADER, OUTPUT_ROLES, CoreError, checked_path, header_offset, render_outputs
+    from . import core_events
+    from .shared_core import HEADER, OUTPUT_ROLES, CoreError, checked_path, delivery_digest, header_offset, render_outputs
 else:
-    from shared_core import HEADER, OUTPUT_ROLES, CoreError, checked_path, header_offset, render_outputs
+    import core_events
+    from shared_core import HEADER, OUTPUT_ROLES, CoreError, checked_path, delivery_digest, header_offset, render_outputs
 
 
 def managed(data):
@@ -21,16 +24,29 @@ def managed(data):
 
 def obsolete_outputs(root):
     directories = {PurePosixPath(output).parent.as_posix() for output in OUTPUT_ROLES}
-    for directory in sorted(directories - {"."}):
+    for directory in sorted(directories):
         path = checked_path(root, directory)
         if not path.is_dir():
             continue
-        for item in sorted(path.glob("*.md")):
+        for item in sorted(path.iterdir()):
             relative = item.relative_to(root).as_posix()
-            if relative in OUTPUT_ROLES or item.is_symlink() or item.is_junction():
+            name = item.name.casefold()
+            reserved = name in {".env", ".git"} or (name.startswith(".env.") and name != ".env.example")
+            if relative in OUTPUT_ROLES or reserved:
+                continue
+            if item.is_symlink() or item.is_junction() or not item.is_file():
                 continue
             checked_path(root, relative)
-            if item.is_file() and managed(item.read_bytes()):
+            with item.open("rb") as stream:
+                line = stream.readline(256).replace(b"\r\n", b"\n")
+                if line == b"---\n":
+                    for line in stream:
+                        if line in (b"---\n", b"---\r\n"):
+                            line = stream.readline(256).replace(b"\r\n", b"\n")
+                            break
+                    else:
+                        continue
+            if HEADER.fullmatch(line):
                 yield relative
 
 
@@ -55,16 +71,22 @@ def existing_bytes(path):
     return path.read_bytes()
 
 
-def generate(root, *, write=False, report=print):
+def generate(root, *, write=False, report=print, event=None):
     """Return 0 for current/success, 1 for drift and 2 for invalid input or I/O."""
     staged = {}
     try:
         outputs = render_outputs(root)
+        if event is not None:
+            event["digests"] = {path: delivery_digest(output.data) for path, output in outputs.items()}
         obsolete = list(obsolete_outputs(root))
         changes = {}
         drift = bool(obsolete)
         for relative in obsolete:
             report(f"OBSOLETE {relative}")
+            if event is not None:
+                event["drift"].append(
+                    {"path": relative, "role": "unassigned", "reason": "obsolete", "pending": False}
+                )
         for relative, output in outputs.items():
             path = checked_path(root, relative)
             old = existing_bytes(path)
@@ -72,6 +94,15 @@ def generate(root, *, write=False, report=print):
             if old == output.data:
                 continue
             drift = True
+            if event is not None:
+                event["drift"].append(
+                    {
+                        "path": relative,
+                        "role": OUTPUT_ROLES[relative] or "builder",
+                        "reason": "missing" if old is None else "content",
+                        "pending": False,
+                    }
+                )
             if not write:
                 report(f"STALE {relative}: {'missing' if old is None else 'content'}")
                 continue
@@ -91,6 +122,8 @@ def generate(root, *, write=False, report=print):
                 raise CoreError(f"{path.relative_to(root)}: changed during generation")
         for path, temporary in staged.items():
             os.replace(temporary, path)
+            if event is not None:
+                event["changed"] += 1
             report(f"WROTE {path.relative_to(root).as_posix()}")
         return 0
     except (OSError, ValueError) as error:
@@ -107,8 +140,23 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--write", action="store_true")
     parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--run", type=Path, help="local event directory (default <root>/runs/core)")
     args = parser.parse_args(argv)
-    return generate(args.root.absolute(), write=args.write)
+    root = args.root.absolute()
+    event = {"digests": {}, "drift": [], "changed": 0}
+    result = generate(root, write=args.write, event=event)
+    try:
+        core_events.record(
+            args.run or root / "runs/core",
+            operation=uuid4().hex,
+            head=core_events.current_head(root),
+            mode="write" if args.write else "check",
+            success=result == 0,
+            **event,
+        )
+    except OSError:
+        print("CORE instrumentation unavailable.", file=sys.stderr)
+    return result
 
 
 if __name__ == "__main__":

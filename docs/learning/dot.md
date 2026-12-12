@@ -1,5 +1,7 @@
 # Dot self-reports
 
+Use the [generated checklist](../prompts/dot/checklist.md) for each review. Acknowledge its digest when it changes.
+
 At each 5-day review Dot writes a short "Dot self-report"; the builder copies it here at the next /end-session
 (Dot is read-only in the repo). Facts only, no secrets or log excerpts. Cap: 150 lines.
 The builder supplies the versioned [Dot review checklist](../prompts/dot/checklist.md) and records Dot's acknowledgement when its digest changes.

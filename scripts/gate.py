@@ -35,6 +35,13 @@ if _HERE not in sys.path:  # the file is also loaded by path, not as a package
 import github_base
 import tree_run
 
+if __package__:
+    from . import core_events, core_gate, generate_core
+else:
+    import core_events
+    import core_gate
+    import generate_core
+
 ROOT = Path(__file__).resolve().parents[1]
 # One half takes about 3 to 4 minutes when healthy; 15 minutes is about four times that,
 # so a slow disk or a cold dependency install is never cut, while a hung test is.
@@ -367,7 +374,7 @@ def ruff(checkout: Path, files: list[str]) -> list[str]:
     return problems
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
     argv = sys.argv[1:] if argv is None else argv
     pytest_args: list[str] = []
     if "--" in argv:
@@ -376,12 +383,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--checkout", type=Path, default=ROOT)
     parser.add_argument("--base", choices=[github_base.BASE], default=github_base.BASE)
+    parser.add_argument(core_gate.REQUIRE_FLAG, help=argparse.SUPPRESS)
     parser.add_argument("--scope", nargs="*", default=[], help="globs every changed file must match")
     parser.add_argument("--allow-locked", nargs="*", default=[], help="locked files approved to change")
     parser.add_argument("--linux-only", action="store_true", help="no Windows run (Codex code before Vibe)")
     parser.add_argument("--run", type=Path, help="folder for the outputs (default <checkout>/runs/gate)")
     args = parser.parse_args(argv)
 
+    invocation = args.internal_core_run or (uuid.uuid4().hex if installed else None)
     checkout = args.checkout.resolve()
     if (checkout / ".env").exists() and not (_is_linux_venv(checkout / ".venv-linux") or _venv_is_linux(checkout)):
         print(
@@ -393,6 +402,10 @@ def main(argv: list[str] | None = None) -> int:
     warnings_file = state_dir / "warnings.txt"
     run = (args.run or state_dir).resolve()
     run.mkdir(parents=True, exist_ok=True)
+    evidence_path = run / core_gate.EVIDENCE
+    if invocation is not None:
+        evidence_path.unlink(missing_ok=True)
+        (state_dir / "last.json").unlink(missing_ok=True)
     if not args.linux_only and _venv_is_linux(checkout):
         warnings_file.unlink(missing_ok=True)
         print("GATE FAIL this checkout has a Linux .venv; use --linux-only here (Windows runs happen after Vibe)")
@@ -405,6 +418,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     scope = scope_violations(changed, args.scope)
     locked = locked_violations(changed, args.allow_locked)
+    core = core_gate.compare(checkout) if invocation is not None and not (scope or locked) else None
     lint = ruff(checkout, changed)
     newlines, warnings = check_newlines(
         {
@@ -445,7 +459,8 @@ def main(argv: list[str] | None = None) -> int:
         or linux_run
         or win_run
     )
-    result = gate_result(failed, args.linux_only)
+    core_record = core.record() if core is not None else None
+    result = gate_result(failed or bool(core_record and core_record["status"] != "PASS"), args.linux_only)
     parts = {
         "win": "/".join(map(str, counts(win))) if win_job else "skipped",
         "linux": "/".join(map(str, counts(linux))) if linux else "no-output",
@@ -466,6 +481,8 @@ def main(argv: list[str] | None = None) -> int:
         "Windows run": win_run,
         "Linux run": linux_run,
     }
+    if core is not None:
+        sections["Shared core"] = core.diagnoses()
     if no_linux:
         sections["Linux"] = ["no test output (container did not run?)"]
     (run / "gate_failures.md").write_text(
@@ -479,12 +496,42 @@ def main(argv: list[str] | None = None) -> int:
         "checkout": checkout.as_posix(),
         **parts,
     }
+    if core_record is not None:
+        state["core"] = core_record
+        evidence = {"commit": state["head"], "invocation": invocation, "core": core_record}
+        temporary = generate_core.stage(evidence_path, (json.dumps(evidence) + "\n").encode())
+        try:
+            temporary.replace(evidence_path)
+        finally:
+            temporary.unlink(missing_ok=True)
+        try:
+            core_events.record(
+                run,
+                operation=invocation,
+                head=state["head"],
+                mode="check",
+                success=core_record["status"] == "PASS",
+                digests=core_record["digests"],
+                changed=0,
+                drift=[
+                    {"role": item.role, "reason": item.reason, "path": item.path, "pending": item.pending}
+                    for item in core.drift
+                ],
+            )
+        except OSError:
+            print("CORE instrumentation unavailable.", file=sys.stderr)
     (state_dir / "last.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
     for warning in warnings:
         print(warning)
+    if core_record is not None:
+        for diagnosis in core.drift:
+            print(diagnosis.line())
+        if core.invalid:
+            print(core.diagnoses()[0])
+        print(core_gate.status_line(core_record))
     print(summary_line(result, parts))
     return 0 if result != "FAIL" else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(installed=ROOT == github_base.MAIN.resolve()))

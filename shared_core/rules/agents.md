@@ -60,6 +60,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 
 ## Pointers
 - Host gate and review commands → `scripts/session_host.py`, `scripts/worker_review.py` and `docs/PLAN.md` point 54; Codex pilot sessions → `docs/prompts/codex/start-session.md`
+- Shared build core and trusted drift check → `docs/PLAN.md` point 55 and `MAP.md`
 - Pilot task usage → `scripts/task_usage.py` and `docs/USAGE.md` (capture at task boundaries)
 - MCP server and tool reference → `backend/app/mcp/` and `docs/mcp-tools.md`
 - Where the build stands → `docs/STATUS.md` (sessions start with `/start-session` and end with `/end-session`)

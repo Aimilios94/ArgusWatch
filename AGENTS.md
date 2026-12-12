@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=8db5a7ac2f20ced24de7ad57823f595d83855ee4782bedb3070e206372e9f246 -->
+<!-- generated, do not edit | schema=1 | sha256=c45df6ea16a0db1409cf6718cacebca4f5104082fea128c718c2fc671d59769c -->
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
@@ -61,6 +61,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 
 ## Pointers
 - Host gate and review commands → `scripts/session_host.py`, `scripts/worker_review.py` and `docs/PLAN.md` point 54; Codex pilot sessions → `docs/prompts/codex/start-session.md`
+- Shared build core and trusted drift check → `docs/PLAN.md` point 55 and `MAP.md`
 - Pilot task usage → `scripts/task_usage.py` and `docs/USAGE.md` (capture at task boundaries)
 - MCP server and tool reference → `backend/app/mcp/` and `docs/mcp-tools.md`
 - Where the build stands → `docs/STATUS.md` (sessions start with `/start-session` and end with `/end-session`)

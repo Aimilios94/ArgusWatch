@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=396cad34617d2649afc131d6b19448961609ba97782dc955940515ee3f494d38 -->
+<!-- generated, do not edit | schema=1 | sha256=935ddb57a75bd5a51b3f7033ec59cf5df73adbaa53d8934d350fddcce740f8f6 -->
 # Reviewer expertise
 
 Checklist of real past bug types (from findings.md). Updated when findings.md gets a new type.
@@ -21,8 +21,8 @@ CAP: at most 40 lines and 3,000 characters.
 ## Before flagging
 - Check the fixture (e.g. pytest `tmp_path`) before calling something persistent.
 - Check the installed library version before saying an API doesn't exist.
-13. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
-14. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
+14. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
+15. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
 
 <!-- review task -->
 

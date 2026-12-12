@@ -58,3 +58,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Standard host tools (#41); `runs/2026-12-10T1905_host-tools/spec.md`; base e6ca51b.
 - `/review-gate` skill (#42); `runs/2026-12-10T1950_skill-review-gate/summary.md` (no spec); base 60038e5.
 - PR (d) api, PgRunStore, repo lock, AGENTS.md refusal (#44; Claude-only baseline); `runs/2026-12-10T2028_pr-d/spec.md`; base cee9ee0.
+| Shared build core and gate evidence | PLAN 55 | write and check runs, drift rate, missed stale files, owner-pending copies | local core-events.jsonl, docs/learning/process.md | 12 Dec 2026 | container baseline, host baseline pending |

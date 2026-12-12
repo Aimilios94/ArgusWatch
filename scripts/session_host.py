@@ -215,6 +215,8 @@ def check_clone(clone_path):
 def main(argv=None, *, root=ROOT, clone_path=CLONE):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] in (["review"], ["gate"]):
+        if argv[0] == "gate" and root == ROOT:
+            return session_checks.main(argv, root, clone_path, check_clone, require_core=True)
         return session_checks.main(argv, root, clone_path, check_clone)
     parser = argparse.ArgumentParser(
         description=__doc__, epilog="Branch checks: review --branch BRANCH or gate --branch BRANCH [--full]."
