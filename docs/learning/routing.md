@@ -72,6 +72,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-12 | Step 4 phase 4a.3, delivery and migration (1b17a24): FAIL at builder verification | implementation, large | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate 1262 passed, newline check 1: `scripts/build_prompt.py:172`, an older line; proposed win 54/0/1, linux 53/0/2; rehearsal all steps ok) | 1 (inside the run); gate fix pending | 43% five-hour left at start (owner, 20:25); unknown at end | 20:25–20:39. Rule-11 deviation: by its own account Ruff ran with a cached Windows executable, which the container cannot run; no other trace. Its PowerShell cases were skipped in the container, not run |
 | 2026-12-12 | Step 4 phase 4a.3 gate fix: `newline=` in `scripts/build_prompt.py` (builder-authored, author model: Claude) | fix, tiny | Claude Sonnet 5.5, medium | 1 of 1 (755ab60, Linux-only gate: 1262 passed; newline, Ruff, scope, locked ok) | 1 | n/a | n/a |
 | 2026-12-12 | Step 4 phase 4a.4, trusted gate integration (6a5be3b): FAIL at builder verification | implementation, large | Codex GPT-6.2 Sol, medium (planned: same) | 0 of 1 (Linux-only gate: 1262 passed, Ruff 5 errors and 4 unformatted files; proposed win 90/0/1, linux 89/0/2; 30 % budget rule missing from PLAN) | 1 (inside the run); gate fix pending | 33% five-hour left at start (owner, 21:01); no closing reading; tokens n/a | 21:01–21:16 |
+| 2026-12-12 | Step 4 phase 4a.4 fix: Ruff, PLAN 55's 30 % line, repeated `dot.md` lines (builder-authored, author model: Claude) | fix, small | Claude Sonnet 5.5, medium | 1 of 1 (724b746, Linux-only gate: 1262 passed, Ruff, newline, scope, locked ok; proposed win 90/0/1, linux 89/0/2) | 1 | n/a | n/a |
 
 ## Reviews
 
@@ -94,6 +95,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-12 | Step 4 phase 4a.3 (1b17a24) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (two items numbered 13 in `expertise/reviewer.md`) | 1 low (PowerShell cases skip on Linux; the full gate's Windows half runs them) | 51,935 | n/a (182.61 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 phase 4a.3 gate fix (755ab60) | Mistral Large 4, medium, via the worker | 1 low (two items numbered 13 in the reviewer guide) | 1 low (`session_host.py:251` guard) | 59,917 | n/a (144.8 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 phase 4a.4 (6a5be3b) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing PLAN budget rule) | 0 | 78,762 | n/a (227.06 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.4 fix (724b746) | Mistral Large 4, medium, via the worker | 2 low (an OSError from `core_events.record` only warns: `gate.py:511`, `generate_core.py:173`; open) | 0 | 82,009 | n/a (168.56 s elapsed, $0 reported) |
 
 ## Review size and time per PR
 
@@ -107,6 +109,7 @@ Hook (owner, 12 Dec). Recorded: one row per review, from `runs/host/<sha>/review
 | 2026-12-12 | part2, 1b17a24 (4a.3 only) | 84,275 | 182.61 | 51,935 |
 | 2026-12-12 | part2, 755ab60 | 104,365 | 144.8 | 59,917 |
 | 2026-12-12 | part2, 6a5be3b (over the 150,000 warning level) | 156,134 | 227.06 | 78,762 |
+| 2026-12-12 | part2, 724b746 (prompt 199,425 of 200,000 characters) | 198,004 | 168.56 | 82,009 |
 
 ## Orchestrator pilot
 
