@@ -4,7 +4,7 @@ For: Codex, as designer and then coder. Owner's scope, 12 Dec 2026. Branch: `fea
 
 ## Budget line (first, before any work)
 
-Every Codex run starts a job only if at least 30% of the 5h window is left; otherwise stop and ask the owner. This holds until step 5 replaces it, and replaces the 60% written in the design. Read the window with `/status` or from your launch prompt. If the reading is unavailable, stop and tell the owner. The host runs `uv run python scripts/usage.py codex` just before a launch and puts the reading in the prompt.
+Every Codex run starts a job only if at least 30% of the 5h window is left; otherwise stop and ask the owner. This holds until step 5 replaces it,. Read the window with `/status` or from your launch prompt. If the reading is unavailable, stop and tell the owner. The host runs `uv run python scripts/usage.py codex` just before a launch and puts the reading in the prompt.
 
 ## Models
 
