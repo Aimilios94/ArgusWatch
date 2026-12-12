@@ -94,6 +94,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-12 | Step 4 phase 4a.2 (a454c60) | Mistral Large 4, medium, via the worker | NOT RUN: branch diff 230,878 bytes is over the 200,000 review cap; owner to decide | n/a | 0 | n/a |
 | 2026-12-12 | Step 4 plan documents (da77c43) | Mistral Large 4, medium, via the worker | 1 low (brief's stale 60 % clause) | 2 (medium: length unit; low: the two baselines) | 43,247 | n/a (40.38 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 plan documents, wording fixes (565342e) | Mistral Large 4, medium, via the worker | 1 low (30 % rule before the PLAN update), 1 low already agreed (reviewer `effort`) | 1 medium (design:272, Windows run ignored) | 47,194 | n/a (75.8 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4a part1 (eb2d99f, #49) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (the obsolete-file check skips the repo root and non-Markdown files; for 4a.4) | 1 low (`test_no_escape` skipped on Windows; Linux runs it) | 75,777 | n/a (210.64 s elapsed, $0 reported) |
 
 ## Review size and time per PR
 
@@ -103,6 +104,7 @@ Hook (owner, 12 Dec). Recorded: one row per review, from `runs/host/<sha>/review
 |------|----------|------------|----------------|--------|
 | 2026-12-12 | #48, da77c43 | 96,091 | 40.38 | 43,247 |
 | 2026-12-12 | #48, 565342e | 96,072 | 75.8 | 47,194 |
+| 2026-12-12 | #49, eb2d99f (over the 150,000 warning level) | 155,694 | 210.64 | 75,777 |
 
 ## Orchestrator pilot
 
