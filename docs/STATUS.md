@@ -41,3 +41,5 @@ Design: `docs/plans/step4_shared_core_design.md`.
 - Guard hook: allow `gate ... --allow-locked` on the command line. Gate check for fenced files; ruff format skips `.claude/` and `.vibe/`.
 - `claude_task_usage.py` worktree sessions; free-text review locations; #57; vault script, dated balances, hourly sync task (show the command first); optional Claude-vs-Codex head-to-head rule.
 - Vibe review time limit (timed out twice at 300 s); gate warning at 150,000 bytes of branch diff; a readable usage file in the Codex clone.
+- Guard hook false positive on "config" in sandbox flags (13 Dec).
+- `checks/proposed/shared_core/test_lesson_evidence.py` hard-codes Python 3.12 `ast.dump` output (`ASSERTION`): make it compare structure before any Python upgrade.

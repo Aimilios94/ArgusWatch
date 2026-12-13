@@ -96,6 +96,8 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-13 | Codex container checks, script fix (3201b15) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 58,364 | n/a (97.56 s elapsed, $0 reported) |
 | 2026-12-13 | Codex container checks, locked head (213b8e9) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the log cap) | 0 | 60,586 | n/a (106.06 s elapsed, $0 reported) |
 | 2026-12-13 | Codex container checks, PR head (aba239a, #54) | Mistral Large 4, medium, via the worker | 0 high or medium; 2 low (owner-command test needs a PowerShell that runs scripts: intended) | 1 low (compose guard: the older `test_codex_static.py` pins mounts and privileges) | 74,658 | n/a (214.59 s elapsed, $0 reported) |
+| 2026-12-13 | 4b.1 (fcf47f4), attempt 1: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 139,732 | 195.17 s |
+| 2026-12-13 | 4b.1 (fcf47f4), attempt 2: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 124,907 | 104.11 s |
 
 ## Review size and time per PR
 

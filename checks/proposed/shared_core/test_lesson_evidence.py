@@ -19,6 +19,7 @@ PROCESS = "docs/learning/process.md"
 PROPOSED = "checks/proposed/example/test_regression.py"
 LOCKED = "checks/locked/example/test_regression.py"
 REGRESSION = "def test_exact():\n    assert outcome == 17\n"
+# Python 3.12 ast.dump output; this test passed in the Codex container on 13 Dec 2026.
 ASSERTION = "Assert(test=Compare(left=Name(id='outcome', ctx=Load()), ops=[Eq()], comparators=[Constant(value=17)]))"
 OLD = "- 2026-12-10 · Old event · Keep legacy wording"
 REASON = 'reason="Awaiting owner approval for test_regression.py"'
