@@ -127,8 +127,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 
 
 
-- 2026-12-13, review of the trimmed 4b head e999f35: Vibe mistral-large-4-0 medium, CLEAN, 2 low, both false positives (1 on the fix-rounds guard by builder reading; 1 about a missing Date cell, probed later: false positive), 81,326 tokens, reported cost 0, 226 s, prompt diff 174,925 characters.
-- 2026-12-13 15:47 UTC, start log (reset-aware rule): guide rename fix round 1, Codex GPT-6.2 Sol medium, 27% of the 5-hour window left, 3 min to reset, usual cost about 6%.
 - 2026-12-13 15:37–15:41 UTC, guide rename (small, rename, test and git setting), Codex GPT-6.2 Sol medium planned and actual, 80,198 tokens, 5h 67% -> 73% used, one fix round follows (pointer test).
 - 2026-12-13 15:46–15:47 UTC, guide rename fix round 1 (small, one test), Codex GPT-6.2 Sol medium planned and actual, 15,260 tokens, 5h 73% -> 74%, 6/6 mutations.
 - 2026-12-13, review of guide rename head b603b1c: Vibe mistral-large-4-0 medium, CLEAN, no findings, 149 s, prompt 83,087 characters.
@@ -137,3 +135,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - 2026-12-13 16:30–16:34 UTC, guard test mutation check (small), Codex GPT-6.2 Sol medium, 110,648 tokens, 5h 6% -> 10%, 24/28. Start log: 94% left, about 280 min to reset, usual cost about 6%.
 - 2026-12-13 16:36–16:41 UTC, guard test fix round, Codex GPT-6.2 Sol medium, 5h 10% -> 15%, 41/42, tokens n/a. Start log: 90% left, about 270 min to reset, usual cost about 6%.
 - 2026-12-13, review of locked head 7c5285d (PR #56): Vibe mistral-large-4-0 medium, CLEAN, 3 low (1 false positive on lock moves), 131 s, prompt 100,751 characters. Gate PASS by the owner.
+- 2026-12-13 17:15–17:20 UTC, shared core 4b.3 container checks (medium), Codex GPT-6.2 Sol medium planned and actual, 164,767 tokens, 5h 15% -> 23%, 4/11 mutations, design gaps reported. Start log: 85% left, about 235 min to reset, usual cost about 6%.
+- 2026-12-13 17:21–17:26 UTC, 4b.3 fix round 1 (small), Codex GPT-6.2 Sol medium, 84,339 tokens, 5h 23% -> 29%, 7/7. Start log: 77% left, about 230 min to reset, usual cost about 6%.
+- 2026-12-13, review of step 4b head 94065ba: Vibe mistral-large-4-0 medium, CLEAN, 1 low (print encoding in the retirement helper), 289 s of a 300 s limit, prompt 182,012 characters.
