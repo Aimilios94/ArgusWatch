@@ -6,8 +6,8 @@ FROM node:24.23.0-trixie-slim AS node
 
 FROM python:3.12.16-slim-trixie
 
-# Latest stable on 5 Dec 2026: https://github.com/openai/codex/releases/tag/rust-v0.174.0
-ARG CODEX_VERSION=0.174.0
+# Release checked 13 Dec 2026: https://github.com/openai/codex/releases/tag/rust-v0.177.4
+ARG CODEX_VERSION=0.177.4
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /uvx /usr/local/bin/
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
