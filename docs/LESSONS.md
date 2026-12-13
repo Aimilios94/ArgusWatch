@@ -1,6 +1,6 @@
 # LESSONS
 
-One line per lesson: date · what happened · what to do next time. Written by `/end-session` (at most 3 per session, merged rather than repeated, under 60 lines).
+One line per lesson: date · what happened · what to do next time. Written by `/end-session` (at most 3 per session, merged rather than repeated, under 60 lines). Tag new or materially revised lessons using [the lesson index](../shared_core/lessons/index.md).
 
 - 2026-12-04 · Pilot 1's Codex spec missed an acceptance case (a pytest exit code other than 0, 1 or 5) · spec prompts ask for one acceptance case per row of the decision table.
 - 2026-12-04 · The approved `git mv` into a new `checks/locked/hooks/` failed: `git mv` does not create the target folder · when a test goes to a new `checks/locked/` subfolder, create it first with the one allowed `mkdir checks/locked/<name>` before asking for the lock OK, so the exact approved `git mv` works (never move a folder).
@@ -48,3 +48,5 @@ One line per lesson: date · what happened · what to do next time. Written by `
 - 2026-12-13 · Codex ran pytest from a copy left in the clone's `runs/` folder, which nobody had reviewed · model: coder (all) · applied change: tools come only from the reviewed image (`/opt/checks`), a line in `expertise/codex.md`; delete the copy once the new image passes.
 - 2026-12-13 · An owner script passed its rehearsal with an extra `-Root` and failed as the owner would run it (second time after #47) · model: builder (all) · applied change: AGENTS rule 2 and PLAN point 6: rehearse with the owner's exact command from inside a temporary copy, adding only the dry-run switch.
 - 2026-12-13 · A log cap failed the full gate, the third time in two days (routing.md 152 of 150) · model: builder (all) · applied change: builder role and PLAN 55 note: count routing.md and process.md before every log commit and archive above 140 lines.
+- 2026-12-13 · A hand-edited scratch script for the gate lost a space in `--scope` and cost a full gate run · model: builder (all) · planned change (cleanup list, launcher-script item): the gate's `--allow-locked` call comes from a helper, never hand-written.
+- 2026-12-13 · A power loss cut a long Codex run after about 6 minutes · In the launcher (cleanup list), record start time and head, find an unfinished run at the next start and offer discard-and-relaunch · id=L-20261213-01 rev=1 model=claude scope=all type=hook reason="Launcher change not built yet; it is on the cleanup list in docs/STATUS.md" next-review=2026-12-21

@@ -55,6 +55,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-12 | 2026-12-12T1918_shared-core-4a2 | test_generation | 6/6 | 6/6 | 0 | n/a (no separate mutation sample) | n/a (lock pending) |
 | 2026-12-13 | 2026-12-13T1108_codex-container-mutations (aeb3c47) | test_container_static, test_harvest_stdout | 19/24 | 24/24 | 5 (lock mount target, pip lock path, two platform markers, stdout encoding). One equivalent pip option reorder survived both runs. Windows script and live checks pending. | n/a | 0 |
 | 2026-12-13 | container checks, `scripts/codex_image.ps1` (owner script) | test_image_script | none: no PowerShell in the Codex container | no mutation coverage; only the builder's one check that the owner-command test fails on the pre-fix script (2 of 2 failed) | 0 | n/a | n/a |
+| 2026-12-13 | Shared core 4b.1 mutation-id=M-shared-core-4b1 | test_lesson_evidence.py (test_each_landing, test_unapplied, test_model_scope) | 19/19 | 21/21 | 0 | n/a | n/a (lock pending) |
 
 ## Credit estimates
 
@@ -110,3 +111,6 @@ One line per change: name: before → after; how it helps; how it's measured.
 | 4a.5 | 3/3 | 0 | Both boundary cases pass on the baseline. Changing `> 8192` to `>= 8192` fails the acceptance case. Changing it to `> 8193` or reducing the read from 8,193 to 8,192 bytes fails the refusal case. Each mutation ran separately in memory in the Codex container. `runs/2026-12-12T2217_shared-core-4a5/summary.md` |
 
 The five phase runs report 27/27 kills, including the pilot-limit mutation in both 4a.2 and 4a.3. Phase 4a.5 scored 3/3 on the first round and 3/3 at close, with 0 fix rounds and no reported Codex token count. The earlier results are carried forward from their phase summaries. The builder's lock decision and final gate remain pending.
+
+- 2026-12-13 Applied lessons and closeout moved from prose reminders to tagged evidence or dated review with a required passing check. Track verified and pending IDs.
+- 2026-12-13 Claude Code start moved from a capacity-label model rule to Sonnet 5.5 medium by default and Opus 5.5 medium for design-heavy work. The builder guide records the workflow. Measure planned versus actual model and effort in routing.
