@@ -10,9 +10,10 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-13 | #56 | Reword the pending lesson's reason inside the lock commit | alone | none |
 | 2026-12-13 | #56 | Push by sha and open the PR | asked | none |
 | 2026-12-13 | records | Records worktree, log rows and the rule text | alone | none |
+| 2026-12-13 | #57 next (4b) | Merge of master into the step 4b branch in the Codex clone (asked); 4b.3 Codex run (alone) | asked and alone | none |
 
 ## Owner minutes per PR
 
 | PR | Minutes |
 |----|---------|
-| #56 | to be given by the owner |
+| #56 | about 100 |
