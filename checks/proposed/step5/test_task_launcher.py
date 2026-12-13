@@ -16,6 +16,7 @@ from scripts import task_state
 
 HEAD = "a" * 40
 OTHER = "b" * 40
+GIT = launcher.git
 CONTAINER = "c" * 64
 SESSION = "10000000-0000-4000-8000-000000000001"
 MODEL = "gpt-6.2-sol"
@@ -162,7 +163,7 @@ def test_probe_unavailable_or_deadline(monkeypatch, tmp_path):
     assert process.killed
 
 
-def cli(*flags, task="trial", branch="feat/trial", model=MODEL, seconds=100):
+def cli(*flags, task="trial", branch="feat/trial", head=HEAD, model=MODEL, effort="medium", seconds=100):
     return [
         "--task",
         task,
@@ -171,11 +172,11 @@ def cli(*flags, task="trial", branch="feat/trial", model=MODEL, seconds=100):
         "--branch",
         branch,
         "--head",
-        HEAD,
+        head,
         "--model",
         model,
         "--effort",
-        "medium",
+        effort,
         "--deadline",
         str(seconds),
         *flags,
@@ -384,9 +385,11 @@ def test_quota_pause_resumes_saved_uuid_and_remaining_deadline(rig, capsys):
     assert paused.data["active_ms"] == 7000
     assert paused.data["paused_at"]
     paused.update(paused_at="2000-01-01T00:00:00+00:00")
+    assert rig.run() == 1
+    assert capsys.readouterr().err == "Task is paused by limit. Use --resume, --discard or --leave.\n"
     rig.changes = " M scripts/file.py\0"
     assert rig.run("--resume", model="different") == 1
-    assert capsys.readouterr().err == "Resume differs from the recorded task profile.\n"
+    assert capsys.readouterr().err == "Resume differs from the recorded task profile. Use --discard or --leave.\n"
     rig.selection = "Requested model is unavailable for this account."
     assert rig.run("--resume") == 1
     assert capsys.readouterr().err == "Requested model is unavailable for this account.\n"
@@ -452,7 +455,7 @@ def test_interrupted_task_requires_explicit_relaunch(rig, capsys):
     rig.outcome = receipt()
 
     assert rig.run() == 1
-    assert capsys.readouterr().err == "Task is unfinished. Use --discard-and-relaunch or --leave.\n"
+    assert capsys.readouterr().err == "Task is unfinished. Use --discard, --discard-and-relaunch or --leave.\n"
     assert not any(isinstance(call, tuple) and call[0] in {"model", "turn"} for call in rig.calls[calls:])
     assert rig.record().data == interrupted.data
 
@@ -481,6 +484,280 @@ def test_discard_and_relaunch_keeps_evidence_and_fix_count(rig, capsys):
     assert json.loads((old.path / "state.json").read_bytes())["status"] == "abandoned"
     assert (old.path / "output.json").is_file()
     assert active.data["status"] == "completed"
+
+
+@pytest.mark.parametrize("flag", ["--resume", "--discard-and-relaunch", "--leave", "--preview"])
+def test_discard_is_exclusive(capsys, flag):
+    with pytest.raises(SystemExit) as error:
+        launcher.main(cli("--discard", flag))
+    assert error.value.code == 2
+    assert capsys.readouterr().err == "Invalid launcher arguments. Use --help.\n"
+
+
+@pytest.mark.parametrize("option", ["--task", "--brief", "--branch", "--head", "--model", "--effort", "--deadline"])
+def test_launch_profile_remains_required(capsys, option):
+    argv = cli("--preview")
+    index = argv.index(option)
+    del argv[index : index + 2]
+    with pytest.raises(SystemExit) as error:
+        launcher.main(argv)
+    assert error.value.code == 2
+    assert capsys.readouterr().err == "Invalid launcher arguments. Use --help.\n"
+
+
+def test_discard_refuses_partial_profile(capsys):
+    with pytest.raises(SystemExit) as error:
+        launcher.main(["--discard", "--task", "trial"])
+    assert error.value.code == 2
+    assert capsys.readouterr().err == "Invalid launcher arguments. Use --help.\n"
+
+
+@pytest.fixture
+def commit(rig, monkeypatch):
+    monkeypatch.setattr(launcher, "git", GIT)
+    GIT(rig.clone, "init", "-b", "feat/trial")
+    (rig.clone / ".gitignore").write_bytes(b"/runs/\n")
+    GIT(rig.clone, "add", ".gitignore")
+
+    def create():
+        GIT(
+            rig.clone,
+            "-c",
+            "user.name=Offline Test",
+            "-c",
+            "user.email=offline@example.test",
+            "-c",
+            "commit.gpgSign=false",
+            "-c",
+            "core.hooksPath=" + str(rig.root / "no-hooks"),
+            "commit",
+            "--allow-empty",
+            "-m",
+            "Approved test commit",
+        )
+        return GIT(rig.clone, "rev-parse", "--verify", "HEAD")
+
+    base = create()
+    monkeypatch.setattr(launcher.github_base, "require_base", lambda _: base)
+    return base, create
+
+
+@pytest.mark.parametrize("relaunch", [False, True])
+def test_failed_attempt_can_be_cleared_after_commit(rig, commit, capsys, relaunch):
+    head, create = commit
+    rig.summary = False
+    assert rig.run(head=head) == 1
+    old = rig.record()
+    assert old.data["status"] == "summary refused"
+    old.update(fix_count=2)
+    evidence = (old.path / "output.json").read_bytes()
+    folder = rig.clone / "runs" / old.data["clone_run"]
+    folder.mkdir(parents=True)
+    (folder / "evidence.txt").write_bytes(b"old evidence\n")
+    new_head = create()
+    assert new_head != head
+    capsys.readouterr()
+
+    assert rig.run(head=new_head, task="another") == 1
+    assert capsys.readouterr().err == (
+        "The previous attempt belongs to a different task or approved checkout. "
+        "Use --discard to clear it or --leave to inspect.\n"
+    )
+    assert rig.record().data == old.data
+
+    rig.summary = True
+    if relaunch:
+        assert rig.run("--discard-and-relaunch", head=new_head) == 0
+        assert rig.record().data["previous"] == old.data["run_id"]
+        assert rig.record().data["fix_count"] == 2
+        assert rig.record().data["head"] == new_head
+    else:
+        calls = len(rig.calls)
+        (rig.root / "approved.md").unlink()
+        assert launcher.main(["--discard"], root=rig.root, clone=rig.clone) == 0
+        assert capsys.readouterr().out.endswith("Previous attempt abandoned. Its evidence is preserved.\n")
+        assert rig.calls[calls:] == ["clone"]
+        assert rig.record().data["status"] == "abandoned"
+        (rig.root / "approved.md").write_bytes(b"Implement a new synthetic task.\n")
+        assert rig.run(head=new_head, task="another") == 0
+        assert rig.record().data["task"] == "another"
+        assert rig.record().data["previous"] is None
+
+    stored = task_state.Record.named(rig.records, old.data["run_id"])
+    assert stored.data["status"] == "abandoned"
+    assert stored.data["head"] == head
+    assert stored.data["fix_count"] == 2
+    assert stored.data.get("replacement") == (rig.record().data["run_id"] if relaunch else None)
+    assert (old.path / "output.json").read_bytes() == evidence
+    assert (folder / "evidence.txt").read_bytes() == b"old evidence\n"
+    assert rig.record().data["status"] == "completed"
+
+
+@pytest.mark.parametrize("flag", ["--discard", "--discard-and-relaunch"])
+@pytest.mark.parametrize("active", [True, False])
+def test_recovery_refuses_active_or_unverifiable_writer(rig, monkeypatch, capsys, flag, active):
+    rig.outcome = {"status": "active"}
+    assert rig.run() == 1
+    before = rig.record().data
+    rig.head = OTHER
+    capsys.readouterr()
+
+    def inspect_process(_root, _env, state, *, stop=False):
+        assert state["segment"] == before["segment"]
+        assert stop is False
+        if active:
+            return {"status": "active"}
+        raise task_state.Refused("Owned container process exit could not be verified.")
+
+    monkeypatch.setattr(launcher, "inspect_process", inspect_process)
+    assert rig.run(flag, head=OTHER) == 1
+    expected = (
+        "The clone still has an active or unverified writer."
+        if active
+        else "Owned container process exit could not be verified."
+    )
+    assert capsys.readouterr().err == expected + "\n"
+    assert rig.record().data == before
+    assert sum(call[0] == "turn" for call in rig.calls) == 1
+
+
+@pytest.mark.parametrize("flag", ["--discard", "--discard-and-relaunch"])
+def test_recovery_refuses_dirty_clone(rig, capsys, flag):
+    rig.outcome = receipt(status="interrupted", code=-9)
+    assert rig.run() == 130
+    before = rig.record().data
+    rig.changes = "?? local.txt\0"
+    assert rig.run(flag) == 1
+    assert capsys.readouterr().err == "A clean clone checkout is required.\n"
+    assert rig.record().data == before
+
+
+def test_discard_checks_cleanliness_after_exit_verification(rig, monkeypatch, capsys):
+    rig.outcome = {"status": "active"}
+    assert rig.run() == 1
+    old = rig.record()
+    capsys.readouterr()
+
+    def inspect_process(*_):
+        rig.changes = "?? new-file.txt\0"
+        return receipt(status="interrupted", code=-9)
+
+    monkeypatch.setattr(launcher, "inspect_process", inspect_process)
+    assert rig.run("--discard") == 1
+    assert capsys.readouterr().err == "A clean clone checkout is required.\n"
+    assert rig.record().data["run_id"] == old.data["run_id"]
+    assert rig.record().data["status"] == "interrupted"
+
+
+@pytest.mark.parametrize("status", ["missing", "completed", "abandoned"])
+def test_discard_requires_unfinished_attempt(rig, capsys, status):
+    if status != "missing":
+        assert rig.run() == 0
+        if status == "abandoned":
+            rig.record().update(status="abandoned")
+    before = rig.record()
+    calls = len(rig.calls)
+    assert rig.run("--discard") == 1
+    assert capsys.readouterr().err == "No recoverable attempt was found.\n"
+    assert rig.calls[calls:] == ["clone"]
+    if before is None:
+        assert rig.record() is None
+    else:
+        assert rig.record().data == before.data
+
+
+@pytest.mark.parametrize("flag", ["--discard", "--discard-and-relaunch"])
+def test_recovery_verifies_exit_after_moved_head(rig, capsys, flag):
+    rig.outcome = {"status": "active"}
+    assert rig.run() == 1
+    old = rig.record()
+    rig.head = OTHER
+    rig.outcome = receipt()
+    capsys.readouterr()
+
+    assert rig.run(flag, head=OTHER) == 0
+    assert ("inspect", old.data["segment"], False) in rig.calls
+    assert task_state.Record.named(rig.records, old.data["run_id"]).data["status"] == "abandoned"
+    if flag == "--discard":
+        assert rig.record().data["run_id"] == old.data["run_id"]
+        assert not (old.path / "summary.md").exists()
+    else:
+        assert rig.record().data["previous"] == old.data["run_id"]
+
+
+def test_discard_skips_summary_recovery_at_same_head(rig):
+    rig.outcome = {"status": "active"}
+    assert rig.run() == 1
+    old = rig.record()
+    rig.outcome = receipt()
+    assert rig.run("--discard") == 0
+    assert rig.record().data["status"] == "abandoned"
+    assert not (old.path / "summary.md").exists()
+
+
+def test_discard_clears_quota_pause_that_cannot_resume(rig, capsys):
+    rig.outcome = receipt(code=1, elapsed=100_000, quota=True)
+    assert rig.run() == 75
+    rig.head = OTHER
+    assert rig.run("--resume", head=OTHER) == 1
+    assert capsys.readouterr().err == (
+        "The previous attempt belongs to a different task or approved checkout. "
+        "Use --discard to clear it or --leave to inspect.\n"
+    )
+    rig.head = HEAD
+    assert rig.run("--resume") == 1
+    assert capsys.readouterr().err == "The recorded task has exhausted its active deadline. Use --discard or --leave.\n"
+    assert rig.run("--discard") == 0
+    assert rig.record().data["status"] == "abandoned"
+
+
+@pytest.mark.parametrize(
+    "problem", ["task", "branch", "brief", "model", "effort", "account", "checkout", "turn", "summary"]
+)
+def test_failed_relaunch_does_not_abandon_previous(rig, monkeypatch, capsys, problem):
+    rig.outcome = receipt(status="interrupted", code=-9)
+    assert rig.run() == 130
+    old = rig.record()
+    original = (old.path / "state.json").read_bytes()
+    rig.head = OTHER
+    rig.outcome = receipt()
+    kwargs = {"head": OTHER}
+    expected = {
+        "task": "The previous attempt belongs to a different task or approved checkout. "
+        "Use --discard to clear it or --leave to inspect.",
+        "brief": "Approved brief differs from the recorded attempt. Use --discard or --leave.",
+        "model": "Relaunch differs from the recorded model or effort. Use --discard or --leave.",
+        "effort": "Relaunch differs from the recorded model or effort. Use --discard or --leave.",
+        "account": "Requested model is unavailable for this account.",
+        "checkout": "Clone checkout changed during preflight.",
+        "summary": "Task summary is missing, stale, redirected or malformed.",
+    }
+    expected["branch"] = expected["task"]
+    if problem in {"task", "branch", "model", "effort"}:
+        kwargs[problem] = "feat/other" if problem == "branch" else "other" if problem != "effort" else "high"
+        if problem == "branch":
+            rig.branch = kwargs["branch"]
+    elif problem == "brief":
+        (rig.root / "approved.md").write_bytes(b"Changed synthetic brief.\n")
+    elif problem == "account":
+        rig.selection = "Requested model is unavailable for this account."
+    elif problem == "checkout":
+        monkeypatch.setattr(launcher.session_host, "verify_tool_inventory", lambda *_: setattr(rig, "head", HEAD))
+    elif problem == "turn":
+        rig.outcome = receipt(status="interrupted", code=-9)
+    else:
+        rig.summary = False
+
+    assert rig.run("--discard-and-relaunch", **kwargs) == (130 if problem == "turn" else 1)
+    if problem != "turn":
+        assert capsys.readouterr().err == expected[problem] + "\n"
+    assert (old.path / "state.json").read_bytes() == original
+    if problem in {"turn", "summary"}:
+        assert rig.record().data["previous"] == old.data["run_id"]
+    else:
+        assert rig.record().data == old.data
+        assert rig.run("--discard") == 0
+        assert rig.record().data["status"] == "abandoned"
 
 
 def test_finished_writer_is_reconciled_without_another_turn(rig):

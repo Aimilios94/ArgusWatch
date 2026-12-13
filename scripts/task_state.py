@@ -157,12 +157,10 @@ class Record:
             data = json.loads(read_regular(marker, 1024))
         except FileNotFoundError:
             return None
-        record = cls.named(records, data["run_id"])
-        if record.data["previous"] is not None:
-            previous = cls.named(records, record.data["previous"])
-            if previous.data["status"] != "abandoned":
-                previous.update(status="abandoned", replacement=record.data["run_id"])
-        return record
+        return cls.named(records, data["run_id"])
+
+    def activate(self):
+        save(self.path.parent / "active.json", {"run_id": self.data["run_id"]})
 
     @classmethod
     def start(cls, records, task, fields, previous=None):
@@ -185,9 +183,6 @@ class Record:
             segment=None,
             **fields,
         )
-        save(records / "active.json", {"run_id": run_id})
-        if previous is not None:
-            previous.update(status="abandoned", replacement=run_id)
         return record
 
 

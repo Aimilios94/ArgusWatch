@@ -66,23 +66,30 @@ class Parser(session_checks.ConsoleParser):
 
 def arguments(argv):
     parser = Parser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--task", required=True, help="task ID")
-    parser.add_argument("--brief", required=True, type=Path, help="approved Markdown file relative to trusted main")
-    parser.add_argument("--branch", required=True, help="approved feat/ or chore/ branch in the clone")
-    parser.add_argument("--head", required=True, help="approved full clone commit SHA")
-    parser.add_argument("--model", required=True, help="exact account model ID")
-    parser.add_argument("--effort", required=True, choices=EFFORT)
-    parser.add_argument("--deadline", required=True, type=int, help="active seconds, 1 through 86400")
+    parser.add_argument("--task", help="task ID")
+    parser.add_argument("--brief", type=Path, help="approved Markdown file relative to trusted main")
+    parser.add_argument("--branch", help="approved feat/ or chore/ branch in the clone")
+    parser.add_argument("--head", help="approved full clone commit SHA")
+    parser.add_argument("--model", help="exact account model ID")
+    parser.add_argument("--effort", choices=EFFORT)
+    parser.add_argument("--deadline", type=int, help="active seconds, 1 through 86400")
     choices = parser.add_mutually_exclusive_group()
     choices.add_argument("--resume", action="store_true", help="resume a confirmed quota pause")
-    choices.add_argument("--discard-and-relaunch", action="store_true", help="relaunch an interrupted task")
+    choices.add_argument("--discard", action="store_true", help="discard the stopped attempt without launching")
+    choices.add_argument(
+        "--discard-and-relaunch", action="store_true", help="relaunch a stopped task at an approved head"
+    )
     choices.add_argument("--leave", action="store_true", help="inspect and preserve a previous attempt")
     choices.add_argument(
         "--preview", action="store_true", help="validate arguments without checking or dispatching a task"
     )
     args = parser.parse_args(argv)
+    profile = (args.task, args.brief, args.branch, args.head, args.model, args.effort, args.deadline)
+    if args.discard and all(value is None for value in profile):
+        return args
     if (
-        not task_state.TASK.fullmatch(args.task)
+        None in profile
+        or not task_state.TASK.fullmatch(args.task)
         or not BRANCH.fullmatch(args.branch)
         or any(part.startswith(".") or part.endswith(".lock") for part in args.branch.split("/"))
         or args.branch.endswith(".")
@@ -729,7 +736,7 @@ def record_outcome(record, log, receipt):
     )
 
 
-def reconcile(record, root, clone, env, current):
+def reconcile(record, root, clone, env, current, *, discard):
     state = record.data
     if state["status"] in ("running", "verifying"):
         report_recovery(state, current)
@@ -741,7 +748,7 @@ def reconcile(record, root, clone, env, current):
     if state["status"] == "prepared":
         record.update(status="interrupted", last_status="before spawn")
     report_recovery(state, current)
-    if state["status"] == "exited":
+    if state["status"] == "exited" and not discard and current[:2] == (state["branch"], state["head"]):
         complete(record, clone, current)
         return True
     return False
@@ -778,6 +785,7 @@ def dispatch(record, root, clone, env, prompt, remaining, identity, *, resume):
         fresh = time.time_ns()
         task_state.fresh_folder(clone, record.data["clone_run"])
         updates["summary_since_ns"] = fresh
+        record.activate()
     record.update(**updates)
     try:
         interruption = stream_turn(
@@ -812,17 +820,20 @@ def dispatch(record, root, clone, env, prompt, remaining, identity, *, resume):
     raise Refused("Task did not complete. Owned container process has exited.")
 
 
-def choose_previous(previous, args, current, base, digest):
+def choose_previous(previous, args, base, digest):
     if previous is None or previous.data["status"] in ("completed", "abandoned"):
         if args.resume or args.discard_and_relaunch:
             raise Refused("No recoverable attempt was found.")
         return None
     state = previous.data
-    if args.task != state["task"] or (args.branch, args.head) != (state["branch"], state["head"]):
-        raise Refused("The previous attempt belongs to a different task or approved checkout.")
+    if args.task != state["task"] or args.branch != state["branch"] or (args.resume and args.head != state["head"]):
+        raise Refused(
+            "The previous attempt belongs to a different task or approved checkout. "
+            "Use --discard to clear it or --leave to inspect."
+        )
     if state["status"] == "paused by limit":
         if not args.resume:
-            raise Refused("Task is paused by limit. Use --resume or --leave.")
+            raise Refused("Task is paused by limit. Use --resume, --discard or --leave.")
         if session_uuid(state["session"]) is None or (args.model, args.effort, args.deadline, digest, base) != (
             state["model"],
             state["effort"],
@@ -830,16 +841,14 @@ def choose_previous(previous, args, current, base, digest):
             state["brief_digest"],
             state["base"],
         ):
-            raise Refused("Resume differs from the recorded task profile.")
+            raise Refused("Resume differs from the recorded task profile. Use --discard or --leave.")
     else:
         if not args.discard_and_relaunch:
-            raise Refused("Task is unfinished. Use --discard-and-relaunch or --leave.")
-        if current[2]:
-            raise Refused("A clean clone checkout is required to relaunch.")
+            raise Refused("Task is unfinished. Use --discard, --discard-and-relaunch or --leave.")
         if digest != state["brief_digest"]:
-            raise Refused("Approved brief differs from the recorded attempt.")
+            raise Refused("Approved brief differs from the recorded attempt. Use --discard or --leave.")
         if (args.model, args.effort) != (state["model"], state["effort"]):
-            raise Refused("Relaunch differs from the recorded model or effort.")
+            raise Refused("Relaunch differs from the recorded model or effort. Use --discard or --leave.")
     return previous
 
 
@@ -852,9 +861,17 @@ def launch(args, root, clone, gate):
         if (
             previous is not None
             and previous.data["status"] not in ("completed", "abandoned")
-            and reconcile(previous, root, clone, env, current)
+            and reconcile(previous, root, clone, env, current, discard=args.discard)
             and (args.leave or args.task == previous.data["task"])
         ):
+            return 0
+        if args.discard:
+            if previous is None or previous.data["status"] in ("completed", "abandoned"):
+                raise Refused("No recoverable attempt was found.")
+            if checkout(clone)[2]:
+                raise Refused("A clean clone checkout is required.")
+            previous.update(status="abandoned")
+            PRINT("Previous attempt abandoned. Its evidence is preserved.")
             return 0
         if args.leave:
             PRINT("Launcher records left for inspection.")
@@ -870,12 +887,12 @@ def launch(args, root, clone, gate):
         current = checkout(clone)
         base = approved_checkout(clone, args, current, clean=not args.resume)
         brief, digest = read_brief(root, args.brief)
-        previous = choose_previous(previous, args, current, base, digest)
+        previous = choose_previous(previous, args, base, digest)
         saved = previous.data if args.resume else None
         model = saved["model"] if saved is not None else args.model
         remaining = args.deadline * 1000 - (saved["active_ms"] if saved is not None else 0)
         if remaining <= 0:
-            raise Refused("The recorded task has exhausted its active deadline.")
+            raise Refused("The recorded task has exhausted its active deadline. Use --discard or --leave.")
         identity = service_identity(root, env)
         preflight(root, env, model, clone, identity[1])
         record = (
@@ -905,7 +922,10 @@ def launch(args, root, clone, gate):
             or service_identity(root, env) != identity
         ):
             raise Refused("Clone checkout changed during preflight.")
-        return dispatch(record, root, clone, env, prompt, remaining, identity, resume=args.resume)
+        result = dispatch(record, root, clone, env, prompt, remaining, identity, resume=args.resume)
+        if result == 0 and args.discard_and_relaunch:
+            previous.update(status="abandoned", replacement=record.data["run_id"])
+        return result
 
 
 def main(argv=None, *, root=ROOT, clone=CLONE, gate=GATE):
