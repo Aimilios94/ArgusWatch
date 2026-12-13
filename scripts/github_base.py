@@ -38,8 +38,15 @@ def refresh(main=MAIN, clone=CLONE, gate=GATE):
             ["git", "-C", str(directory), *args], capture_output=True, check=True, text=True, timeout=60
         ).stdout.strip()
 
+    directories = (main, gate, clone)
+    for directory in directories:
+        try:
+            git(directory, "config", "--local", "merge.directoryRenames", "false")
+        except (OSError, subprocess.SubprocessError) as error:
+            raise BaseError("Could not disable Git directory rename detection.") from error
+
     expected = None
-    for directory in (main, gate, clone):
+    for directory in directories:
         try:
             if directory == clone:
                 if git(clone, "remote"):

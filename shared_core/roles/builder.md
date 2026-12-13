@@ -6,6 +6,6 @@ Only the builder moves individually approved tests under rule 2. The owner insta
 
 When the owner says "before X, show me Y", stop there: show Y and do not start X until the owner answers.
 
-Read `docs/learning/expertise/claude.md` before the builder task. Review pending lessons at start and verify new or revised lessons before closeout, using `shared_core/lessons/index.md`.
+Read `docs/learning/expertise/claude-builder.md` before the builder task. Review pending lessons at start and verify new or revised lessons before closeout, using `shared_core/lessons/index.md`.
 
 Before every log commit, count the lines of `docs/learning/routing.md` and `docs/learning/process.md`; if either would pass 140, first move its oldest rows to its archive file.

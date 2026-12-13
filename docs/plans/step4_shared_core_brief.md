@@ -21,7 +21,7 @@ c. A generator script that builds every entry file from the core (CLAUDE.md, the
 d. A gate check: the gate fails if any roster model's generated files are stale.
 e. Applied lessons: every `/end-session` lesson ends in a real change (rule, expertise, skill, test or hook) in the shared core for all models, unless the owner says it is model-specific or a reason is written down. A lesson with no change raises an alarm.
 f. Reviewer-gap fixes:
-   - model tags on lessons, and a new `docs/learning/expertise/claude.md`;
+   - model tags on lessons, and a new `docs/learning/expertise/claude-builder.md`;
    - `scripts/harvest_check.py` trend alarm (median of the last 5 vs the previous 5);
    - recurring bug type alarm (3 or more);
    - a "worked well" line (passed the gate first time, 0 fix rounds);
