@@ -11,3 +11,11 @@ For a locked test, also record `- lock-approval: A-identifier` and `- mutation: 
 - coder: the Codex clone gets the same setting; run no merge that moves files into a locked folder.
 - reviewer: flag a diff that adds or moves a file under `checks/locked/` without the recorded approval.
 - relay: no merges, so no change.
+
+## L-20261213-07
+
+- action: AGENTS rule 13: only the owner changes the Claude project files; a design change updates the rules it makes stale in the same PR.
+- builder: change no file under the Claude project folder; give the owner the install steps.
+- coder: prepare command changes in shared_core/commands/ only; correct stale rule text in the same change.
+- reviewer: flag a rule left stale by the design in the diff, and any change under a fenced path that no owner step explains.
+- relay: edits no files; relays the owner's install and copy steps.
