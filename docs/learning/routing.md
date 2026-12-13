@@ -123,9 +123,7 @@ One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails
 
 One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
 
-- 2026-12-12 16:11–16:11 UTC, mechanical finish (small), Codex GPT-6.2 Sol (`gpt-6.2-sol`), medium per owner. Added the vault handoff and finalized the commit. Tokens and usage delta n/a. No additional fix rounds or formal gates. Prior container suite and mutation results carried forward.
 
-- 2026-12-12 18:45–18:56 UTC, shared core 4a.1 (medium, source extraction and validator), Codex GPT-6.2 Sol medium planned and observed. Phase commit contains this row, started at `56975cb`. Container checks passed, 18 tests and 7/7 mutations, one retry after formatting the descriptor arrays. Host gate and Vibe review pending. At verification the session had recorded 75,861 uncached-input plus output tokens and the 5-hour window went from 66% to 60% left.
 - 2026-12-12, 4a.2 deviation: the Codex container's offline cache had no Linux Ruff wheel, so Codex ran Ruff on the Windows host (its code had no review yet). The builder's verification ran the branch code only in the gate's Linux-only container.
 
 - 2026-12-12 20:25–20:39 UTC, shared core 4a.3 (large, delivery and migration), Codex GPT-6.2 Sol medium per the session assignment. One fix round, 214 container tests passed, 3 skipped, 5/5 mutations killed, no formal gate or Vibe review. Owner reported 43% five-hour and 91% weekly remaining at start. Ending usage and tokens n/a. Builder review and Windows rehearsal pending.
@@ -137,3 +135,5 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - 2026-12-13, review of the trimmed 4b head e999f35: Vibe mistral-large-4-0 medium, CLEAN, 2 low, both false positives (1 on the fix-rounds guard by builder reading; 1 about a missing Date cell, probed later: false positive), 81,326 tokens, reported cost 0, 226 s, prompt diff 174,925 characters.
 - 2026-12-13 15:47 UTC, start log (reset-aware rule): guide rename fix round 1, Codex GPT-6.2 Sol medium, 27% of the 5-hour window left, 3 min to reset, usual cost about 6%.
 - 2026-12-13 15:37–15:41 UTC, guide rename (small, rename, test and git setting), Codex GPT-6.2 Sol medium planned and actual, 80,198 tokens, 5h 67% -> 73% used, one fix round follows (pointer test).
+- 2026-12-13 15:46–15:47 UTC, guide rename fix round 1 (small, one test), Codex GPT-6.2 Sol medium planned and actual, 15,260 tokens, 5h 73% -> 74%, 6/6 mutations.
+- 2026-12-13, review of guide rename head b603b1c: Vibe mistral-large-4-0 medium, CLEAN, no findings, 149 s, prompt 83,087 characters.
