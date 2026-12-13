@@ -34,7 +34,7 @@ Keep the commits separate by part; the builder commits.
    Nothing else in the image changes.
 3. `.gitignore`: ignore `docker/codex/wheels/`.
 4. `scripts/codex_image.ps1`, run by name on the host, Windows PowerShell 5.1:
-   * `-DryRun -Root <temporary copy>`: downloads the wheels into the copy and checks every hash. It tags, builds and
+   * `-DryRun` (optional `-Root`; the default is the script's own checkout, so run it from inside a temporary copy): downloads the wheels into the copy and checks every hash. It tags, builds and
      restarts nothing.
    * No switch: tags the current image `arguswatch-codex:pre-checks` (it refuses to overwrite that tag), downloads the
      wheels in a throwaway `python:3.12.16-slim-trixie` container (`pip download --require-hashes
