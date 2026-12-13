@@ -348,6 +348,14 @@ def check(
     fired_now = set()
     usage_text = _read(root / "docs/USAGE.md")
     runs = table(usage_text, "Date")
+    for index, row in enumerate(runs, 1):
+        day = row["Date"]
+        if (
+            re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day)
+            and day >= "2026-12-13"
+            and not harvest_signals.PR.fullmatch(row.get("PR id", ""))
+        ):
+            out.append(f"ERROR USAGE.md data row {index}: missing or invalid PR number (expected #123).")
     findings, finding_notes = harvest_signals.recurring(harvest_signals.finding_rows(_read(learning / "findings.md")))
     losses, loss_notes = harvest_signals.event_losses(root)
     trends, trend_notes = [], []

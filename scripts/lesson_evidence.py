@@ -218,10 +218,14 @@ class Lesson:
     line: str
     suffix: str
 
+    @property
+    def wording(self):
+        return self.line if self.label.startswith("line-") else self.line.rsplit(" · ", 1)[0]
+
     def tags(self):
         if self.label.startswith("line-"):
             raise EvidenceError("Missing or invalid id tag.")
-        fields = self.line.rsplit(" · ", 1)[0].split(" · ", 2)
+        fields = self.wording.split(" · ", 2)
         if len(fields) != 3 or not re.fullmatch(r"- [0-9]{4}-[0-9]{2}-[0-9]{2}", fields[0]) or not all(fields):
             raise EvidenceError("Expected date, event and next action before the tags.")
         tags = {}
@@ -424,10 +428,12 @@ def verify_evidence(repo, tags, block, *, historical=False):
             raise EvidenceError("Skill evidence needs a measurement in the skill-use log.")
 
 
-def disposition(lesson, repo, today, previous, *, historical=False):
+def disposition(lesson, repo, today, previous, *, historical=False, reworded=False):
     tags = lesson.tags()
     if previous and previous.line != lesson.line and int(tags["rev"]) <= int(previous.tags()["rev"]):
         raise EvidenceError("A materially revised lesson must advance its rev tag.")
+    if reworded and not tags.get("evidence"):
+        raise EvidenceError("A reworded lesson needs verified evidence.")
     scope = role_scope(tags, repo)
     row = {"id": tags["id"], "type": tags["type"], "scope": scope, "model": tags["model"]}
     block = section(repo.current[APPLIED], tags["id"])
@@ -445,6 +451,24 @@ def disposition(lesson, repo, today, previous, *, historical=False):
     return {**row, "status": "pending", "next_review": review_date(tags, today)}
 
 
+def reworded_lessons(previous, current, tagged_before):
+    paired = tagged_before.keys() & {lesson.label for lesson in current}
+    old_wording = Counter(lesson.wording for lesson in previous if lesson.label not in paired)
+    new_wording = Counter(lesson.wording for lesson in current if lesson.label not in paired)
+    # Legacy rows have no stable identity. If wording disappeared, added wording
+    # may be its replacement (including a merge) and needs evidence.
+    replacements = new_wording - old_wording if old_wording - new_wording else Counter()
+    return {
+        lesson.label
+        for lesson in current
+        if (
+            lesson.wording != tagged_before[lesson.label].wording
+            if lesson.label in paired
+            else lesson.wording in replacements
+        )
+    }
+
+
 def check(repo, today, *, gate=False, alarms=None, cohort=None):
     previous = ledger(repo.before.get(LESSONS))
     current = ledger(repo.current.get(LESSONS))
@@ -452,6 +476,7 @@ def check(repo, today, *, gate=False, alarms=None, cohort=None):
         raise EvidenceError("Missing or invalid applied lesson index.")
     history = Counter(lesson.line for lesson in previous)
     tagged_before = {lesson.label: lesson for lesson in previous if not lesson.label.startswith("line-")}
+    reworded = reworded_lessons(previous, current, tagged_before)
     seen, results = set(), []
     for lesson in current:
         tagged = not lesson.label.startswith("line-")
@@ -470,7 +495,7 @@ def check(repo, today, *, gate=False, alarms=None, cohort=None):
             if cohort is not None and not unchanged:
                 cohort.add(lesson.label)
             historical = unchanged and "evidence" in lesson.tags()
-            result = disposition(lesson, repo, today, old, historical=historical)
+            result = disposition(lesson, repo, today, old, historical=historical, reworded=lesson.label in reworded)
             if cohort is not None:
                 tags = lesson.tags()
                 result["revision"] = int(tags["rev"])

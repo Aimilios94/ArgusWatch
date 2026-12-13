@@ -20,8 +20,8 @@ def write(root, path, text):
     target.write_text(text, encoding="utf-8", newline="\n")
 
 
-def row(run, *, pr="", fixes="0", outcome="", failures="0"):
-    return f"| {TODAY} | {run} | S 0→1 | n/a | {fixes} | 0 | {failures} | {pr} | {outcome} |\n"
+def row(run, *, pr="", fixes="0", outcome="", failures="0", day=TODAY):
+    return f"| {day} | {run} | S 0→1 | n/a | {fixes} | 0 | {failures} | {pr} | {outcome} |\n"
 
 
 def summary(root, run, outcome, measurements="", practice=""):
@@ -70,6 +70,24 @@ def test_median_windows(tmp_path):
     assert any(line.startswith("PR TREND Codex / sol / pp unavailable") for line in out)
     assert any(line.startswith("PR TREND first full gate unavailable") for line in out)
     assert any(line.startswith("PR TREND Vibe / large / tokens unavailable") for line in out)
+
+
+@pytest.mark.parametrize("pr", ["", "n/a", "#0", "#42"])
+def test_new_usage_row_requires_pr_number(tmp_path, pr):
+    usage = (
+        USAGE
+        + row("old", day="2026-12-12")
+        + row("new", pr=pr)
+        + row("next-day", day="2026-12-14")
+        + row("undated", day="unknown")
+    )
+    write(tmp_path, "docs/USAGE.md", usage)
+    out = harvest_check.check(tmp_path, TODAY, write=False)
+    error = "ERROR USAGE.md data row {}: missing or invalid PR number (expected #123)."
+    assert [line for line in out if line.startswith("ERROR")] == (
+        [error.format(3)] if pr == "#42" else [error.format(2), error.format(3)]
+    )
+    assert f"PR TREND unavailable: {1 if pr == '#42' else 0} of 10 completed PRs" in out
 
 
 @pytest.mark.parametrize(

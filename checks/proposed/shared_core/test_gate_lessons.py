@@ -176,6 +176,92 @@ def test_gate_fails_invalid_check(checkout, capsys, monkeypatch, problem):
     assert not (root / "docs/learning/alarms.md").exists()
 
 
+@pytest.mark.parametrize(
+    ("change", "proof", "error"),
+    [
+        ("legacy-date", "reason", "A reworded lesson needs verified evidence."),
+        ("legacy-date", "verified", ""),
+        ("legacy-date", "wrong-digest", "Wrong digest for expertise evidence."),
+        ("legacy-tags", "reason", ""),
+        ("tagged-event", "reason", "A reworded lesson needs verified evidence."),
+        ("tagged-tags", "reason", ""),
+        ("merge", "reason", "A reworded lesson needs verified evidence."),
+        ("addition", "reason", ""),
+    ],
+)
+def test_reworded_lesson_needs_verified_evidence(checkout, capsys, change, proof, error):
+    root, run = checkout
+    wording, tags = LESSON.rsplit(" · ", 1)
+    old = wording
+    if change.startswith("tagged-"):
+        old = LESSON + "expertise " + GOOD
+        tags = tags.replace("rev=1", "rev=2")
+    if change == "merge":
+        old += "\n- 2026-12-12 · Skipped review · Recheck the diff"
+    ledger(root, old)
+    base = commit(root)
+    git(root, "update-ref", "refs/remotes/github/master", base)
+
+    if change == "legacy-date":
+        wording = wording.replace("2026-12-13", "2026-12-12")
+    elif change == "tagged-event":
+        wording = wording.replace("Missed a test", "Missed the Linux test")
+    elif change in {"merge", "addition"}:
+        wording = wording.replace("Verify the change", "Verify the change and recheck the diff")
+    if change == "addition":
+        wording = old + "\n" + wording
+
+    details = GOOD
+    if proof != "reason":
+        path = "docs/learning/expertise/claude.md"
+        directive = "shared_core/lessons/applied.md"
+        action = "- action: Keep the old wording.\n- builder: Check it.\n- coder: Keep it.\n- reviewer: Review it.\n- relay: Report it."
+        write(root, path, "## Closeout\nKeep the old wording.\n")
+        write(root, directive, "# Applied lessons\n\n## L-20261213-99\n" + action + "\n")
+        digest = hashlib.sha256(b"Keep the old wording.").hexdigest() if proof == "verified" else "0" * 64
+        action_digest = hashlib.sha256(action.encode()).hexdigest()
+        details = f'evidence="{path}#Closeout@diff:{digest};{directive}#L-20261213-99@diff:{action_digest}"'
+    ledger(root, f"{wording} · {tags}expertise {details}")
+    commit(root)
+
+    code = int(bool(error))
+    assert invoke(root, run) == code
+    gate_output = CORE + (f"LESSON FAIL L-20261213-99: {error}\n" + PASS.replace("PASS", "FAIL") if error else PASS)
+    assert capsys.readouterr().out == gate_output
+    assert lesson_evidence.main(["--root", str(root), "--base", base]) == code
+    lesson = json.loads(capsys.readouterr().out)["lessons"][0]
+    if error:
+        assert lesson == {"id": "L-20261213-99", "status": "failed", "error": error}
+    else:
+        assert lesson["status"] == ("applied" if proof == "verified" else "pending")
+
+
+def test_rewording_pairs_tagged_lessons_by_id(checkout, capsys):
+    root, run = checkout
+    tagged = LESSON + "expertise " + GOOD
+    legacy = "- 2026-12-12 · Skipped review · Recheck the diff"
+    addition = LESSON.replace("L-20261213-99", "L-20261213-98").replace("Missed a test", "Missed a platform")
+    addition += "expertise " + GOOD
+    ledger(root, tagged + "\n" + legacy)
+    git(root, "update-ref", "refs/remotes/github/master", commit(root))
+
+    ledger(root, tagged + "\n" + legacy + "\n" + addition)
+    commit(root)
+    assert invoke(root, run) == 0
+    assert capsys.readouterr().out == CORE + PASS
+
+    replacement = legacy + " · " + tagged.rsplit(" · ", 1)[1].replace("rev=1", "rev=2")
+    ledger(root, replacement + "\n" + addition)
+    commit(root)
+    assert invoke(root, run) == 1
+    assert capsys.readouterr().out == (
+        CORE
+        + "LESSON FAIL L-20261213-99: A reworded lesson needs verified evidence.\n"
+        + "LESSON FAIL L-20261213-98: A reworded lesson needs verified evidence.\n"
+        + PASS.replace("PASS", "FAIL")
+    )
+
+
 @pytest.mark.parametrize("operation", ["gate", "generate", "double-failure"])
 def test_failed_event_write_recorded_without_changing_result(checkout, capsys, monkeypatch, operation):
     root, run = checkout

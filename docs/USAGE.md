@@ -1,6 +1,6 @@
 # Usage
 
-One row per run, appended by /end-session.
+One row per PR, appended by /end-session.
 Mode records whether the run used `budget` or `normal` mode.
 "My minutes" is the user's rough estimate (approvals, copies, checks).
 Cell formats (read by `scripts/harvest_check.py`; any other text, empty included, is skipped, never guessed,
@@ -10,9 +10,9 @@ free text such as the euros may follow; token runs are compared only with token 
 Codex tokens go in the Codex cell as `T 0.43M`; Gate failures (red gate runs, expected ones left out) and Vibe findings
 (all severities) are one number per PR, `n/a` if not counted: these feed the mode comparison in `routing.md`;
 `n/a` otherwise only in Codex % and Fix rounds (a run without Codex); n/a anywhere else is reported as skipped.
-PR trends use completed PRs in log order. Add one explicit `#123` PR id per linked run. Leave historical
-and multi-PR session rows without an id. Record the PR's first full gate outcome as `PASS` or `FAIL` on
-the row for the run that ran it. Leave it empty when unavailable. Retries and Linux-only PARTIAL results
+PR trends use completed PRs in log order. Each row dated 2026-12-13 or later needs an explicit `#123` PR id.
+If the PR is pending creation, add its number on the same PR branch as soon as it exists. Record the PR's
+first full gate outcome as `PASS` or `FAIL`. Leave it empty when unavailable. Retries and Linux-only PARTIAL results
 do not establish a first full gate outcome.
 
 In `runs/<run>/summary.md`, add a `### Harvest evidence` section with `First full gate: PASS` or
