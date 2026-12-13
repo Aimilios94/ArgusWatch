@@ -48,6 +48,7 @@ Plan: `docs/PLAN.md` (the only master plan; any rule change updates it in the sa
 26. Every surface (PLAN point 53): every rule or workflow change states how it applies to each agent and surface (Claude Code, Codex, Vibe, Dot), or why it doesn't. A gap found later is logged in `docs/learning/findings.md` as a "surface gap" finding; a second gap on the same rule sends that rule back for a fix.
 
 27. Claude Code, Codex, Vibe and Dot omit AI attribution from commits, PR descriptions and comments. Never add a `Co-Authored-By` trailer or a “Generated with/by” line. Headless PR creation uses `gh pr create --body-file` with a substantive description.
+28. Autonomy (13 Dec; all roles and models): do without asking: Vibe reviews, host test reruns, local commits, Codex launches within the budget rule, the first fix round after a failed check, archiving logs, records branches, splitting a PR when size requires it; report each in one short line at the end. Stop and ask for: push and PR, lock moves, installs and `Copy-Item` (anything in `.claude`, `.vibe` or `checks/locked`), `DECISIONS.md` rows, a second fix round, escalation to Astra, scope changes, anything that cannot be undone. Log every step as `asked` or `alone` in `docs/learning/autonomy.md`, with the owner's minutes per PR; at `/end-session` a step done alone that caused a problem moves back to asking. Revert by removing this rule.
 
 ## MCP tools you write
 1. Each agent sees only the tools on its role card (filtered in code).

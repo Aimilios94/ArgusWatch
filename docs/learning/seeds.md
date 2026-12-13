@@ -6,6 +6,7 @@ Written by the builder; cap: 150 lines.
 
 | Component | Plan | Seeded by | Collected in | Since | Data |
 |-----------|------|-----------|--------------|-------|------|
+| Autonomy lists | PLAN 56, AGENTS rule 28 | steps asked or done alone, problems, owner minutes per PR | `docs/learning/autonomy.md` | 13 Dec 2026 | first rows 13 Dec |
 | Evals, golden set | Phase 3, items 27–28 | real bugs with the tests that caught them | `docs/learning/findings.md`, `checks/locked/` | locked tests week 1; findings 5 Dec 2026 | yes |
 | Model router | Phase 2, item 19 | model and effort per task type; cost and fix rounds per run | `docs/learning/routing.md`, `docs/USAGE.md` | 5 Dec 2026 | routing yes; USAGE no rows yet |
 | Hermes skills | Phase 6, item 53 | repeated procedures and their counts | `docs/learning/skill-candidates.md` | 5 Dec 2026 | yes |

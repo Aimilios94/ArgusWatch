@@ -114,3 +114,5 @@ The five phase runs report 27/27 kills, including the pilot-limit mutation in bo
 
 - 2026-12-13 Applied lessons and closeout moved from prose reminders to tagged evidence or dated review with a required passing check. Track verified and pending IDs.
 - 2026-12-13 Claude Code start moved from a capacity-label model rule to Sonnet 5.5 medium by default and Opus 5.5 medium for design-heavy work. The builder guide records the workflow. Measure planned versus actual model and effort in routing.
+- 2026-12-13 mutation check, guide rename: 8 killed, 5 survived, then 6/6 after the pointer test; fence rule tests 8/8; guard commands test 24/28, then 41/42 with the survivor equivalent (PR #56).
+- 2026-12-13 Harness: rule 13 owner-only Claude project files, deny rules, merge directory-rename detection off, reset-aware Codex start rule, autonomy rule 28. Measure as each PLAN point says.
