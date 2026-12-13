@@ -80,7 +80,8 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-13 | Offline pytest and Ruff in the Codex container; author model: Codex (GPT-6.2 Sol medium) | implementation and tests, medium | Codex GPT-6.2 Sol, medium (planned: same) | n/a (pre-review). pytest in container: yes, from a leftover copy under `runs/` of the 4a.2 run, not the image (165 passed, 2 skipped, 4 deselected). Ruff in container: no (unavailable). Launch: hand-typed `codex exec` by the builder, 45-min limit; blocked commands: none | 0 | 115,253 | 10:48:52–10:55:48 |
 | 2026-12-13 | #53 review row (carried over): see Reviews | review | Mistral Large 4, medium | full gate PASS win 1327/0/44, linux 1353/0/18, CORE PASS | 0 | 30,179 | n/a |
 | 2026-12-13 | Container checks mutation run (aeb3c47) | mutation check and proposed-test fix, small | Codex GPT-6.2 Sol, medium (planned: same) | n/a. Codex container pytest 5 passed, 2 skipped, 4 deselected. Mutations 19/24 before and 24/24 after, with one equivalent excluded. Ruff unavailable. Launch: hand-typed, blocked commands: none | 1 | 90,984 | 11:06:40–11:12:30 |
-| 2026-12-13 | Container checks fix: `codex_image.ps1` default root (builder-authored, author model: Claude) | fix, tiny | Claude Sonnet 5.5, medium | n/a (before review) | 1 | n/a | n/a |
+| 2026-12-13 | Container checks fix: `codex_image.ps1` default root (builder-authored, author model: Claude) | fix, tiny | Claude Sonnet 5.5, medium | review CLEAN, Linux-only gate 1353/0/18; rebuild by the owner (local 80663c4734a8, pre-checks e893f380ceab), live tests 13 passed; leftover pytest copy deleted from the Codex clone | 1 | n/a | n/a |
+| 2026-12-13 | Container live tests: skip fixture with `ARGUS_REQUIRE_LIVE` (builder-authored, author model: Claude) | test fix, tiny | Claude Sonnet 5.5, medium | four cases shown before the lock | 1 | n/a | n/a |
 
 ## Reviews
 
@@ -114,6 +115,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-12 | Step 4 part2 PR head (cbb6f32), attempt 3: CLEAN, PR #51 | Mistral Large 4, medium, via the worker | 3 low (no test at the 8,192-byte evidence cap, `core_gate.py:103`; the two event-write warnings, `gate.py:511` and `generate_core.py:173`, planned as a 4b alarm); open | 0 | 83,175 | n/a (227.81 s elapsed, $0 reported; prompt 174,921 characters) |
 | 2026-12-12 | #53 closeout (f82b0b6) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 30,179 | n/a (42.98 s) |
 | 2026-12-13 | Codex container checks (aeb3c47) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it missed the empty `$PSScriptRoot` default that stops `codex_image.ps1` without `-Root`) | 0 | 60,373 | n/a (188.45 s elapsed, $0 reported) |
+| 2026-12-13 | Codex container checks, script fix (3201b15) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 58,364 | n/a (97.56 s elapsed, $0 reported) |
 
 ## Review size and time per PR
 

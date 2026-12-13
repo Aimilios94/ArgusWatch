@@ -79,7 +79,7 @@ tokens, 42.98 s).
 3. The builder shows the script, then shows the owner its dry run on a temporary copy on the host. The owner runs the
    real rebuild by name.
 4. Live checks: the new ones and the existing `checks/locked/codex/` integration tests, including
-   `test_sandbox_has_no_network`.
+   `test_sandbox_has_no_network`. Command: `$env:ARGUS_REQUIRE_LIVE='1'; uv run pytest -m integration -k "container_live or codex_fence_live"` (13 passed; with the variable an unreachable container fails instead of skipping; then `Remove-Item Env:ARGUS_REQUIRE_LIVE`).
 5. Lock (one approval listing each `git mv`), host gate, PR. The owner merges.
 
 A move to GPT-6.2 Astra after 2 failed gates needs the owner's OK first.
