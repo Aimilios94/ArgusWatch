@@ -8,14 +8,21 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 from collections import Counter
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 if __package__:
+    from . import harvest_check
+    from .learning_review import ARCHIVE, valid_date
     from .shared_core import HEADING, ROLES, CoreError, checked_path
 else:
+    import harvest_check
+    from learning_review import ARCHIVE, valid_date
+
     from shared_core import HEADING, ROLES, CoreError, checked_path
 
 LESSONS = "docs/LESSONS.md"
@@ -45,6 +52,10 @@ TYPES = {
 
 class EvidenceError(ValueError):
     """Fixed diagnostic for invalid inputs or an unverified claim."""
+
+
+class ExpiredDeferral(EvidenceError):
+    """The recorded follow-up date has passed."""
 
 
 def git(root, *args, allowed=(0,)):
@@ -105,6 +116,7 @@ class Repository:
         paths |= {
             re.sub(r"^checks/locked/", "checks/proposed/", path) for path in paths if path.startswith("checks/locked/")
         }
+        paths.add(ARCHIVE)
         self.current = {}
         for path in sorted(paths):
             item = checked_path(root, path)
@@ -117,6 +129,18 @@ class Repository:
             key: (self.tree(start, paths), self.tree(end, paths) if end else self.current, changed)
             for key, (start, end, changed) in self.deltas.items()
         }
+
+    def current_section(self, path, anchor):
+        # Unchanged evidence must still be a Git-discovered, approved landing.
+        if path not in self.current:
+            tracked = git(self.root, "ls-files", "-z", "--cached", "--", f":(literal){path}")
+            if tracked.split(b"\x00") != [path.encode(), b""]:
+                return ""
+            item = checked_path(self.root, path)
+            if not item.is_file():
+                return ""
+            self.current[path] = decode(item.read_bytes())
+        return section(self.current[path], anchor, path)
 
     def changed(self, base, end=None):
         data = git(
@@ -196,11 +220,16 @@ class Lesson:
     label: str
     line: str
     suffix: str
+    original: str
+
+    @property
+    def wording(self):
+        return self.line if self.label.startswith("line-") else self.line.rsplit(" · ", 1)[0]
 
     def tags(self):
         if self.label.startswith("line-"):
             raise EvidenceError("Missing or invalid id tag.")
-        fields = self.line.rsplit(" · ", 1)[0].split(" · ", 2)
+        fields = self.wording.split(" · ", 2)
         if len(fields) != 3 or not re.fullmatch(r"- [0-9]{4}-[0-9]{2}-[0-9]{2}", fields[0]) or not all(fields):
             raise EvidenceError("Expected date, event and next action before the tags.")
         tags = {}
@@ -238,7 +267,7 @@ def ledger(text):
             continue
         _, separator, suffix = line.rpartition(" · ")
         match = re.match(rf"id=({LESSON_ID})(?:\s|$)", suffix) if separator else None
-        rows.append(Lesson(match[1] if match else f"line-{number}", " ".join(line.split()), suffix))
+        rows.append(Lesson(match[1] if match else f"line-{number}", " ".join(line.split()), suffix, line))
     return rows
 
 
@@ -286,7 +315,7 @@ def review_date(tags, today):
     if until.isoformat() != raw:
         raise EvidenceError("Invalid next-review date.")
     if until < today:
-        raise EvidenceError("Expired next-review date; record a fresh disposition.")
+        raise ExpiredDeferral("Expired next-review date; record a fresh disposition.")
     return raw
 
 
@@ -348,31 +377,45 @@ def verify_lock(repo, path, anchor, block, before, after):
         raise EvidenceError("Locked assertion differs from the approved proposed assertion.")
 
 
-def verify_evidence(repo, tags, block):
-    kind = tags["type"]
-    landings = {}
-    seen = set()
+def claims(tags):
     for claim in tags["evidence"].split(";"):
         match = re.fullmatch(rf"([^#]+)#([^@]+)@(diff|{SHA}):({DIGEST})", claim)
         if not match:
             raise EvidenceError("Malformed evidence reference.")
-        path, anchor, revision, digest = match.groups()
+        yield match.groups()
+
+
+def verify_evidence(repo, tags, block, *, historical=False):
+    kind = tags["type"]
+    landings = {}
+    seen = set()
+    for path, anchor, revision, digest in claims(tags):
         category = landing(path, kind)
-        if category not in TYPES[kind] or (path, anchor) in seen or revision not in repo.snapshots:
+        if (
+            not eligible(path)
+            or category not in TYPES[kind]
+            or (path, anchor) in seen
+            or (not historical and revision not in repo.snapshots)
+        ):
             raise EvidenceError("Evidence needs distinct approved landings and a recorded comparison.")
-        before, after, changed = repo.snapshots[revision]
-        old = section(before.get(path, ""), anchor, path)
-        new = section(after.get(path, ""), anchor, path)
-        current = section(repo.current.get(path, ""), anchor, path)
-        if path not in changed or not new or old == new:
-            raise EvidenceError(f"Missing changed anchor for {category} evidence.")
-        if new != current:
-            raise EvidenceError(f"Stale {category} evidence; the candidate anchor has changed.")
+        if historical:
+            new = repo.current_section(path, anchor)
+            if not new:
+                raise EvidenceError(f"Missing current anchor for {category} evidence.")
+        else:
+            before, after, changed = repo.snapshots[revision]
+            old = section(before.get(path, ""), anchor, path)
+            new = section(after.get(path, ""), anchor, path)
+            current = section(repo.current.get(path, ""), anchor, path)
+            if path not in changed or not new or old == new:
+                raise EvidenceError(f"Missing changed anchor for {category} evidence.")
+            if new != current:
+                raise EvidenceError(f"Stale {category} evidence; the candidate anchor has changed.")
+            if category == "locked-test":
+                verify_lock(repo, path, anchor, block, before, after)
         if hashlib.sha256(new.encode("utf-8")).hexdigest() != digest:
             raise EvidenceError(f"Wrong digest for {category} evidence.")
         seen.add((path, anchor))
-        if category == "locked-test":
-            verify_lock(repo, path, anchor, block, before, after)
         if category == "applied" and anchor != tags["id"]:
             raise EvidenceError("Applied directive must name this lesson.")
         landings.setdefault(category, []).append((path, new))
@@ -389,10 +432,12 @@ def verify_evidence(repo, tags, block):
             raise EvidenceError("Skill evidence needs a measurement in the skill-use log.")
 
 
-def disposition(lesson, repo, today, previous):
+def disposition(lesson, repo, today, previous, *, historical=False, reworded=False):
     tags = lesson.tags()
     if previous and previous.line != lesson.line and int(tags["rev"]) <= int(previous.tags()["rev"]):
         raise EvidenceError("A materially revised lesson must advance its rev tag.")
+    if reworded and not tags.get("evidence"):
+        raise EvidenceError("A reworded lesson needs verified evidence.")
     scope = role_scope(tags, repo)
     row = {"id": tags["id"], "type": tags["type"], "scope": scope, "model": tags["model"]}
     block = section(repo.current[APPLIED], tags["id"])
@@ -403,58 +448,179 @@ def disposition(lesson, repo, today, previous):
             raise EvidenceError("Applied directive needs a preventive action or section reference.")
         if not has_role_effects(block):
             raise EvidenceError("Applied directive needs an effect for each of the four roles.")
-        verify_evidence(repo, tags, block)
+        verify_evidence(repo, tags, block, historical=historical)
         return {**row, "status": "applied"}
     if scope != "all" and not has_role_effects(block):
         raise EvidenceError("Model scope needs an effect or exclusion for each of the four roles.")
     return {**row, "status": "pending", "next_review": review_date(tags, today)}
 
 
-def check(repo, today):
+def retired_lessons(repo):
+    old = repo.before.get(ARCHIVE, "").splitlines()
+    current = repo.current.get(ARCHIVE, "").splitlines()
+    retired = Counter()
+    pattern = (
+        rf"RETIRED ([0-9-]+): ([^|]+) \| source={re.escape(LESSONS)} \| id=([^|]+) \| "
+        r"(?:superseded-by=[a-zA-Z0-9_./-]+ \| )?approval=A-[a-zA-Z0-9_-]+ \| (- .+)"
+    )
+    for record in set(current).difference(old):
+        match = re.fullmatch(pattern, record)
+        if not match:
+            continue
+        day, reason, anchor, original = match.groups()
+        token = rf"(?<![\w-]){re.escape(anchor)}(?![\w-])"
+        fields_valid = all(part.strip() and part.isprintable() for part in (reason, anchor))
+        if valid_date(day) and fields_valid and re.search(token, original):
+            retired[original] += 1
+    return retired
+
+
+def reworded_lessons(previous, current, tagged_before, retired):
+    paired = tagged_before.keys() & {lesson.label for lesson in current}
+    old_wording = Counter(lesson.wording for lesson in previous if lesson.label not in paired)
+    new_wording = Counter(lesson.wording for lesson in current if lesson.label not in paired)
+    removed = old_wording - new_wording
+    for lesson in previous:
+        if lesson.label not in paired and removed[lesson.wording] and retired[lesson.original]:
+            removed[lesson.wording] -= 1
+            retired[lesson.original] -= 1
+    # Added wording may replace any disappearance that lacks a retirement record.
+    replacements = new_wording - old_wording if any(removed.values()) else Counter()
+    return {
+        lesson.label
+        for lesson in current
+        if (
+            lesson.wording != tagged_before[lesson.label].wording
+            if lesson.label in paired
+            else lesson.wording in replacements
+        )
+    }
+
+
+def check(repo, today, *, gate=False, alarms=None, cohort=None):
     previous = ledger(repo.before.get(LESSONS))
     current = ledger(repo.current.get(LESSONS))
     if not repo.current.get(APPLIED, "").startswith("# Applied lessons\n"):
         raise EvidenceError("Missing or invalid applied lesson index.")
     history = Counter(lesson.line for lesson in previous)
     tagged_before = {lesson.label: lesson for lesson in previous if not lesson.label.startswith("line-")}
+    reworded = reworded_lessons(previous, current, tagged_before, retired_lessons(repo))
     seen, results = set(), []
     for lesson in current:
         tagged = not lesson.label.startswith("line-")
         if not tagged and history[lesson.line]:
             history[lesson.line] -= 1
             continue
+        historical = False
         try:
             if lesson.label in seen:
                 raise EvidenceError("Duplicate lesson ID.")
             seen.add(lesson.label)
             old = tagged_before.get(lesson.label)
-            if old and old.line == lesson.line and "evidence" in old.tags():
+            unchanged = old is not None and old.line == lesson.line
+            if gate and unchanged:
                 continue
-            results.append(disposition(lesson, repo, today, old))
-        except (EvidenceError, SyntaxError) as error:
-            message = str(error) if isinstance(error, EvidenceError) else "Invalid Python evidence."
-            results.append({"id": lesson.label, "status": "failed", "error": message})
+            if cohort is not None and not unchanged:
+                cohort.add(lesson.label)
+            historical = unchanged and "evidence" in lesson.tags()
+            result = disposition(lesson, repo, today, old, historical=historical, reworded=lesson.label in reworded)
+            if cohort is not None:
+                tags = lesson.tags()
+                result["revision"] = int(tags["rev"])
+                key = "evidence" if result["status"] == "applied" else "reason"
+                result[key] = tags[key]
+            results.append(result)
+        except (EvidenceError, CoreError, OSError, UnicodeError, SyntaxError) as error:
+            message = str(error) if isinstance(error, EvidenceError) else "Invalid or unreadable lesson evidence."
+            result = {"id": lesson.label, "status": "failed", "error": message}
+            results.append(result)
+            if alarms is not None and tagged:
+                if isinstance(error, ExpiredDeferral):
+                    alarm = "lesson-expired"
+                elif historical:
+                    alarm = "lesson-evidence-drift"
+                else:
+                    alarm = "lesson-unapplied"
+                alarms.append((alarm, lesson.label, f"{lesson.label}: {message}"))
+                if cohort is not None:
+                    result["alarm"] = alarm
+                    with suppress(EvidenceError):
+                        tags = lesson.tags()
+                        result.update(revision=int(tags["rev"]), type=tags["type"], scope=tags.get("scope", "all"))
     for label in sorted(tagged_before.keys() - seen):
         if "evidence" not in tagged_before[label].tags():
-            results.append({"id": label, "status": "failed", "error": "Pending lesson removed without disposition."})
+            message = "Pending lesson removed without disposition."
+            results.append({"id": label, "status": "failed", "error": message})
+            if alarms is not None:
+                alarms.append(("lesson-unapplied", label, f"{label}: {message}"))
     return results
 
 
-def main(argv=None, *, today=None):
+def gate_arguments(root, base):
+    """Find prior references in materially changed rows. The checker validates each SHA."""
+    path = checked_path(root, LESSONS)
+    if not path.is_file():
+        raise EvidenceError("Missing or invalid lesson log.")
+    old = {lesson.line for lesson in ledger(decode(git(root, "show", f"{base}:{LESSONS}")))}
+    priors = set()
+    for lesson in ledger(decode(path.read_bytes())):
+        if lesson.line not in old and not lesson.label.startswith("line-"):
+            with suppress(EvidenceError):
+                tags = lesson.tags()
+                if "evidence" in tags:
+                    priors.update(revision for _, _, revision, _ in claims(tags) if revision != "diff")
+    return [arg for revision in sorted(priors) for arg in ("--prior", revision)]
+
+
+def report(args, today, *, gate=False):
+    alarms, cohort = [], set()
+    results = check(
+        Repository(args.root, args.base, args.prior),
+        today,
+        gate=gate,
+        alarms=None if gate else alarms,
+        cohort=cohort if args.cohort else None,
+    )
+    failed = any(row["status"] == "failed" for row in results)
+    payload = {"version": 1, "status": "failed" if failed else "ok", "lessons": results}
+    if args.cohort:
+        payload["cohort"] = sorted(cohort)
+    if alarms:
+        for line in harvest_check.record_lesson_alarms(args.root, today.isoformat(), alarms):
+            print(line, file=sys.stderr)
+    return int(failed), payload
+
+
+def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--base", required=True, help="Recorded session starting commit")
     parser.add_argument("--prior", action="append", default=[], help="Earlier reachable implementing commit")
-    args = parser.parse_args(argv)
+    parser.add_argument("--cohort", action="store_true", help="include new and revised IDs for harvest")
+    parser.add_argument("--gate", action="store_true", help=argparse.SUPPRESS)
+    return parser.parse_args(argv)
+
+
+def gate_lines(root, ref):
     try:
-        results = check(Repository(args.root, args.base, args.prior), today or datetime.now(UTC).date())
+        base = git(root, "merge-base", "HEAD", ref).strip().decode("ascii")
+        args = parse_args(["--gate", "--root", str(root), "--base", base, *gate_arguments(root, base)])
+        _, payload = report(args, datetime.now(UTC).date(), gate=True)
+        return [f"LESSON FAIL {row['id']}: {row['error']}" for row in payload["lessons"] if row["status"] == "failed"]
+    except Exception:  # noqa: BLE001 - any checker exception must fail the gate
+        return ["LESSON FAIL: invalid lesson input or checker error."]
+
+
+def main(argv=None, *, today=None):
+    args = parse_args(argv)
+    try:
+        code, payload = report(args, today or datetime.now(UTC).date(), gate=args.gate)
     except (EvidenceError, CoreError, OSError, UnicodeError) as error:
         message = str(error) if isinstance(error, EvidenceError) else "Evidence input is unreadable or unsafe."
         print(json.dumps({"version": 1, "status": "error", "error": message}))
         return 2
-    failed = any(row["status"] == "failed" for row in results)
-    print(json.dumps({"version": 1, "status": "failed" if failed else "ok", "lessons": results}))
-    return int(failed)
+    print(json.dumps(payload))
+    return code
 
 
 if __name__ == "__main__":

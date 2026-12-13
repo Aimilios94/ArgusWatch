@@ -33,6 +33,8 @@ back to Dot. Paused checks are listed below and reconsidered at every 4th review
 
 No reports yet: the first comes with Dot's first 5-day review.
 
+For the fourth-review inventory, record explicit decisions in a run summary, Dot review report, skill-use log or decision log as `Learning use: YYYY-MM-DD | docs/learning/<path> | <decision affected>`. Use the review date. Record `Learning review coverage: YYYY-MM-DD` when the review evidence has been gathered. Copies, file edits and automated listings are excluded from use counts.
+
 ## False alarms
 
 Alarms from `docs/learning/alarms.md` that turned out false (Dot or the builder logs them). Over half false for an
