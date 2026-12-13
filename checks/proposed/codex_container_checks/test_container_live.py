@@ -1,3 +1,4 @@
+import os
 import shlex
 import subprocess
 from pathlib import Path
@@ -10,6 +11,22 @@ COMPOSE = ["docker", "compose", "-f", str(ROOT / "docker-compose.yml"), "exec", 
 SANDBOX = ["codex", "sandbox", "--include-managed-config", "-P", ":workspace", "--"]
 PYTHON = "/opt/checks/bin/python"
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(scope="module", autouse=True)
+def codex_container():
+    """Skip when the container can't be reached; ARGUS_REQUIRE_LIVE=1 (a wanted live run) fails instead."""
+    try:
+        probe = subprocess.run([*COMPOSE, "true"], capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        reason = f"Docker is not reachable: {type(error).__name__}"
+    else:
+        if probe.returncode == 0:
+            return
+        reason = f"codex container not reachable: {probe.stderr.strip()[-200:]}"
+    if os.environ.get("ARGUS_REQUIRE_LIVE") == "1":
+        pytest.fail(reason)
+    pytest.skip(reason)
 
 
 def run_in_codex(*args):
