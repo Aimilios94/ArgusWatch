@@ -81,6 +81,21 @@ def tagged(root, kind, claims):
     record(root, f'rev=1 model=gpt-6.2-sol type={kind} evidence="{";".join(claims)}"')
 
 
+def record_lock(root, process):
+    write(root, PROPOSED, REGRESSION)
+    commit(root)
+    write(root, LOCKED, REGRESSION)
+    (root / PROPOSED).unlink()
+    write(
+        root,
+        APPROVALS,
+        f'| {TODAY} | Lock approval-id=A-lock | yes | Approved. Owner: "Yes, git mv {PROPOSED} {LOCKED}" | done |\n',
+    )
+    write(root, PROCESS, process)
+    write(root, APPLIED, f"# Applied lessons\n\n## {LESSON}\n{ROLES}- lock-approval: A-lock\n- mutation: M-lock\n")
+    return commit(root)
+
+
 @pytest.mark.parametrize("kind", ["rule", "expertise", "skill", "test", "hook"])
 def test_each_landing(repo, capsys, kind):
     root, base = repo
@@ -128,18 +143,7 @@ def test_each_landing(repo, capsys, kind):
             claim(PROPOSED, "test_exact", ASSERTION),
         ]
     else:
-        write(root, PROPOSED, REGRESSION)
-        commit(root)
-        write(root, LOCKED, REGRESSION)
-        (root / PROPOSED).unlink()
-        write(
-            root,
-            APPROVALS,
-            f'| {TODAY} | Lock approval-id=A-lock | yes | Approved. Owner: "Yes, git mv {PROPOSED} {LOCKED}" | done |\n',
-        )
-        write(root, PROCESS, "| mutation-id=M-lock | test_exact | 3/3 |\n")
-        write(root, APPLIED, applied + "- lock-approval: A-lock\n- mutation: M-lock\n")
-        prior = commit(root)
+        prior = record_lock(root, "| mutation-id=M-lock | test_exact | 3/3 |\n")
         args = ("--prior", prior)
         claims = [claim(LOCKED, "test_exact", ASSERTION, prior)]
 
@@ -171,6 +175,34 @@ def test_each_landing(repo, capsys, kind):
     code, report = check((root, base), capsys, *args)
     assert code == 1
     assert report["lessons"][0]["id"] == LESSON
+
+
+@pytest.mark.parametrize(
+    ("result", "expected_code"),
+    [
+        ("2/3 |", 1),
+        ("2/3 | accepted=1 |", 0),
+        ("2/3 | accepted=2 |", 1),
+        ("2/3 |\n| accepted=1 |", 1),
+        ("3/3 | accepted=0 |", 0),
+        ("3/3 | accepted=1 |", 1),
+        ("3/3 | accepted= |", 1),
+        ("2/3 | accepted=1x |", 1),
+        ("2/3 | accepted=1 accepted=1 |", 1),
+        ("4/3 | accepted=-1 |", 1),
+    ],
+)
+def test_locked_mutation_score(repo, capsys, result, expected_code):
+    root, _ = repo
+    prior = record_lock(root, f"| mutation-id=M-lock | test_exact | {result}\n")
+    tagged(root, "test", [claim(LOCKED, "test_exact", ASSERTION, prior)])
+
+    code, report = check(repo, capsys, "--prior", prior)
+    assert code == expected_code
+    if expected_code == 0:
+        assert report["lessons"][0]["status"] == "applied"
+    else:
+        assert report["lessons"][0]["error"] == "Locked test needs recorded mutation evidence."
 
 
 @pytest.mark.parametrize(

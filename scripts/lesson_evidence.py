@@ -314,6 +314,19 @@ def landing(path, kind):
     return ""
 
 
+def valid_mutation_score(record):
+    score = re.search(r"\b([0-9]+)/([1-9][0-9]*)\b", record)
+    accepted = re.findall(r"(?:^|[\s|])accepted=([^\s|]*)", record)
+    if not score or len(accepted) > 1 or (accepted and not re.fullmatch(r"[0-9]+", accepted[0])):
+        return False
+    try:
+        killed, total = map(int, score.groups())
+        accepted_count = int(accepted[0]) if accepted else 0
+    except ValueError:
+        return False
+    return killed + accepted_count == total
+
+
 def verify_lock(repo, path, anchor, block, before, after):
     approval = re.search(r"^- lock-approval: (\S+)$", block, re.MULTILINE)
     words = approval_row(repo.current.get(APPROVALS, ""), approval[1] if approval else "")
@@ -324,8 +337,7 @@ def verify_lock(repo, path, anchor, block, before, after):
         for line in repo.current.get(PROCESS, "").splitlines()
         if mutation and f"mutation-id={mutation[1]}" in line.split() and re.search(rf"\b{re.escape(anchor)}\b", line)
     ]
-    score = re.search(r"\b([0-9]+)/([1-9][0-9]*)\b", records[0]) if len(records) == 1 else None
-    if not score or int(score[1]) > int(score[2]):
+    if len(records) != 1 or not valid_mutation_score(records[0]):
         raise EvidenceError("Locked test needs recorded mutation evidence.")
     move = rf"\bgit (?:-C \S+ )?mv {'-f ' if path in before else ''}"
     if not re.search(move + rf"{re.escape(source)} {re.escape(path)}(?:\s|$)", words):
