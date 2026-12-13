@@ -86,6 +86,14 @@ def test_a_relative_path_into_commands_is_allowed_and_into_hooks_is_not(env):
     assert not allowed(env, "Edit", file_path=".claude/hooks/guard_paths.py")
 
 
+@pytest.mark.parametrize("place", ["main", "worktree"])
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+def test_file_tools_may_not_write_in_commands_backup(env, place, tool):
+    backup = where(env, place) / ".claude" / "commands_backup"
+    backup.mkdir()
+    assert not allowed(env, tool, file_path=str(backup / "test.md"))
+
+
 # --- shell: unchanged, read-only for all of .claude/ ------------------------------------
 
 
@@ -93,6 +101,36 @@ def test_shell_still_may_only_read_commands(env):
     assert allowed(env, "Bash", command="cat .claude/commands/end-session.md")
     assert not allowed(env, "Bash", command="cp x.md .claude/commands/end-session.md")
     assert not allowed(env, "PowerShell", command='Set-Content -Path ".claude/commands/x.md" -Value x')
+
+
+@pytest.mark.parametrize("rel", [".claude/commands/new.md", ".vibe/config.toml"])
+@pytest.mark.parametrize(
+    "tool, command", [("Bash", 'cp x.md "{path}"'), ("PowerShell", 'Set-Content -Path "{path}" -Value x')]
+)
+def test_shell_may_not_write_worktree_fence_files(env, tool, command, rel):
+    target = where(env, "worktree") / rel
+    assert not allowed(env, tool, command=command.format(path=target.as_posix()))
+
+
+@pytest.mark.parametrize("place", ["main", "worktree"])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_shell_may_make_one_new_first_level_locked_subfolder(env, place, tool):
+    root = where(env, place)
+    locked = root / "checks" / "locked"
+    locked.mkdir(parents=True)
+    target = locked / "new_sub-1"
+    if place == "main":
+        target = target.relative_to(root)
+    assert allowed(env, tool, command=f"mkdir {target.as_posix()}")
+    assert not allowed(env, tool, command=f"mkdir {target.as_posix()}/nested")
+
+
+@pytest.mark.parametrize("place", ["main", "worktree"])
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+def test_file_tools_may_not_write_at_the_first_level_locked_mkdir_target(env, place, tool):
+    locked = where(env, place) / "checks" / "locked"
+    locked.mkdir(parents=True)
+    assert not allowed(env, tool, file_path=str(locked / "new_sub-1"))
 
 
 # --- deny rules -------------------------------------------------------------------------
