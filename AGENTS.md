@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=68dbe6ddb2bf59d7df4dfe6953857512dd80990aa08c936208e651a9eaf74edc -->
+<!-- generated, do not edit | schema=1 | sha256=60442909cba47f5fc5301747adaf2f46bc3c591084b15d901ab407e47035ca9d -->
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
@@ -81,5 +81,7 @@ Plan the work, state the session plan and ask for the owner's approval where req
 Only the builder moves individually approved tests under rule 2. The owner installs changed Claude commands and merges. In Codex-led pilots the host still runs review and gate, and the owner runs the publish script. Follow AGENTS and PLAN for capacity, the session plan, and approval scope.
 
 When the owner says "before X, show me Y", stop there: show Y and do not start X until the owner answers.
+
+Read `docs/learning/expertise/claude.md` before the builder task. Review pending lessons at start and verify new or revised lessons before closeout, using `shared_core/lessons/index.md`.
 
 Before every log commit, count the lines of `docs/learning/routing.md` and `docs/learning/process.md`; if either would pass 140, first move its oldest rows to its archive file.

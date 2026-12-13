@@ -284,6 +284,7 @@ SECTION_SOURCES = {
     "skills/index.md",
     "hooks/index.md",
     "lessons/index.md",
+    "lessons/applied.md",
 }
 
 
@@ -349,7 +350,7 @@ def _sections(root):
             raise CoreError(f"{key}: invalid role applicability")
         if type(entry["level"]) is not int or entry["level"] not in (1, 2, 3):
             raise CoreError(f"{key}: invalid disclosure level")
-        if not targets and source not in {"hooks/index.md", "lessons/index.md"}:
+        if not targets and source not in {"hooks/index.md", "lessons/index.md", "lessons/applied.md"}:
             raise CoreError(f"{key}: unreferenced active section")
         by_source.setdefault(source, []).append(selector)
     if by_source.keys() != SECTION_SOURCES:

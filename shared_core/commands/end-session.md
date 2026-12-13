@@ -22,7 +22,9 @@ End of a build session. Do these steps in order.
    - Add at most 3 lessons from this session, one line each: date · what happened · what to do next time. Only lessons that change how a later task is done; skip one-offs.
    - Never secrets, keys, full logs or private file contents.
    - Merge a lesson into an existing line instead of repeating it. Keep the file under 60 lines; past that, list the oldest lines under WAITING FOR YOU for the user to prune.
-   - No new lesson: leave the file unchanged.
+   - Classify and tag each new or materially revised lesson. Record the approved landing or a concrete reason and next-review date using `shared_core/lessons/index.md`. Review previous pending IDs and refresh any expired disposition.
+   - With no new lessons or pending changes, leave the log unchanged and still run the check.
+   - Claude Code owns classification and validation. Codex links implementation evidence and does the same closeout in a pilot. Vibe checks the claimed changes and regressions in the supplied diff and reports findings. Dot relays exact owner approvals and reports omissions from supplied evidence.
 4. **Learning harvest** (`docs/learning/`, PLAN v2 point 23). Capped: at most 3 new lines per file per session; every file stays under 150 lines (past that, list the oldest lines under WAITING FOR YOU for pruning). Names and short facts only; never secrets or log excerpts.
    - `findings.md`: each real bug or false positive this session: bug, type, who caught it, fix.
    - `skill-candidates.md`: count repeated procedures; at 3, mark "draft due" (a draft needs the user's OK).
@@ -40,7 +42,8 @@ End of a build session. Do these steps in order.
    - The run summary's `## Usage` block lists planned vs actual model and effort per task (AGENTS rule 25); log each mismatch in `docs/learning/routing.md`.
    - Then run `uv run python scripts/harvest_check.py` (zero tokens; it appends new alarms to `docs/learning/alarms.md`, which Dot reads). Put each line it prints (ALARM, REVIEW, BACK TO DOT, ERROR, SKIPPED for USAGE cells not in the agreed format) under WAITING FOR YOU; each alarm shows only once. When the user or Dot calls an alarm false, log it in the `dot.md` "False alarms" table. Dropping or loosening an alarm, or pausing a check in Dot's review, needs the user's yes and a HARNESS CHANGES line; a paused check first gets a watch alarm in `harvest_check.py` and a row in the `dot.md` "Paused checks" table.
 5. **Update your memory** with the same as STATUS, in the project's progress memory file. Update the file; don't add a duplicate.
-6. **Commit and push.**
+6. **Check lessons, then commit and push.**
+   - Run `uv run python scripts/lesson_evidence.py --base <session-start-sha>` with any named prior implementing commits supplied through `--prior`. Surface failed IDs and missing items under WAITING FOR YOU. Stop closeout on failure. A passing check is required before any closeout commit, push or PR.
    - Commit on the current feature branch, based on `refs/remotes/github/master`. Write the message to a file and use `git commit -F <file>`.
    - If the session is on a feature branch with an open PR, commit the end-session changes on that branch and push them to the same PR before it is merged. Only push the feature branch. Stop if refs/heads/master exists. Use a substantive PR body file and follow AGENTS rule 27 for commits, descriptions and comments.
    - Ask the user before pushing, unless they already said to push in this session.

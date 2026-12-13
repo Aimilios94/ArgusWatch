@@ -16,6 +16,7 @@ Written by the builder; cap: 150 lines.
 | Auto-approve | not in PLAN yet (low-risk relays after the MVP, v2 point 1) | recommendation, decision, outcome per question | `docs/learning/approvals.md` | 5 Dec 2026 | yes |
 | Role cards | MVP (agent team) | per-role behaviour and limits | `docs/learning/role-notes.md` | 5 Dec 2026 | yes |
 | Dot (remote hands, later the app's restricted API) | Build workflow v2, points 1, 14 | Dot's self-reports: suggestions accepted, resumes, relays, mistakes | `docs/learning/dot.md` | first 5-day review | no data yet |
+| Applied build lessons | PLAN point 55, Step 4b | verified landings and dated dispositions | `docs/LESSONS.md`, `shared_core/lessons/applied.md` | 13 Dec 2026 | no data yet |
 | Compliance and watchers | Phase 4, items 35, 39 | rule breaks and bug types; nightly findings | `docs/learning/findings.md`, `runs/nightly/` reports | nightly 3 Dec 2026; findings 5 Dec 2026 | yes |
 | Budget mode and split then route | Build workflow, PLAN points 29, 30 | mode per run; split runs vs unsplit (fix rounds, tokens, euros) | `docs/USAGE.md` (mode column), `docs/learning/routing.md` | 6 Dec 2026 | no data yet |
 | Usage and capacity data | Build workflow, PLAN points 42, 43 | limit readings per window; differences from the user's screenshots | `runs/usage/latest.json`, `docs/USAGE.md` | 7 Dec 2026 | yes |

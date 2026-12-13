@@ -118,7 +118,15 @@ applicability = { builder = "uses host checks", coder = "respects fences", revie
 [[sections]]
 id = "lesson-index"
 source = "lessons/index.md"
-section = "lessons"
+section = "document"
 level = 2
 targets = []
 applicability = { builder = "maintains learning files", coder = "reads coder guide", reviewer = "receives reviewer guide", relay = "reviews supplied evidence" }
+
+[[sections]]
+id = "applied-lessons"
+source = "lessons/applied.md"
+section = "document"
+level = 2
+targets = []
+applicability = { builder = "classifies, tags and verifies at closeout", coder = "links implementation and verifies pilot closeout", reviewer = "checks changes and reports findings", relay = "relays approval and reports omissions from supplied evidence" }
