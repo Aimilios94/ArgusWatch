@@ -176,7 +176,16 @@ def compose_env():
     env = os.environ.copy()
     env.pop("COMPOSE_ENV_FILES", None)
     env["COMPOSE_DISABLE_ENV_FILE"] = "1"
-    env.update(dict.fromkeys(("POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "REDIS_PASSWORD"), "unused"))
+    settings = (
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_DB",
+        "REDIS_PASSWORD",
+        "MCP_TOKEN_SECRET",
+        "WEBAUTHN_RP_ID",
+        "WEBAUTHN_ORIGIN",
+    )
+    env.update(dict.fromkeys(settings, "unused"))
     return env
 
 
