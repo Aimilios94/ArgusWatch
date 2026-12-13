@@ -12,7 +12,7 @@ Date: 2026-12-13.
 ## Branch and PRs
 - `chore/closeout-2026-12-13` from `github/master` (3d30505), this closeout; no PR yet.
 ## Next
-1. Step 5 (failover, `docs/plans/step5_failover_brief.md`; Codex design gpt-6.3-astra high, code gpt-6.2-sol medium).
+1. Step 5 (failover, `docs/plans/step5_failover_brief.md`; design model: GPT-6.3 Astra via the VS Code extension, gpt-6.2-astra high via the container CLI, which is pinned to 0.174.0 and does not offer 6.3; code gpt-6.2-sol medium).
 2. Step 4 follow-ups: five-day baseline, rollback evidence, 21 Dec handoff.
 3. Codex-vs-Claude comparison, the cleanup PRs, then MVP items 8 to 18.
 ## Cleanup list
@@ -26,6 +26,8 @@ Date: 2026-12-13.
 - Deferred: PR trends over completed PRs; a retirement helper for `shared_core/`.
 - From the #59 harvest (owner, 13 Dec): the alarm log must never drop alarms (no 3-row cut in `scripts/harvest_check.py`; overflow goes to `docs/learning/alarms.md`, not a run summary).
 - From the #59 harvest (owner, 13 Dec): design a regression test or hook for the 10 recurring "known limit" findings.
+- Update the pinned Codex CLI in `docker/codex/` so the container offers the same models as the extension (owner rebuild via `scripts/codex_image.ps1`; revert via the image tag).
+- Launcher script: check the requested model is in the account's model list before launching, and say so clearly instead of failing after the start.
 ## Open questions
 - Why the Codex clone holds an env file although AGENTS rule 11 says none (never read it).
 - 21 Dec vault check: a roster/core bookmark, the five-hour % on `_live/usage.md`, the applied-lessons page, and bookmarks for alarms, `docs/learning/autonomy.md` and `docs/learning/fix-rounds.md`.
