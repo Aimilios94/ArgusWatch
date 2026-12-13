@@ -89,3 +89,5 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-13 | Fix round on the guard test; then, if no real gap: commit the owner's files, six moves, review, gate command | yes, low risk | yes, plus the autonomy rule and the cleanup order | 41/42; gate PASS |
 | 2026-12-13 | Push 7c5285d by sha and open the rename PR | yes, low risk | yes | PR #56 opened |
 | 2026-12-13 | Step 4b head 94065ba: owner installs the end command; the builder commits it, moves four new tests to the locked folder with `git mv`, reviews; the owner runs the gate; two design gaps deferred; no push or PR | yes, low risk | pending | Asked |
+| 2026-12-13 | Second fix round on step 4b (two lesson references, one MAP line), review, gate command | yes, low risk | yes, plus the lock-rehearsal lesson | Review clean; gate PASS on 12ac454 |
+| 2026-12-13 | Push 12ac454 by sha and open the step 4b PR | yes, low risk | yes, plus the fix-round rule | PR #57 opened |

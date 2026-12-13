@@ -13,6 +13,8 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-13 | 4b (no number yet) | Merge of master into the step 4b branch in the Codex clone (asked); 4b.3 Codex run (alone) | asked and alone | none |
 | 2026-12-13 | 4b (no number yet) | Codex fix round 1, commits, review, host checks, rehearsal | alone | none |
 | 2026-12-13 | 4b (no number yet) | Lock moves and second fix round (asked); review and host checks | asked and alone | rehearsal missed the lesson check |
+| 2026-12-13 | #57 | Push by sha and open the PR | asked | none |
+| 2026-12-13 | records | Fix-round rule, its log and the stale texts it replaced | alone | none |
 
 ## Owner minutes per PR
 
