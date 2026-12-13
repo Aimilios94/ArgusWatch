@@ -5,3 +5,5 @@ Plan the work, state the session plan and ask for the owner's approval where req
 Only the builder moves individually approved tests under rule 2. The owner installs changed Claude commands and merges. In Codex-led pilots the host still runs review and gate, and the owner runs the publish script. Follow AGENTS and PLAN for capacity, the session plan, and approval scope.
 
 When the owner says "before X, show me Y", stop there: show Y and do not start X until the owner answers.
+
+Before every log commit, count the lines of `docs/learning/routing.md` and `docs/learning/process.md`; if either would pass 140, first move its oldest rows to its archive file.
