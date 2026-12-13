@@ -331,6 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--date", default=datetime.now(UTC).date().isoformat())
     parser.add_argument("--dry-run", action="store_true", help="print without updating alarms.md or routing.md")
     args = parser.parse_args(argv)
+    getattr(sys.stdout, "reconfigure", lambda **_: None)(errors="replace")
     lines = check(args.root, args.date, write=not args.dry_run)
     print("\n".join(lines) if lines else "harvest_check: no new alarms")
     return 0
