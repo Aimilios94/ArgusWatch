@@ -115,7 +115,7 @@ def test_each_landing(repo, capsys, kind):
         ]
     elif kind == "expertise":
         guide = "Explain how to check the claim."
-        path = "docs/learning/expertise/claude.md"
+        path = "docs/learning/expertise/claude-builder.md"
         write(root, path, f"## Closeout\n{guide}\n")
         claims = [claim(path, "Closeout", guide), claim(APPLIED, LESSON, ROLES.strip())]
     elif kind == "skill":
@@ -238,7 +238,7 @@ def test_unapplied(repo, capsys, case, tag, message):
     standard = "rev=1 model=gpt-6.2-sol type=test"
     record(root, f"{standard} {tag}")
     if case in {"false", "unrelated", "stale", "false-path"}:
-        path = "docs/learning/expertise/claude.md"
+        path = "docs/learning/expertise/claude-builder.md"
         write(root, LOG, f"# LESSONS\n\n{OLD}\n")
         write(root, path, "## Closeout\nOriginal guidance.\n")
         base = commit(root)
