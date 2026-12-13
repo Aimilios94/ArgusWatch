@@ -24,6 +24,8 @@ Date: 2026-12-13.
 - Nightly: accept old highs, record highs and mediums, temp-folder cleanup. `checks/locked/auth/test_auth_pg.py` compares only the database name.
 - Guide pointer test does not scan PLAN, MAP or scripts; locked lesson test pins Python 3.12 `ast.dump`; vault script; worktree sessions in `claude_task_usage.py`.
 - Deferred: PR trends over completed PRs; a retirement helper for `shared_core/`.
+- From the #59 harvest (owner, 13 Dec): the alarm log must never drop alarms (no 3-row cut in `scripts/harvest_check.py`; overflow goes to `docs/learning/alarms.md`, not a run summary).
+- From the #59 harvest (owner, 13 Dec): design a regression test or hook for the 10 recurring "known limit" findings.
 ## Open questions
 - Why the Codex clone holds an env file although AGENTS rule 11 says none (never read it).
 - 21 Dec vault check: a roster/core bookmark, the five-hour % on `_live/usage.md`, the applied-lessons page, and bookmarks for alarms, `docs/learning/autonomy.md` and `docs/learning/fix-rounds.md`.
