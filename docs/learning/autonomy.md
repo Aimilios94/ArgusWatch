@@ -1,0 +1,25 @@
+# Autonomy log
+
+AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
+
+| Date | PR | Step | How | Problem |
+|------|----|------|-----|---------|
+| 2026-12-13 | #56 | Fix round on the guard test (asked before the rule started) | asked | none |
+| 2026-12-13 | #56 | Commit the owner's installed files, six lock moves, lock commit, review | asked | none |
+| 2026-12-13 | #56 | Host test rerun on the locked head | alone | none |
+| 2026-12-13 | #56 | Reword the pending lesson's reason inside the lock commit | alone | none |
+| 2026-12-13 | #56 | Push by sha and open the PR | asked | none |
+| 2026-12-13 | records | Records worktree, log rows and the rule text | alone | none |
+| 2026-12-13 | 4b (no number yet) | Merge of master into the step 4b branch in the Codex clone (asked); 4b.3 Codex run (alone) | asked and alone | none |
+| 2026-12-13 | 4b (no number yet) | Codex fix round 1, commits, review, host checks, rehearsal | alone | none |
+| 2026-12-13 | 4b (no number yet) | Lock moves and second fix round (asked); review and host checks | asked and alone | rehearsal missed the lesson check |
+| 2026-12-13 | #57 | Push by sha and open the PR | asked | none |
+| 2026-12-13 | records | Fix-round rule, its log and the stale texts it replaced | alone | none |
+| 2026-12-13 | records | Merge master, repoint L-04, review and gate | asked | none |
+
+## Owner minutes per PR
+
+| PR | Minutes |
+|----|---------|
+| #56 | about 100 |
+| #57 | about 150 |

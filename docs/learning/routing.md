@@ -52,8 +52,6 @@ One line per swap (PLAN point 45): date; role; from → to; reason; result; wait
 
 One line per task: date; task; size; model; estimate; real.
 
-- 2026-12-12; budget rule change (owner): Astra high needs at least 60 % of the Codex 5h window left (was 90 %). Reason: the step 4 design run used 8 %, the revision 13 %.
-- 2026-12-12; budget rule change (owner), replaces the line above: every Codex run starts a job only with at least 30 % of the 5h window left, otherwise it stops and asks; holds until step 5 replaces it.
 
 ## Tasks
 
@@ -74,6 +72,10 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-13 | Container checks: full gate on aba239a, PR #54 (merged, 735f8eb) | gate, small | Claude Sonnet 5.5, medium | 1 of 2 (first FAIL: builder typo in the scratch scope list, tests passed; then PASS win 1336/0/44, linux 1358/0/22, CORE PASS) | 0 | n/a | n/a |
 | 2026-12-13 | 4b.1 duty fix: learning-log exclusion rule and power-loss lesson tags (builder-authored, author model: Claude Sonnet 5.5) | docs and rule fix, small | Claude Sonnet 5.5 medium | pre-review; regenerated without a model run | 1 | n/a | n/a |
 | 2026-12-13 | 4b.1 fix round 1: mutation score needs killed plus accepted to equal total | fix, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 126 passed, 2 skipped; 9/9 mutations killed | 1 | 31,797; 5h 30% -> 32% | 13:18:30–13:21:25 |
+| 2026-12-13 | Step 4b.2: harvest, alarms, gate lesson enforcement, evidence re-verification | implementation and tests, large | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 503 passed, 3 skipped; 46/46 mutations killed | 0; one builder wording fix | 187,883; 5h 32% -> 52% | 13:33:59–13:54:01 |
+| 2026-12-13 | PR #55 (4b.1): full gate on ad84d34 PASS (win 1371/0/44, linux 1393/0/22, CORE PASS), run by the owner because the guard refused the builder's command | gate, small | Claude Sonnet 5.5 medium (PR), owner (gate) | PASS | 0 | n/a | n/a |
+| 2026-12-13 | 4b.2 follow-up: reworded lessons need evidence; PR number on every usage row | implementation and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 172 passed, 2 skipped, plus 78 locked; 14/14 mutations killed | 0 | 74,982; 5h 52% -> 57% | 14:26:38–14:32:22 |
+| 2026-12-13 | 4b.2: a removed lesson needs a retire record; new cases in their own test file | fix and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 186 passed, 2 skipped; 11/11 mutations killed | 0 | 198,611; 5h 57% -> 67% | 14:50:07–15:05:10 |
 
 ## Reviews
 
@@ -85,14 +87,6 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 
 | Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
 |------|------|----------------|---------------|-----------------|--------|------|
-| 2026-12-12 | #47 (e36aef3, then bd2b95d) | Mistral Large 4, medium, via the worker | CLEAN; 2 low on bd2b95d (one is the resume-skips-base-refresh, cleanup list) | 0 | 53,673 and 60,922 | n/a (123.73 s and 209.64 s) |
-| 2026-12-12 | Step 4 phase 4a.5 lock (94de084) | Mistral Large 4, medium, via the worker | 1 low (design wording) | 0 | 29,404 | n/a (91.03 s) |
-| 2026-12-12 | Step 4 part3 PR head (c5fae71), #52 | Mistral Large 4, medium, via the worker | 1 low (stale `git mv -f` rows, fix in 4b) | 0 | 28,569 | n/a (73.14 s); host full gate PASS win 1327/0/44, linux 1353/0/18, CORE PASS |
-| 2026-12-12 | Step 4 phase 4a.4 fix (724b746) | Mistral Large 4, medium, via the worker | 2 low (an OSError from `core_events.record` only warns: `gate.py:511`, `generate_core.py:173`; open) | 0 | 82,009 | n/a (168.56 s elapsed, $0 reported) |
-| 2026-12-12 | Archive PR #50 (0b7d911) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 20,896 | n/a (18.39 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 part2 PR head (cbb6f32), attempts 1 and 2: TIMED OUT at 300 s | Mistral Large 4, medium, via the worker | n/a | n/a | n/a | n/a (about 300 s each; second 300.59 s; prompt 174,921 characters) |
-| 2026-12-12 | Step 4 part2 PR head (cbb6f32), attempt 3: CLEAN, PR #51 | Mistral Large 4, medium, via the worker | 3 low (no test at the 8,192-byte evidence cap, `core_gate.py:103`; the two event-write warnings, `gate.py:511` and `generate_core.py:173`, planned as a 4b alarm); open | 0 | 83,175 | n/a (227.81 s elapsed, $0 reported; prompt 174,921 characters) |
-| 2026-12-12 | #53 closeout (f82b0b6) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 30,179 | n/a (42.98 s) |
 | 2026-12-13 | Codex container checks (aeb3c47) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it missed the empty `$PSScriptRoot` default that stops `codex_image.ps1` without `-Root`) | 0 | 60,373 | n/a (188.45 s elapsed, $0 reported) |
 | 2026-12-13 | Codex container checks, script fix (3201b15) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 58,364 | n/a (97.56 s elapsed, $0 reported) |
 | 2026-12-13 | Codex container checks, locked head (213b8e9) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the log cap) | 0 | 60,586 | n/a (106.06 s elapsed, $0 reported) |
@@ -100,6 +94,9 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-13 | 4b.1 (fcf47f4), attempt 1: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 139,732 | 195.17 s |
 | 2026-12-13 | 4b.1 (fcf47f4), attempt 2: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 124,907 | 104.11 s |
 | 2026-12-13 | 4b.1 (08e8952), attempt 3 | Mistral Large 4, medium, via the worker | NOT CLEAN: 1 medium (mutation score check accepts survivors), 1 low (Python 3.12 dump strings, already listed) | 0 | 78,123 | 245.42 s |
+| 2026-12-13 | 4b.1 fix (6c4b1e8): CLEAN | Mistral Large 4, medium, via the worker | 2 low (Python 3.12 dump strings; an unchanged applied lesson is not re-verified) | 0 | 71,764 | 183.72 s |
+| 2026-12-13 | #55 head (ad84d34): CLEAN | Mistral Large 4, medium, via the worker | 1 low (Python 3.12 dump string, already on the cleanup list) | 0 | 63,855 | 81.61 s |
+| 2026-12-13 | 4b.2 (57178fd), prompt 191,075 bytes | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 91,033 | 286.36 s |
 
 ## Review size and time per PR
 
@@ -126,14 +123,18 @@ One line per session (PLAN point 47a): date; orchestrator; PR; gate passes/fails
 
 One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; actual; cap.
 
-- 2026-12-12 16:11–16:11 UTC, mechanical finish (small), Codex GPT-6.2 Sol (`gpt-6.2-sol`), medium per owner. Added the vault handoff and finalized the commit. Tokens and usage delta n/a. No additional fix rounds or formal gates. Prior container suite and mutation results carried forward.
 
-- 2026-12-12 18:45–18:56 UTC, shared core 4a.1 (medium, source extraction and validator), Codex GPT-6.2 Sol medium planned and observed. Phase commit contains this row, started at `56975cb`. Container checks passed, 18 tests and 7/7 mutations, one retry after formatting the descriptor arrays. Host gate and Vibe review pending. At verification the session had recorded 75,861 uncached-input plus output tokens and the 5-hour window went from 66% to 60% left.
-- 2026-12-12, 4a.2 deviation: the Codex container's offline cache had no Linux Ruff wheel, so Codex ran Ruff on the Windows host (its code had no review yet). The builder's verification ran the branch code only in the gate's Linux-only container.
 
-- 2026-12-12 20:25–20:39 UTC, shared core 4a.3 (large, delivery and migration), Codex GPT-6.2 Sol medium per the session assignment. One fix round, 214 container tests passed, 3 skipped, 5/5 mutations killed, no formal gate or Vibe review. Owner reported 43% five-hour and 91% weekly remaining at start. Ending usage and tokens n/a. Builder review and Windows rehearsal pending.
 
-- 2026-12-12 21:01–21:16 UTC, shared core 4a.4 (large, trusted gate integration), Codex GPT-6.2 Sol medium planned and actual. 36 phase and 3 legacy assertion checks, one verification fix round, 6/6 mutations, no formal gate or Vibe review. Owner read 33% five-hour and 90% weekly remaining at start, ending usage and tokens n/a.
 
-- 2026-12-13, shared core 4b.1 (large, lesson validation and command delivery), Codex GPT-6.2 Sol medium per the approved assignment. Codex container checks passed with two platform skips, and 21/21 mutations were killed. Host gate, independent review and lock pending. Relaunched run 12:42:07-12:57:37 UTC, 177,285 tokens, Codex 5h 16% -> 30% used. Owner reported 89% five-hour and 85% weekly remaining at 12:21 UTC.
-- 2026-12-13 12:29–12:35 UTC, step 4b.1, Codex GPT-6.2 Sol medium: interrupted: power loss. About 6 minutes of run lost, about 11 counting the restart (to 12:40). Last saved test run 31 passed, 2 failed; no report, mutation score or tokens. Codex 5h 11% → 16% used.
+- 2026-12-13, review of guide rename head b603b1c: Vibe mistral-large-4-0 medium, CLEAN, no findings, 149 s, prompt 83,087 characters.
+- 2026-12-13 16:10–16:15 UTC, fence rule fix (small, rule text and two tests), Codex GPT-6.2 Sol medium planned and actual, 72,790 tokens, 5h 0% -> 6%, 8/8 mutations. Start log: 100% left, 300 min to reset, usual cost about 6%.
+- 2026-12-13, review of rename head a5e913d: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 medium (builder: false positive, proposed tests are not collected by the gate) and 3 low (on lines copied from the locked test), 133 s, prompt 121,407 characters.
+- 2026-12-13 16:30–16:34 UTC, guard test mutation check (small), Codex GPT-6.2 Sol medium, 110,648 tokens, 5h 6% -> 10%, 24/28. Start log: 94% left, about 280 min to reset, usual cost about 6%.
+- 2026-12-13 16:36–16:41 UTC, guard test fix round, Codex GPT-6.2 Sol medium, 5h 10% -> 15%, 41/42, tokens n/a. Start log: 90% left, about 270 min to reset, usual cost about 6%.
+- 2026-12-13, review of locked head 7c5285d (PR #56): Vibe mistral-large-4-0 medium, CLEAN, 3 low (1 false positive on lock moves), 131 s, prompt 100,751 characters. Gate PASS by the owner.
+- 2026-12-13 17:15–17:20 UTC, shared core 4b.3 container checks (medium), Codex GPT-6.2 Sol medium planned and actual, 164,767 tokens, 5h 15% -> 23%, 4/11 mutations, design gaps reported. Start log: 85% left, about 235 min to reset, usual cost about 6%.
+- 2026-12-13 17:21–17:26 UTC, 4b.3 fix round 1 (small), Codex GPT-6.2 Sol medium, 84,339 tokens, 5h 23% -> 29%, 7/7. Start log: 77% left, about 230 min to reset, usual cost about 6%.
+- 2026-12-13, review of step 4b head 94065ba: Vibe mistral-large-4-0 medium, CLEAN, 1 low (print encoding in the retirement helper), 289 s of a 300 s limit, prompt 182,012 characters.
+- 2026-12-13, review of locked step 4b head 60a355b: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 high (real: lesson evidence cited the proposed test path, emptied by the lock), 2 low, 161 s, prompt 192,409 characters.
+- 2026-12-13, review of step 4b head 12ac454 after fix round 2: Vibe mistral-large-4-0 medium, CLEAN, no findings, 193 s, prompt 192,848 characters.

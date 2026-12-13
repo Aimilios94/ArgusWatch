@@ -7,6 +7,8 @@ Written by the builder; cap: 150 lines.
 | Component | Plan | Seeded by | Collected in | Since | Data |
 |-----------|------|-----------|--------------|-------|------|
 | Owner-only Claude project files | Build setup point 6, AGENTS rule 13 | fence breaches, reviewed in Dot's 5-day review | `docs/learning/approvals.md` | 13 Dec 2026 | no data yet |
+| Fix-round limit | PLAN 57, AGENTS rule 29 | task kind, model, fix rounds, owner's choice and outcome | `docs/learning/fix-rounds.md` | 13 Dec 2026 | 2 rows, both before the rule |
+| Autonomy lists | PLAN 56, AGENTS rule 28 | steps asked or done alone, problems, owner minutes per PR | `docs/learning/autonomy.md` | 13 Dec 2026 | first rows 13 Dec |
 | Evals, golden set | Phase 3, items 27–28 | real bugs with the tests that caught them | `docs/learning/findings.md`, `checks/locked/` | locked tests week 1; findings 5 Dec 2026 | yes |
 | Model router | Phase 2, item 19 | model and effort per task type; cost and fix rounds per run | `docs/learning/routing.md`, `docs/USAGE.md` | 5 Dec 2026 | routing yes; USAGE no rows yet |
 | Hermes skills | Phase 6, item 53 | repeated procedures and their counts | `docs/learning/skill-candidates.md` | 5 Dec 2026 | yes |
@@ -67,3 +69,5 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 | Shared build core and gate evidence | PLAN 55 | write and check runs, drift rate, missed stale files, owner-pending copies | local core-events.jsonl, docs/learning/process.md | 12 Dec 2026 | container baseline, host baseline pending |
 | Offline pytest and Ruff in the Codex container | STATUS, small PR before 4b (owner, 12 Dec) | phases that need a fix for lint or tests after the coder finishes | docs/learning/routing.md | 12 Dec 2026 | 4a.2 to 4a.4 baseline: 3 of 3 |
 | Scripted coder launch (`codex exec` wrapper) | STATUS cleanup list (owner, 13 Dec) | launch method, duration, blocked commands, fix rounds per Codex run; reviewed at `/end-session`; revert = launch by hand | docs/learning/routing.md | 13 Dec 2026 | first hand-launched run 13 Dec |
+| Records in their own PR | Owner, 13 Dec (lesson L-20261213-04) | code PR diff size and review seconds | docs/learning/routing.md | 13 Dec 2026 | first records branch 13 Dec |
+| Reset-aware Codex start rule (interim, until step 5) | PLAN 55 | % left, minutes to reset and usual cost per start; limit stops and idle waits | `docs/learning/routing.md` | 13 Dec 2026 | no data yet |

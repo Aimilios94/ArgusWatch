@@ -12,6 +12,14 @@ For a locked test, also record `- lock-approval: A-identifier` and `- mutation: 
 - reviewer: Check that reworded lessons carry verified evidence.
 - relay: Report evidence failures to the owner.
 
+## L-20261213-04
+
+- action: Records (briefs, routing, approvals, process and their archives) go in their own records PR by default, never in a code PR.
+- builder: Puts records on a records branch and keeps them out of the code PR.
+- coder: Adds no record files to a code change unless the brief names them.
+- reviewer: Flags record files in a code diff.
+- relay: Relays the approvals for both PRs.
+
 ## L-20261213-06
 
 - action: AGENTS rule 11: merges and rebases run with directory-rename detection off, and the locked folder is checked before one is kept.
@@ -27,3 +35,11 @@ For a locked test, also record `- lock-approval: A-identifier` and `- mutation: 
 - coder: prepare command changes in shared_core/commands/ only; correct stale rule text in the same change.
 - reviewer: flag a rule left stale by the design in the diff, and any change under a fenced path that no owner step explains.
 - relay: edits no files; relays the owner's install and copy steps.
+
+## L-20261213-08
+
+- action: AGENTS rule 20: before asking for a lock, run the tests and the lesson check with the moves applied in a temporary copy.
+- builder: run both in the rehearsal before the lock question.
+- coder: in a pilot lead, run both; otherwise name tests in evidence by their current path.
+- reviewer: flag evidence that points at a folder a lock will empty.
+- relay: rehearses no locks, so no change.

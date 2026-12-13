@@ -8,3 +8,4 @@
 - Review the checked diff and proposed tests through Vibe. Run the trusted full gate on the reviewed head and record both receipts before handoff.
 - Before a log commit, count routing and process lines. Archive their oldest rows if either would exceed 140 lines.
 - Verify every phase exit item. Use Git's diff statistics and distinguish skipped tests from passes by naming where each check ran.
+- Records (briefs, routing, approvals, process and their archives) go in their own records PR by default, never in a code PR.

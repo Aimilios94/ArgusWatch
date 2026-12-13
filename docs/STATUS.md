@@ -28,7 +28,7 @@ Design: `docs/plans/step4_shared_core_design.md`.
 - The Claude start command's Opus routing matches the roster (Sonnet 5.5 medium by default, Opus 5.5 medium for design-heavy sessions), with PLAN point 20; needs the owner's install.
 ## Open questions and approvals
 - Why the Codex clone holds an env file although AGENTS rule 11 says none (never read it).
-- 21 Dec vault check: a roster/core bookmark and the five-hour % left on `_live/usage.md` (4b adds the applied-lessons page and an alarms bookmark).
+- 21 Dec vault check: a roster/core bookmark and the five-hour % left on `_live/usage.md` (4b adds the applied-lessons page and an alarms bookmark, and a bookmark for `docs/learning/autonomy.md` and `docs/learning/fix-rounds.md`).
 ## To-dos (cleanup PR)
 - **TOP PRIORITY, before any launcher script is used for an automatic launch:** `session_host.py` `compose_env()` lacks dummies for `MCP_TOKEN_SECRET`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN`, so the connector/MCP inventory check (and `start`) fails; on 13 Dec it passed only with those three added by hand.
 - `scripts/codex_image.ps1` runs the live check itself after a rebuild with `ARGUS_REQUIRE_LIVE=1`, and fails the rebuild (offering `-Revert`) unless it gets 13 passed.

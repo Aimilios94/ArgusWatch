@@ -99,7 +99,7 @@ On the branch the PR split names, do the Codex steps of phase N of docs/plans/st
 ### Builder template
 
 ```text
-Codex finished phase N of step 4 at commit <sha>. Fetch it into main the #47 way. Confirm only the planned files changed and there are no attribution lines; your git diff --stat is the source of truth for the file list. Obtain independent review, then rerun the phase's tests on the host and complete any named builder handoffs. Bring the Codex clone up to date. Report pass/fail in a few lines. Don't push.
+Codex finished phase N of step 4 at commit <sha>. Fetch it into main the #47 way. Confirm only the planned files changed and there are no attribution lines; your git diff --stat is the source of truth for the file list. Obtain independent review, then rerun the phase's tests on the host and complete any named builder handoffs. Bring the Codex clone up to date. Report pass/fail in a few lines. Don't push. Records (briefs, routing, approvals, process and their archives) go in their own records PR by default, never in a code PR.
 ```
 
 Under AGENTS rule 11, Codex runs its tests and mutations in its container. The builder reruns them on the host after review and runs PowerShell rehearsals on a temporary copy at that point. The builder performs the named `git mv -f` operations only after the owner's explicit OK.
