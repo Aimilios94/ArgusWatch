@@ -11,3 +11,11 @@ For a locked test, also record `- lock-approval: A-identifier` and `- mutation: 
 - coder: Adds no record files to a code change unless the brief names them.
 - reviewer: Flags record files in a code diff.
 - relay: Relays the approvals for both PRs.
+
+## L-20261213-08
+
+- action: AGENTS rule 20: before asking for a lock, run the tests and the lesson check with the moves applied in a temporary copy.
+- builder: run both in the rehearsal before the lock question.
+- coder: in a pilot lead, run both; otherwise name tests in evidence by their current path.
+- reviewer: flag evidence that points at a folder a lock will empty.
+- relay: rehearses no locks, so no change.

@@ -193,3 +193,4 @@ Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (a
 - 2026-12-13, review of the trimmed 4b head e999f35: Vibe mistral-large-4-0 medium, CLEAN, 2 low, both false positives (1 on the fix-rounds guard by builder reading; 1 about a missing Date cell, probed later: false positive), 81,326 tokens, reported cost 0, 226 s, prompt diff 174,925 characters.
 - 2026-12-13 15:47 UTC, start log (reset-aware rule): guide rename fix round 1, Codex GPT-6.2 Sol medium, 27% of the 5-hour window left, 3 min to reset, usual cost about 6%.
 - 2026-12-13 15:37–15:41 UTC, guide rename (small, rename, test and git setting), Codex GPT-6.2 Sol medium planned and actual, 80,198 tokens, 5h 67% -> 73% used, one fix round follows (pointer test).
+- 2026-12-13 15:46–15:47 UTC, guide rename fix round 1 (small, one test), Codex GPT-6.2 Sol medium planned and actual, 15,260 tokens, 5h 73% -> 74%, 6/6 mutations.
