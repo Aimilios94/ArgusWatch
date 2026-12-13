@@ -36,11 +36,12 @@ import github_base
 import tree_run
 
 if __package__:
-    from . import core_events, core_gate, generate_core
+    from . import core_events, core_gate, generate_core, lesson_evidence
 else:
     import core_events
     import core_gate
     import generate_core
+    import lesson_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 # One half takes about 3 to 4 minutes when healthy; 15 minutes is about four times that,
@@ -419,6 +420,7 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
     scope = scope_violations(changed, args.scope)
     locked = locked_violations(changed, args.allow_locked)
     core = core_gate.compare(checkout) if invocation is not None and not (scope or locked) else None
+    lesson_failures = lesson_evidence.gate_lines(checkout, args.base) if core is not None and changed else []
     lint = ruff(checkout, changed)
     newlines, warnings = check_newlines(
         {
@@ -458,6 +460,7 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
         or no_win
         or linux_run
         or win_run
+        or lesson_failures
     )
     core_record = core.record() if core is not None else None
     result = gate_result(failed or bool(core_record and core_record["status"] != "PASS"), args.linux_only)
@@ -471,6 +474,7 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
         "parity": ("ok" if not parity else f"{len(parity)}") if win_job else "n/a",
     }
     sections = {
+        "Lesson evidence": lesson_failures,
         "Windows failures": failing(win),
         "Linux failures": failing(linux),
         "Skipped on both systems": parity,
@@ -520,6 +524,8 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
             )
         except OSError:
             print("CORE instrumentation unavailable.", file=sys.stderr)
+            audit_dir = ROOT / "runs/gate" if installed else state_dir
+            core_events.note_failure(audit_dir, run=run.name, head=state["head"], operation=invocation)
     (state_dir / "last.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8", newline="\n")
     for warning in warnings:
         print(warning)
@@ -529,6 +535,8 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
         if core.invalid:
             print(core.diagnoses()[0])
         print(core_gate.status_line(core_record))
+    for failure in lesson_failures:
+        print(failure)
     print(summary_line(result, parts))
     return 0 if result != "FAIL" else 1
 

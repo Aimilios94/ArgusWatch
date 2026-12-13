@@ -6,6 +6,7 @@ Written by the builder; cap: 150 lines.
 
 | Component | Plan | Seeded by | Collected in | Since | Data |
 |-----------|------|-----------|--------------|-------|------|
+| Owner-only Claude project files | Build setup point 6, AGENTS rule 13 | fence breaches, reviewed in Dot's 5-day review | `docs/learning/approvals.md` | 13 Dec 2026 | no data yet |
 | Fix-round limit | PLAN 57, AGENTS rule 29 | task kind, model, fix rounds, owner's choice and outcome | `docs/learning/fix-rounds.md` | 13 Dec 2026 | 2 rows, both before the rule |
 | Autonomy lists | PLAN 56, AGENTS rule 28 | steps asked or done alone, problems, owner minutes per PR | `docs/learning/autonomy.md` | 13 Dec 2026 | first rows 13 Dec |
 | Evals, golden set | Phase 3, items 27–28 | real bugs with the tests that caught them | `docs/learning/findings.md`, `checks/locked/` | locked tests week 1; findings 5 Dec 2026 | yes |
@@ -54,6 +55,7 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 | Review exemption for end-of-session docs PRs | PLAN 52 | exempt PRs and their paths; bugs traced to one | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |
 | `/review-gate` skill | PLAN 54, `skill-candidates.md` | uses, review and fix rounds per use, accepted findings, failures by step, scratch .sh use | `docs/learning/skills.md` | 10 Dec 2026 | no data yet |
 | Standard host tools | PLAN 54 | receipts per merged PR, accepted findings and resulting bugs, three base confirmations per start, stale-base reviews, attribution lines and empty PR bodies | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |
+| Git directory-rename detection off | PLAN 54 and rule 11 | locked-check failures after a merge, reviewed in Dot's 5-day review | `docs/learning/process.md` | 13 Dec 2026 | no data yet |
 | Every surface | PLAN 53 | surface gaps per rule | `docs/learning/findings.md` | 10 Dec 2026 | 3 gaps (session plan) |
 | Claude task counts | PLAN 52 (T3) | Claude tokens per task | `docs/learning/routing.md` | 10 Dec 2026 | 1 row |
 - T3 review prose, Claude task tokens and rules (#38); `runs/2026-12-09T2356_t3-claude-task-usage/spec.md`; base 9a3a6a3.

@@ -15,9 +15,11 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-13 | 4b (no number yet) | Lock moves and second fix round (asked); review and host checks | asked and alone | rehearsal missed the lesson check |
 | 2026-12-13 | #57 | Push by sha and open the PR | asked | none |
 | 2026-12-13 | records | Fix-round rule, its log and the stale texts it replaced | alone | none |
+| 2026-12-13 | records | Merge master, repoint L-04, review and gate | asked | none |
 
 ## Owner minutes per PR
 
 | PR | Minutes |
 |----|---------|
 | #56 | about 100 |
+| #57 | about 150 |

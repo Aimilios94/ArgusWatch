@@ -14,7 +14,7 @@ Do phase 4b.1 only. No harvest or alarm code (that is 4b.2).
    Default `scope=all`. A model scope needs the owner's recorded words. Keep old untagged lines. Enforce
    only on new or materially revised lessons.
 3. Add `shared_core/lessons/applied.md`, register it in the indexes, and add
-   `docs/learning/expertise/claude.md` (at most 40 lines and 3,000 characters) with a builder pointer in
+   `docs/learning/expertise/claude-builder.md` (at most 40 lines and 3,000 characters) with a builder pointer in
    the generated guide and the start command.
 4. Add `scripts/lesson_evidence.py` (design §5 points 2 and 3). No model calls, no network, no file access
    chosen by lesson text. Machine-readable output for 4b.2's harvest. An invalid or missing input is an

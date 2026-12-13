@@ -1,13 +1,10 @@
-"""Guard hook: Claude Code may edit .claude/commands/ with the file tools (4 Dec); the rest stays fenced.
+"""Guard hook behavior and the owner-only Claude Code file fence.
 
-In the main checkout and in a worktree under C:/Worktrees, Write/Edit may change .claude/commands/**.
-Every other path in .claude/ (settings.json, settings.local.json, hooks/, helpers/), .vibe/ and
-checks/locked/ stays blocked; the shell still may only read, diff or git add .claude/ (commands too).
-The deny rules for checks/locked/ cover every file in it but not a new first-level subfolder itself
-(5 Dec): Claude Code checks `mkdir`'s path against Edit deny rules, so `checks/locked/**` refused the one
-`mkdir checks/locked/<name>` the hook allows, and an allow rule can't override a deny.
-The hook runs as Claude Code runs it, against a throwaway project and worktree root
+Claude Code's deny rules cover all of .claude/ in the main checkout and in worktrees under C:/Worktrees.
+The hook tests exercise the standalone hook, including its command exception for file tools and its
+read-only shell behavior. The hook runs against a throwaway project and worktree root
 (CLAUDE_PROJECT_DIR, ARGUS_WORKTREES), so nothing real is touched; works in a git-archive copy.
+The checks/locked/ deny rules cover files while preserving the hook's allowed first-level mkdir.
 """
 
 import json
@@ -89,6 +86,14 @@ def test_a_relative_path_into_commands_is_allowed_and_into_hooks_is_not(env):
     assert not allowed(env, "Edit", file_path=".claude/hooks/guard_paths.py")
 
 
+@pytest.mark.parametrize("place", ["main", "worktree"])
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+def test_file_tools_may_not_write_in_commands_backup(env, place, tool):
+    backup = where(env, place) / ".claude" / "commands_backup"
+    backup.mkdir()
+    assert not allowed(env, tool, file_path=str(backup / "test.md"))
+
+
 # --- shell: unchanged, read-only for all of .claude/ ------------------------------------
 
 
@@ -98,20 +103,52 @@ def test_shell_still_may_only_read_commands(env):
     assert not allowed(env, "PowerShell", command='Set-Content -Path ".claude/commands/x.md" -Value x')
 
 
+@pytest.mark.parametrize("rel", [".claude/commands/new.md", ".vibe/config.toml"])
+@pytest.mark.parametrize(
+    "tool, command", [("Bash", 'cp x.md "{path}"'), ("PowerShell", 'Set-Content -Path "{path}" -Value x')]
+)
+def test_shell_may_not_write_worktree_fence_files(env, tool, command, rel):
+    target = where(env, "worktree") / rel
+    assert not allowed(env, tool, command=command.format(path=target.as_posix()))
+
+
+@pytest.mark.parametrize("place", ["main", "worktree"])
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_shell_may_make_one_new_first_level_locked_subfolder(env, place, tool):
+    root = where(env, place)
+    locked = root / "checks" / "locked"
+    locked.mkdir(parents=True)
+    target = locked / "new_sub-1"
+    if place == "main":
+        target = target.relative_to(root)
+    assert allowed(env, tool, command=f"mkdir {target.as_posix()}")
+    assert not allowed(env, tool, command=f"mkdir {target.as_posix()}/nested")
+
+
+@pytest.mark.parametrize("place", ["main", "worktree"])
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+def test_file_tools_may_not_write_at_the_first_level_locked_mkdir_target(env, place, tool):
+    locked = where(env, place) / "checks" / "locked"
+    locked.mkdir(parents=True)
+    assert not allowed(env, tool, file_path=str(locked / "new_sub-1"))
+
+
 # --- deny rules -------------------------------------------------------------------------
 
 
-def test_deny_rules_keep_hooks_settings_and_locked_and_leave_commands_open():
+def test_deny_rules_fence_all_claude_files_and_keep_locked_mkdir():
     deny = set(json.loads(SETTINGS.read_text(encoding="utf-8"))["permissions"]["deny"])
     for tool in ("Edit", "Write"):
         for rule in (
             "/checks/locked/*/*",  # anything inside a subfolder: files, nested folders, names with no dot
             "/checks/locked/**/*.*",  # every file with an extension, at any depth
+            "/.claude/**",
             "/.claude/settings.json",
             "/.claude/hooks/**",
             "/.vibe/**",
             "//c/Worktrees/*/checks/locked/*/*",
             "//c/Worktrees/*/checks/locked/**/*.*",
+            "//c/Worktrees/*/.claude/**",
             "//c/Worktrees/*/.claude/settings.json",
             "//c/Worktrees/*/.claude/settings.local.json",
             "//c/Worktrees/*/.claude/hooks/**",
@@ -120,10 +157,6 @@ def test_deny_rules_keep_hooks_settings_and_locked_and_leave_commands_open():
         ):
             assert f"{tool}({rule})" in deny
         for broad in (
-            "/.claude/**",
-            "/.claude/commands/**",
-            "//c/Worktrees/*/.claude/**",
-            "//c/Worktrees/*/.claude/commands/**",
             "/checks/locked/**",  # would refuse the hook's one allowed `mkdir checks/locked/<name>`
             "//c/Worktrees/*/checks/locked/**",
         ):

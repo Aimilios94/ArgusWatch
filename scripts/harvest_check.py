@@ -1,4 +1,4 @@
-"""Harvest alarms for /end-session: zero tokens, reads only docs/USAGE.md and docs/learning/.
+"""Harvest local learning signals for /end-session without model calls.
 
     uv run python scripts/harvest_check.py [--root PATH] [--date YYYY-MM-DD] [--dry-run]
 
@@ -34,13 +34,36 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+if __package__:
+    from . import harvest_signals, learning_review
+else:
+    _HERE = str(Path(__file__).resolve().parent)
+    if _HERE not in sys.path:
+        sys.path.insert(0, _HERE)
+    import harvest_signals
+    import learning_review
+
 ROOT = Path(__file__).resolve().parents[1]
 _MODES = ("budget", "normal")
 _MODE_ALARM = "mode-comparison"
 _MODE_SUBJECT = "3-per-mode"
 _MODE_MESSAGE = "3 PRs in each mode: propose which mode fits which kind of task (docs/learning/routing.md)"
 _MODE_MIN_PRS = 3
-ALARMS = ("usage-claude", "usage-codex", "fix-rounds", "start-tokens", "my-minutes", "promotion", _MODE_ALARM)
+ALARMS = (
+    "usage-claude",
+    "usage-codex",
+    "fix-rounds",
+    "start-tokens",
+    "my-minutes",
+    "promotion",
+    _MODE_ALARM,
+    "pr-trend",
+    "recurring-bug",
+    "core-event-loss",
+    "lesson-unapplied",
+    "lesson-expired",
+    "lesson-evidence-drift",
+)
 USAGE_FACTOR = 1.5  # "up more than 50%"
 BASELINE_RUNS = 5
 MAX_FIX_ROUNDS = 2
@@ -249,27 +272,106 @@ def _write_mode_table(path: Path, modes: dict[str, list[dict[str, str]]]) -> Non
             return
 
 
-def check(root: Path, today: str, *, write: bool = True) -> list[str]:
+def _harvest_fixes(cell):
+    if re.fullmatch(r"[0-9]+", cell):
+        return int(cell)
+    if _FIX_PARTS.fullmatch(cell):
+        parts = fix_rounds(cell)
+        counts = dict(parts)
+        if all(counts[part] == count for part, count in parts):
+            return sum(counts.values())
+    return None
+
+
+def _cell(value):
+    return value.replace("|", "&#124;")
+
+
+def _alarm_row(today, alarm, subject, message):
+    return f"| {today} | {alarm} | {_cell(subject)} | {_cell(message)} |"
+
+
+def _append_rows(path, rows, out, *, write, header="", budget=3, cap=150):
+    if not rows:
+        return
+    old = _read(path) or header
+    available = min(budget, max(0, cap - len(old.splitlines())))
+    accepted, remaining = rows[:available], rows[available:]
+    if remaining:
+        out.append(f"REVIEW {path.name}: log cap; retain pending entries in the run summary for approved archival")
+        out.extend(f"PENDING {row}" for row in remaining)
+    if write and accepted:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            old.rstrip("\n") + ("\n" if old else "") + "\n".join(accepted) + "\n", encoding="utf-8", newline="\n"
+        )
+
+
+def record_lesson_alarms(root, today, alarms):
+    path = root / "docs/learning/alarms.md"
+    seen = {(row["Alarm"], row["Subject"]) for row in table(_read(path), "Date")}
+    rows, out = [], []
+    for alarm, subject, message in alarms:
+        key = (alarm, _cell(subject))
+        if key not in seen:
+            seen.add(key)
+            rows.append(_alarm_row(today, alarm, subject, message))
+            out.append(f"ALARM {alarm}: {message}")
+    _append_rows(path, rows, out, write=True, header=_ALARMS_HEADER)
+    if rows:
+        dot = _read(root / "docs/learning/dot.md")
+        fired_now = {line.split("|")[2].strip() for line in rows}
+        out.extend(_watch_lines(dot, fired_now))
+    return out
+
+
+def _watch_lines(dot, fired_now):
+    paused = table(dot[dot.find("## Paused checks") :], "Check") if "## Paused checks" in dot else []
+    for row in paused:
+        check_name, watch = row.get("Check", "?"), row.get("Watch alarm", "")
+        if watch not in ALARMS:
+            yield f"ERROR paused check '{check_name}': watch alarm '{watch}' does not exist; add it first"
+        elif watch in fired_now:
+            yield f"BACK TO DOT: check '{check_name}' (its watch alarm '{watch}' fired)"
+
+
+def check(
+    root: Path, today: str, *, write: bool = True, dot_review: str | None = None, lesson_report: Path | None = None
+) -> list[str]:
     learning = root / "docs" / "learning"
     alarms_file = learning / "alarms.md"
     logged = table(_read(alarms_file), "Date")
     seen = {(row.get("Alarm", ""), row.get("Subject", "")) for row in logged}
     dot = _read(learning / "dot.md")
     false_rows = table(dot[dot.find("## False alarms") :], "Date") if "## False alarms" in dot else []
-    paused = table(dot[dot.find("## Paused checks") :], "Check") if "## Paused checks" in dot else []
-
     out, new_rows = [], []
     fired_now = set()
-    for alarm, subject, message in find_alarms(root):
-        if (alarm, subject) in seen:
+    usage_text = _read(root / "docs/USAGE.md")
+    runs = table(usage_text, "Date")
+    for index, row in enumerate(runs, 1):
+        day = row["Date"]
+        if (
+            re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day)
+            and day >= "2026-12-13"
+            and not harvest_signals.PR.fullmatch(row.get("PR id", ""))
+        ):
+            out.append(f"ERROR USAGE.md data row {index}: missing or invalid PR number (expected #123).")
+    findings, finding_notes = harvest_signals.recurring(harvest_signals.finding_rows(_read(learning / "findings.md")))
+    losses, loss_notes = harvest_signals.event_losses(root)
+    trends, trend_notes = [], []
+    if any(line.startswith("| Date | Run |") and " | PR id |" in line for line in usage_text.splitlines()):
+        trends, trend_notes = harvest_signals.trends(harvest_signals.pr_observations(root, runs, table, _harvest_fixes))
+    for alarm, subject, message in [*find_alarms(root), *trends, *findings, *losses]:
+        key = alarm, _cell(subject)
+        if key in seen:
             continue
-        seen.add((alarm, subject))
+        seen.add(key)
         fired_now.add(alarm)
         out.append(f"ALARM {alarm}: {message}")
-        new_rows.append(f"| {today} | {alarm} | {subject} | {message} |")
+        new_rows.append(_alarm_row(today, alarm, subject, message))
 
     modes: dict[str, list[dict[str, str]]] = {mode: [] for mode in _MODES}
-    for row in table(_read(root / "docs" / "USAGE.md"), "Date"):
+    for row in runs:
         mode = row.get("Mode", "").lower()
         if mode in modes:
             modes[mode].append(row)
@@ -301,17 +403,22 @@ def check(root: Path, today: str, *, write: bool = True) -> list[str]:
             out.append(f"REVIEW {alarm}: {message}")
             new_rows.append(f"| {today} | false-rate | {alarm} | {message} |")
 
-    for row in paused:
-        check_name, watch = row.get("Check", "?"), row.get("Watch alarm", "")
-        if watch not in ALARMS:
-            out.append(f"ERROR paused check '{check_name}': watch alarm '{watch}' does not exist; add it first")
-        elif watch in fired_now:
-            out.append(f"BACK TO DOT: check '{check_name}' (its watch alarm '{watch}' fired)")
-
-    if write and new_rows:
-        learning.mkdir(parents=True, exist_ok=True)
-        text = _read(alarms_file) or _ALARMS_HEADER
-        alarms_file.write_text(text.rstrip("\n") + "\n" + "\n".join(new_rows) + "\n", encoding="utf-8", newline="\n")
+    out.extend(_watch_lines(dot, fired_now))
+    reserved = learning_review.lesson_alarm_count(lesson_report, logged, today) if lesson_report is not None else 0
+    _append_rows(alarms_file, new_rows, out, write=write, header=_ALARMS_HEADER, budget=max(0, 3 - reserved))
+    out.extend(trend_notes + finding_notes + loss_notes)
+    process = learning / "process.md"
+    history = _read(process) + "\n" + _read(learning / "process-archive.md")
+    known_runs = set(re.findall(r"^Worked well — ([^ ]+) · ", history, re.MULTILINE))
+    worked = [
+        line for run, line in harvest_signals.worked_well(root, runs, _harvest_fixes).items() if run not in known_runs
+    ]
+    _append_rows(process, worked, out, write=write, cap=140)
+    out.extend(worked)
+    if dot_review:
+        out.extend(learning_review.fourth_review(root, table(dot, "Review date"), dot_review))
+    if lesson_report is not None:
+        out.append(learning_review.outcomes_line(lesson_report, logged))
     return out
 
 
@@ -329,12 +436,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--date", default=datetime.now(UTC).date().isoformat())
-    parser.add_argument("--dry-run", action="store_true", help="print without updating alarms.md or routing.md")
+    parser.add_argument("--dry-run", action="store_true", help="print without writing files")
+    parser.add_argument("--dot-review", help="date of the completed Dot review being prepared")
+    parser.add_argument("--lesson-report", type=Path, help="lesson checker JSON report for this closeout")
     args = parser.parse_args(argv)
     getattr(sys.stdout, "reconfigure", lambda **_: None)(errors="replace")
-    lines = check(args.root, args.date, write=not args.dry_run)
+    lines = check(
+        args.root, args.date, write=not args.dry_run, dot_review=args.dot_review, lesson_report=args.lesson_report
+    )
     print("\n".join(lines) if lines else "harvest_check: no new alarms")
-    return 0
+    return int(any(line.startswith("ERROR lesson outcomes") for line in lines))
 
 
 if __name__ == "__main__":
