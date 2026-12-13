@@ -71,6 +71,31 @@ def test_dry_run_only_downloads_hash_locked_wheels(fake_docker):
     assert (codex / "wheels").is_dir()
 
 
+@pytest.mark.parametrize(
+    "invocation",
+    [["-File", r"scripts\codex_image.ps1", "-DryRun"], ["-Command", r".\scripts\codex_image.ps1 -DryRun"]],
+    ids=["file", "by-name"],
+)
+def test_dry_run_as_the_owner_types_it(fake_docker, monkeypatch, invocation):
+    # No -Root and no execution-policy override: exactly the owner's command, from inside a copy.
+    root, _, log = fake_docker
+    monkeypatch.delenv("PSExecutionPolicyPreference", raising=False)
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", *invocation],
+        cwd=root,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    (call,) = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+    lock = root / "docker/codex/wheels.lock"
+    assert call[0] == "run"
+    assert f"type=bind,source={lock},target=/wheels.lock,readonly" in call
+
+
 def test_failed_download_stops_before_build_and_recreation(fake_docker, monkeypatch):
     _, script, log = fake_docker
     monkeypatch.setenv("CODEX_TEST_DOWNLOAD_EXIT", "7")

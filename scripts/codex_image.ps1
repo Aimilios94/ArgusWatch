@@ -7,13 +7,12 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Revert')]
     [switch]$Revert,
 
-    [Parameter(Mandatory = $true, ParameterSetName = 'DryRun')]
-    [Parameter(ParameterSetName = 'Build')]
-    [Parameter(ParameterSetName = 'Revert')]
-    [string]$Root = (Join-Path $PSScriptRoot '..')
+    [string]$Root
 )
 
 $ErrorActionPreference = 'Stop'
+# Set here, not in param(): PowerShell 5.1 leaves $PSScriptRoot empty there under -File.
+if (-not $Root) { $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path }
 $localImage = 'arguswatch-codex:local'
 $backupImage = 'arguswatch-codex:pre-checks'
 
