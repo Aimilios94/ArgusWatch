@@ -14,7 +14,7 @@ CAP: at most 40 lines and 3,000 characters.
 - `docs/mcp-tools.md`: tool reference.
 
 ## Conventions
-- In the container use `timeout 60 /opt/checks/bin/python -m pytest <files>` and `/opt/checks/bin/ruff` (check and format).
+- Test and lint only with `/opt/checks` (`timeout 60 /opt/checks/bin/python -m pytest <files>`, `/opt/checks/bin/ruff`), never a copy in `runs/`; if missing, say so and skip.
 - After `uv.lock` changes the host rebuilds with `scripts\codex_image.ps1`, which downloads `wheels/` for the build.
 - No new dependencies.
 - Never read `.env`. Don't commit (`.git` is read-only).
