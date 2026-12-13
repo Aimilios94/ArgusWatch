@@ -23,6 +23,12 @@ RUN apt-get update \
 # codex: the npm package, pinned. Updates come with a rebuild, never at run time.
 RUN npm install -g "@openai/codex@${CODEX_VERSION}" && npm cache clean --force
 
+RUN --mount=type=bind,source=wheels,target=/wheels \
+    --mount=type=bind,source=wheels.lock,target=/tmp/wheels.lock \
+    python -m venv /opt/checks \
+    && /opt/checks/bin/python -m pip install --no-index --require-hashes --only-binary=:all: \
+        --no-cache-dir --find-links=/wheels -r /tmp/wheels.lock
+
 RUN useradd --uid 1000 --create-home --shell /bin/bash agent
 
 # The clone is a Windows bind mount, so git sees another owner and refuses it as "dubious".

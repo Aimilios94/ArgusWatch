@@ -1,7 +1,7 @@
 # Codex expertise
 
 A codebase guide to paste into Codex prompts.
-Updated after each Codex run (last: 8 Dec 2026, pilot host scripts).
+Updated after each Codex run (last: 13 Dec 2026, container checks).
 CAP: at most 40 lines and 3,000 characters.
 
 ## Paths
@@ -14,8 +14,8 @@ CAP: at most 40 lines and 3,000 characters.
 - `docs/mcp-tools.md`: tool reference.
 
 ## Conventions
-- Python 3.12; use `.venv/bin`, not uv.
-- `ruff check` + `ruff format`.
+- In the container use `timeout 60 /opt/checks/bin/python -m pytest <files>` and `/opt/checks/bin/ruff` (check and format).
+- After `uv.lock` changes the host rebuilds with `scripts\codex_image.ps1`, which downloads `wheels/` for the build.
 - No new dependencies.
 - Never read `.env`. Don't commit (`.git` is read-only).
 - Small modules.

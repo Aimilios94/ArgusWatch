@@ -11,6 +11,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+/docker/codex/wheels/
 
 # Frontend (week 4)
 node_modules/
