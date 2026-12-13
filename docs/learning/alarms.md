@@ -26,3 +26,6 @@ Cap: 150 lines.
 | 2026-12-12 | fix-rounds | 2026-12-12T1715_step-4a/run | 2026-12-12T1715_step-4a: run needed 5 fix rounds |
 | 2026-12-12 | my-minutes | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: your minutes went up twice in a row (10 → 110 → 360) |
 | 2026-12-13 | lesson-unapplied | L-20261213-03 | L-20261213-03: Missing changed anchor for test-proof evidence. |
+| 2026-12-13 | usage-claude | 2026-12-13T1046_codex-container-checks | 2026-12-13T1046_codex-container-checks: T usage 2.64e+07 vs median 1.02e+07 of earlier runs |
+| 2026-12-13 | usage-claude | 2026-12-13T1229_shared-core-4b1 | 2026-12-13T1229_shared-core-4b1: T usage 2.4e+07 vs median 1.05e+07 of earlier runs |
+| 2026-12-13 | usage-codex | 2026-12-13T1229_shared-core-4b1 | 2026-12-13T1229_shared-core-4b1: 5h usage 21 vs median 11 of earlier runs |

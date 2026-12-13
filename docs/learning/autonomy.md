@@ -26,3 +26,6 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 |----|---------|
 | #56 | about 100 |
 | #57 | about 150 |
+| #54 | about 120 |
+| #55 | about 60 |
+| #58 | about 20 |

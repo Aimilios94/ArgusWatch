@@ -3,7 +3,7 @@
 - Where we are: step 4 is done (#55 to #58 merged): one core for all roles, lessons checked at the gate, two new standing rules.
 - What's next: step 5 (failover) in a new session.
 - What waits for you: the closeout PR; on 21 Dec the vault check.
-- Costs this week: Claude week about 60% when last read (resets Wed 20:00; `tight: Claude`); Codex 5h 29%, week 29%; Vibe to be read.
+- Costs this week: Claude week 67% (resets Wed 20:00; `tight: Claude`), session 45%; Codex 71% left (5h and week); Vibe €5.00 of €255, API €0.02; no paid credits used.
 - Open risks: the guard still refuses the builder's locked-test gate command; the Codex launcher check is broken.
 Date: 2026-12-13.
 ## Done

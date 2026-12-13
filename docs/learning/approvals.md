@@ -94,3 +94,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-13 | Obsidian bookmark for fix-rounds.md; merge master into records, repoint L-04, review and gate | yes, low risk | yes | #57 merged; push and PR asked next |
 | 2026-12-13 | Push de42d1a and open the records PR | yes, low risk | yes | PR #58 merged |
 | 2026-12-13 | After #58: remove the records worktree, detach main, base check, /end-session | yes, low risk | yes | done |
+| 2026-12-13 | Six DECISIONS rows, the day's figures, harvest, commit, docs-only gate if no rule text changes, push and PR | yes, low risk | yes, plus a sixth row (Codex check tools) | Asked and approved |
