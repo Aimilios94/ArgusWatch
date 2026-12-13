@@ -1,14 +1,14 @@
 ---
 description: Start an ArgusWatch build session: read the status, say where we stand and the next step, then wait for the user's OK
 ---
-<!-- generated, do not edit | schema=1 | sha256=4e87e88949715eb5c71543c8e5f2a2e4e45f0e41ea9dc24749bc0d79e74e5375 -->
+<!-- generated, do not edit | schema=1 | sha256=8f61f53492da25638d24ee18c4bf79da15e3e628c06f050d27d857466d8ea674 -->
 
 Start of a build session. AGENTS.md is already loaded; don't read it again.
 
 Before reading branch facts, run `uv run --no-env-file python scripts/github_base.py` from C:\Projects\ArgusWatch. This permitted pre-OK fetch checks main, gate and the Codex clone. Require exit 0 and three lines ending in `local master: none, base = github/master: yes`. Stop on any failure. The clone has no remote or credentials. Its fetch source is the main checkout's refs/remotes/github/master. Create feature branches from refs/remotes/github/master.
 
 1. Read, in this order:
-   - `docs/learning/expertise/claude.md`
+   - `docs/learning/expertise/claude-builder.md`
    - `docs/STATUS.md`
    - your memory for this project (the `arguswatch-*` files in your memory folder)
    - `git log -10 --oneline --decorate`, plus `git status --short` and the current branch

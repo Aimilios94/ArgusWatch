@@ -9,7 +9,7 @@ End of a build session. Do these steps in order.
    - Every path in `MAP.md` must exist, except entries marked (local).
    - Every change agreed this session must be in the `DECISIONS.md` Changes table.
    - `docs/PLAN.md` is the only master plan. If a rule changed this session (in `AGENTS.md`, a role card, a command, the hook or settings, or a `DECISIONS.md` row), check that `docs/PLAN.md` says the same; if it doesn't, update it in the same PR and list the fix.
-   - Fix anything out of date and list each fix. Never edit `checks/locked/`, `.env` or the fence files (`.claude/settings.json`, `.claude/hooks/`, `.vibe/`). If one of those needs a change, list it for the user instead.
+   - Fix anything out of date and list each fix. Never edit `checks/locked/`, `.env`, `.claude/` or `.vibe/`. List any needed change to a fenced path for the owner. Prepare Claude command changes in `shared_core/commands/` for the owner to install.
 2. **Write `docs/STATUS.md`**, at most 30 lines:
    - first, at the top, a "For me" box (PLAN point 43): exactly 5 plain lines for the user, no jargon: where we are; what's next; what waits for you; costs this week; open risks
    - date

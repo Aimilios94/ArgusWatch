@@ -2,7 +2,7 @@ version = 1
 
 [builder]
 always = ["MAP.md", "AGENTS.md", "builder-duties"]
-on_demand = ["builder-start", "builder-end", "review-gate", "review-gate-skill", "hook-index", "lesson-index", "applied-lessons", "docs/learning/expertise/claude.md", "run summary with Usage"]
+on_demand = ["builder-start", "builder-end", "review-gate", "review-gate-skill", "hook-index", "lesson-index", "applied-lessons", "docs/learning/expertise/claude-builder.md", "run summary with Usage"]
 named = ["specific PLAN, STATUS, DECISIONS and learning sections"]
 
 [coder]
