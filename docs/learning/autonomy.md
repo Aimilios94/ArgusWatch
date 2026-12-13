@@ -16,6 +16,9 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-13 | #57 | Push by sha and open the PR | asked | none |
 | 2026-12-13 | records | Fix-round rule, its log and the stale texts it replaced | alone | none |
 | 2026-12-13 | records | Merge master, repoint L-04, review and gate | asked | none |
+| 2026-12-13 | #58 | Push by sha and open the PR | asked | none |
+| 2026-12-13 | #58 | Remove the records worktree, detach main | asked | none |
+| 2026-12-13 | closeout | Closeout branch, records, local commit | alone | none |
 
 ## Owner minutes per PR
 
