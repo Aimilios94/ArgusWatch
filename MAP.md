@@ -6,6 +6,7 @@ Entries marked (local) are git-ignored and skipped by the path check. From MVP i
 - `AGENTS.md`: stack, rules, test command, pointers. Read first.
 - `DECISIONS.md`: locked decisions and the log of changes.
 - `docs/PLAN.md`: the full plan and the only master copy (since 4 Dec 2026); any rule change updates it in the same PR. Open only the section a pointer names.
+- `docs/codex-ide.md` covers the Windows VS Code workspace and how to start Codex in its container.
 - `docs/STATUS.md`: where the build stands, the next step, what waits for the user. Written by /end-session, read by /start-session.
 - `docs/LESSONS.md`: one-line lessons from past sessions (date · what happened · what to do next time). Written by /end-session.
 - `docs/prompts/codex/` contains the pilot's start-session and end-session instructions and the ordinary task body. `docs/prompts/reviewer/review.md` supplies live review prose from the trusted checkout. `docs/prompts/dot/checklist.md` is the versioned relay handoff.
