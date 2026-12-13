@@ -74,6 +74,10 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-13 | Container checks: full gate on aba239a, PR #54 (merged, 735f8eb) | gate, small | Claude Sonnet 5.5, medium | 1 of 2 (first FAIL: builder typo in the scratch scope list, tests passed; then PASS win 1336/0/44, linux 1358/0/22, CORE PASS) | 0 | n/a | n/a |
 | 2026-12-13 | 4b.1 duty fix: learning-log exclusion rule and power-loss lesson tags (builder-authored, author model: Claude Sonnet 5.5) | docs and rule fix, small | Claude Sonnet 5.5 medium | pre-review; regenerated without a model run | 1 | n/a | n/a |
 | 2026-12-13 | 4b.1 fix round 1: mutation score needs killed plus accepted to equal total | fix, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 126 passed, 2 skipped; 9/9 mutations killed | 1 | 31,797; 5h 30% -> 32% | 13:18:30–13:21:25 |
+| 2026-12-13 | Step 4b.2: harvest, alarms, gate lesson enforcement, evidence re-verification | implementation and tests, large | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 503 passed, 3 skipped; 46/46 mutations killed | 0; one builder wording fix | 187,883; 5h 32% -> 52% | 13:33:59–13:54:01 |
+| 2026-12-13 | PR #55 (4b.1): full gate on ad84d34 PASS (win 1371/0/44, linux 1393/0/22, CORE PASS), run by the owner because the guard refused the builder's command | gate, small | Claude Sonnet 5.5 medium (PR), owner (gate) | PASS | 0 | n/a | n/a |
+| 2026-12-13 | 4b.2 follow-up: reworded lessons need evidence; PR number on every usage row | implementation and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 172 passed, 2 skipped, plus 78 locked; 14/14 mutations killed | 0 | 74,982; 5h 52% -> 57% | 14:26:38–14:32:22 |
+| 2026-12-13 | 4b.2: a removed lesson needs a retire record; new cases in their own test file | fix and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 186 passed, 2 skipped; 11/11 mutations killed | 0 | 198,611; 5h 57% -> 67% | 14:50:07–15:05:10 |
 
 ## Reviews
 
@@ -85,14 +89,6 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 
 | Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
 |------|------|----------------|---------------|-----------------|--------|------|
-| 2026-12-12 | #47 (e36aef3, then bd2b95d) | Mistral Large 4, medium, via the worker | CLEAN; 2 low on bd2b95d (one is the resume-skips-base-refresh, cleanup list) | 0 | 53,673 and 60,922 | n/a (123.73 s and 209.64 s) |
-| 2026-12-12 | Step 4 phase 4a.5 lock (94de084) | Mistral Large 4, medium, via the worker | 1 low (design wording) | 0 | 29,404 | n/a (91.03 s) |
-| 2026-12-12 | Step 4 part3 PR head (c5fae71), #52 | Mistral Large 4, medium, via the worker | 1 low (stale `git mv -f` rows, fix in 4b) | 0 | 28,569 | n/a (73.14 s); host full gate PASS win 1327/0/44, linux 1353/0/18, CORE PASS |
-| 2026-12-12 | Step 4 phase 4a.4 fix (724b746) | Mistral Large 4, medium, via the worker | 2 low (an OSError from `core_events.record` only warns: `gate.py:511`, `generate_core.py:173`; open) | 0 | 82,009 | n/a (168.56 s elapsed, $0 reported) |
-| 2026-12-12 | Archive PR #50 (0b7d911) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 20,896 | n/a (18.39 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 part2 PR head (cbb6f32), attempts 1 and 2: TIMED OUT at 300 s | Mistral Large 4, medium, via the worker | n/a | n/a | n/a | n/a (about 300 s each; second 300.59 s; prompt 174,921 characters) |
-| 2026-12-12 | Step 4 part2 PR head (cbb6f32), attempt 3: CLEAN, PR #51 | Mistral Large 4, medium, via the worker | 3 low (no test at the 8,192-byte evidence cap, `core_gate.py:103`; the two event-write warnings, `gate.py:511` and `generate_core.py:173`, planned as a 4b alarm); open | 0 | 83,175 | n/a (227.81 s elapsed, $0 reported; prompt 174,921 characters) |
-| 2026-12-12 | #53 closeout (f82b0b6) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 30,179 | n/a (42.98 s) |
 | 2026-12-13 | Codex container checks (aeb3c47) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it missed the empty `$PSScriptRoot` default that stops `codex_image.ps1` without `-Root`) | 0 | 60,373 | n/a (188.45 s elapsed, $0 reported) |
 | 2026-12-13 | Codex container checks, script fix (3201b15) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 58,364 | n/a (97.56 s elapsed, $0 reported) |
 | 2026-12-13 | Codex container checks, locked head (213b8e9) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the log cap) | 0 | 60,586 | n/a (106.06 s elapsed, $0 reported) |
@@ -100,6 +96,9 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-13 | 4b.1 (fcf47f4), attempt 1: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 139,732 | 195.17 s |
 | 2026-12-13 | 4b.1 (fcf47f4), attempt 2: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 124,907 | 104.11 s |
 | 2026-12-13 | 4b.1 (08e8952), attempt 3 | Mistral Large 4, medium, via the worker | NOT CLEAN: 1 medium (mutation score check accepts survivors), 1 low (Python 3.12 dump strings, already listed) | 0 | 78,123 | 245.42 s |
+| 2026-12-13 | 4b.1 fix (6c4b1e8): CLEAN | Mistral Large 4, medium, via the worker | 2 low (Python 3.12 dump strings; an unchanged applied lesson is not re-verified) | 0 | 71,764 | 183.72 s |
+| 2026-12-13 | #55 head (ad84d34): CLEAN | Mistral Large 4, medium, via the worker | 1 low (Python 3.12 dump string, already on the cleanup list) | 0 | 63,855 | 81.61 s |
+| 2026-12-13 | 4b.2 (57178fd), prompt 191,075 bytes | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 91,033 | 286.36 s |
 
 ## Review size and time per PR
 
