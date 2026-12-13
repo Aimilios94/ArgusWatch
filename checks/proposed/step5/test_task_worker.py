@@ -21,14 +21,16 @@ SESSION = "10000000-0000-4000-8000-000000000001"
 
 @pytest.fixture
 def kernel(tmp_path, monkeypatch):
-    state = SimpleNamespace(elapsed=1.0, now=0, code=0, children=[], reaped=False, calls=[], reads=[b""], receipt=None)
+    state = SimpleNamespace(
+        elapsed=1.0, now=0, code=0, children=[], unowned=[], checked=[], reaped=False, calls=[], reads=[b""]
+    )
     pipe = io.BytesIO()
     process = SimpleNamespace(pid=42, stdout=pipe)
     real_read = Path.read_bytes
 
     def read_path(path):
         if path.name == "children" and path.parent.name == "thread-self":
-            return b" ".join(str(child).encode("ascii") for child in state.children)
+            return b" ".join(str(child).encode("ascii") for child in state.children + state.unowned)
         return real_read(path)
 
     def start(command, **kwargs):
@@ -54,6 +56,9 @@ def kernel(tmp_path, monkeypatch):
             if not state.children:
                 raise ChildProcessError
             return 0, 0
+        state.checked.append(pid)
+        if pid not in state.children:
+            raise ChildProcessError
         if ("kill", pid) in state.calls:
             state.children.remove(pid)
             return pid, 9
@@ -94,6 +99,7 @@ def kernel(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "read", lambda *_: state.reads.pop(0))
     monkeypatch.setattr(time, "sleep", lambda *_: None)
     monkeypatch.setattr(time, "monotonic", clock)
+    state.selector = Selector
     state.run = lambda: container_worker("run", TOKEN, "1000", "fake", "-", home=tmp_path)
     state.load = lambda: json.loads((tmp_path / f".arguswatch-task-{TOKEN}/receipt.json").read_bytes())
     return state
@@ -104,8 +110,10 @@ def test_inner_deadline_kills_only_owned_processes_before_recording_exit(kernel,
     kernel.elapsed = elapsed
     kernel.code = -9 if expected == "timed out" else 0
     kernel.children = [73]
+    kernel.unowned = [74]
     kernel.run()
     assert kernel.calls == [("killpg", 42), ("reap", 42), ("kill", 73)]
+    assert 74 in kernel.checked
     result = kernel.load()
     assert result["status"] == expected
     assert result["exit"] == (-9 if expected == "timed out" else 0)
@@ -138,6 +146,42 @@ def test_quota_is_confirmed_only_from_terminal_turn_error(kernel, capsys, failur
     stdout = capsys.readouterr().out
     assert SESSION in stdout
     assert "usage limit" not in stdout
+
+
+@pytest.mark.parametrize(("exit_at", "code"), [(5.25, 1), (5.25 + 2 / 1024, -9)], ids=["at-grace", "past-grace"])
+def test_worker_gives_quota_exit_five_seconds_of_grace(kernel, monkeypatch, exit_at, code):
+    kernel.elapsed = 0
+    kernel.code = -9
+    kernel.reads = [
+        b'{"type":"thread.started","thread_id":"' + SESSION.encode("ascii") + b'"}\n'
+        b'{"type":"turn.failed","error":{"codexErrorInfo":"usageLimitExceeded"}}\n',
+        b"",
+    ]
+    # The quota event at 0.25s leaves the child active past the original 1s deadline.
+    past_grace = 5.25 + 1 / 1024
+    wakes = iter([(0.25, True), (1.001, False), (5.25, False), (past_grace, False), (5.25 + 2 / 1024, False)])
+
+    def select(_self, _timeout):
+        at, readable = next(wakes)
+        kernel.now = kernel.elapsed = at
+        return [(SimpleNamespace(fd=55), selectors.EVENT_READ)] if readable else []
+
+    def waitid(*_):
+        if kernel.now >= exit_at:
+            kernel.code = 1
+            return object()
+        return None
+
+    monkeypatch.setattr(kernel.selector, "select", select, raising=False)
+    monkeypatch.setattr(os, "waitid", waitid)
+    kernel.run()
+
+    result = kernel.load()
+    assert result["status"] == "exited"
+    assert result["quota"] is True
+    assert result["exit"] == code
+    assert result["elapsed_ms"] == 250
+    assert kernel.now == (5.25 if code == 1 else past_grace)
 
 
 @pytest.mark.parametrize("extra", [0, 1])

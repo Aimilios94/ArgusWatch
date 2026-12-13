@@ -4,6 +4,7 @@ import io
 import json
 import os
 import subprocess
+from itertools import pairwise
 from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
@@ -112,6 +113,7 @@ def test_account_model_pages(monkeypatch, tmp_path, pages, expected):
     assert process.killed
     assert calls[0][:6] == ["docker", "exec", "-i", "--workdir", "/worktrees/codex", CONTAINER]
     assert calls[0][6:13] == ["timeout", "--kill-after=2s", "15", "codex", "--no-daemon", "app-server", "--disable"]
+    assert ("-c", 'approval_policy="never"') in pairwise(calls[0])
     requests = [json.loads(line) for line in process.stdin.sent.splitlines()]
     assert [request["method"] for request in requests[:4]] == [
         "initialize",
@@ -251,6 +253,7 @@ def rig(tmp_path, monkeypatch):
         root=root,
         clone=clone,
         calls=calls,
+        branch="feat/trial",
         head=HEAD,
         changes="",
         selection=launcher.AVAILABLE,
@@ -270,7 +273,7 @@ def rig(tmp_path, monkeypatch):
         if args[:2] == ("rev-parse", "--show-toplevel"):
             return clone.as_posix()
         if args[:2] == ("branch", "--show-current"):
-            return "feat/trial"
+            return rig.branch
         if args[:2] == ("rev-parse", "--verify"):
             return rig.head
         if args[0] == "status":
@@ -331,6 +334,7 @@ def test_success_claim_prompt_and_summary(rig):
     assert timeout == 115
     assert command[-1] == "-"
     assert command[command.index("run") + 2] == "100000"
+    assert ("-c", 'approval_policy="never"') in pairwise(command)
     assert prompt.startswith(b"## Guide (read first)\n")
     assert b"Implement a synthetic task." in prompt
     assert b"&lt;outside fact&gt;" in prompt
@@ -338,6 +342,14 @@ def test_success_claim_prompt_and_summary(rig):
     log = (record.path / "output.json").read_bytes()
     assert b"do not log" not in log and b"Implement a synthetic task." not in log
     assert json.loads(log)["exit"] == 0
+
+
+def test_refuses_different_branch_at_approved_head(rig, capsys):
+    rig.branch = "feat/other"
+    assert rig.run() == 1
+    assert capsys.readouterr().err == "Clone branch or head differs from the approved checkout.\n"
+    assert [call[0] if isinstance(call, tuple) else call for call in rig.calls] == ["clone", "refresh"]
+    assert rig.record() is None
 
 
 @pytest.mark.parametrize("unverified", [False, True])
@@ -395,6 +407,7 @@ def test_quota_pause_resumes_saved_uuid_and_remaining_deadline(rig, capsys):
     _, command, timeout, _ = rig.calls[-2]
     assert command[-3:] == ["resume", SESSION, "-"]
     assert command[command.index("-m") + 1] == MODEL
+    assert ("-c", 'approval_policy="never"') in pairwise(command)
     assert command[command.index("run") + 2] == "93000"
     assert timeout == 108
 
@@ -428,6 +441,20 @@ def test_interrupted_writer_without_exit_refuses_all_relaunches(rig, capsys):
     assert rig.run("--discard-and-relaunch") == 1
     assert len([call for call in rig.calls if call[0] == "turn"]) == 1
     assert capsys.readouterr().err.splitlines()[-1] == "The clone still has an active or unverified writer."
+
+
+def test_interrupted_task_requires_explicit_relaunch(rig, capsys):
+    rig.outcome = receipt(status="interrupted", code=-9)
+    assert rig.run() == 130
+    interrupted = rig.record()
+    capsys.readouterr()
+    calls = len(rig.calls)
+    rig.outcome = receipt()
+
+    assert rig.run() == 1
+    assert capsys.readouterr().err == "Task is unfinished. Use --discard-and-relaunch or --leave.\n"
+    assert not any(isinstance(call, tuple) and call[0] in {"model", "turn"} for call in rig.calls[calls:])
+    assert rig.record().data == interrupted.data
 
 
 def test_discard_and_relaunch_keeps_evidence_and_fix_count(rig, capsys):
@@ -470,7 +497,9 @@ def test_finished_writer_is_reconciled_without_another_turn(rig):
     assert len([call for call in rig.calls if call[0] == "turn"]) == 1
 
 
-@pytest.mark.parametrize("kind", ["missing", "stale", "malformed", "missing usage field", "hard link"])
+@pytest.mark.parametrize(
+    "kind", ["missing", "stale", "malformed", "wrong label", "missing usage field", "hard link", "other run folder"]
+)
 def test_summary_refused_after_clean_exit(rig, monkeypatch, capsys, kind):
     rig.summary = False
     real = launcher.inspect_process
@@ -480,11 +509,15 @@ def test_summary_refused_after_clean_exit(rig, monkeypatch, capsys, kind):
             state = rig.record().data
             body = {
                 "malformed": b"Asked: incomplete\n",
+                "wrong label": SUMMARY.replace(b"Result: Tests passed.", b"Outcome: Tests passed."),
                 "missing usage field": SUMMARY.replace(b"- Fix rounds: 0\n", b""),
             }.get(kind, SUMMARY)
             path = make_summary(rig.clone, state, body)
-            if kind == "stale":
+            if kind in ("stale", "other run folder"):
                 os.utime(path, (1_000_000_000, 1_000_000_000))
+            if kind == "other run folder":
+                other = {**state, "clone_run": "2026-12-13T0000_unrelated-" + "d" * 32}
+                make_summary(rig.clone, other)
             if kind == "hard link":
                 os.link(path, path.with_name("duplicate.md"))
         return real(*args, **kwargs)
@@ -548,6 +581,26 @@ def test_bounded_log_keeps_terminal_exit(rig, extra):
     assert data["truncated"] == bool(extra)
     assert data["exit"] == -9
     assert data["status"] == "interrupted"
+
+
+@pytest.mark.parametrize("name", ["state.json", "output.json"])
+def test_failed_record_write_keeps_previous_file(rig, monkeypatch, name):
+    assert rig.run() == 0
+    record = rig.record()
+    log = task_state.OutputLog(record)
+    path = record.path / name
+    previous = path.read_bytes()
+
+    def fail_sync(_fd):
+        raise OSError("synthetic write failure")
+
+    monkeypatch.setattr(task_state.os, "fsync", fail_sync)
+    with pytest.raises(OSError, match="synthetic write failure"):
+        if name == "state.json":
+            record.update(status="interrupted")
+        else:
+            log.finish("interrupted", -9)
+    assert path.read_bytes() == previous
 
 
 def test_host_stream_wait_deadline_keeps_progress_and_kills_tree(monkeypatch, tmp_path):
