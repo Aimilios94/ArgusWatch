@@ -83,12 +83,6 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 
 | Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
 |------|------|----------------|---------------|-----------------|--------|------|
-| 2026-12-12 | Step 4a part1 (eb2d99f, #49) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (the obsolete-file check skips the repo root and non-Markdown files; for 4a.4) | 1 low (`test_no_escape` skipped on Windows; Linux runs it) | 75,777 | n/a (210.64 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 phase 4a.3 (1b17a24) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (two items numbered 13 in `expertise/reviewer.md`) | 1 low (PowerShell cases skip on Linux; the full gate's Windows half runs them) | 51,935 | n/a (182.61 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 phase 4a.3 gate fix (755ab60) | Mistral Large 4, medium, via the worker | 1 low (two items numbered 13 in the reviewer guide) | 1 low (`session_host.py:251` guard) | 59,917 | n/a (144.8 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 phase 4a.4 (6a5be3b) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing PLAN budget rule) | 0 | 78,762 | n/a (227.06 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 phase 4a.5 (33ab2bf) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing closeout counts) | 0 | 19,504 | n/a (49.78 s elapsed, $0 reported) |
-| 2026-12-12 | Step 4 phase 4a.5 closeout line (ed120bf) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 20,549 | n/a (30.67 s elapsed, $0 reported) |
 | 2026-12-12 | #47 (e36aef3, then bd2b95d) | Mistral Large 4, medium, via the worker | CLEAN; 2 low on bd2b95d (one is the resume-skips-base-refresh, cleanup list) | 0 | 53,673 and 60,922 | n/a (123.73 s and 209.64 s) |
 | 2026-12-12 | Step 4 phase 4a.5 lock (94de084) | Mistral Large 4, medium, via the worker | 1 low (design wording) | 0 | 29,404 | n/a (91.03 s) |
 | 2026-12-12 | Step 4 part3 PR head (c5fae71), #52 | Mistral Large 4, medium, via the worker | 1 low (stale `git mv -f` rows, fix in 4b) | 0 | 28,569 | n/a (73.14 s); host full gate PASS win 1327/0/44, linux 1353/0/18, CORE PASS |
@@ -136,4 +130,5 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 
 - 2026-12-12 21:01–21:16 UTC, shared core 4a.4 (large, trusted gate integration), Codex GPT-6.2 Sol medium planned and actual. 36 phase and 3 legacy assertion checks, one verification fix round, 6/6 mutations, no formal gate or Vibe review. Owner read 33% five-hour and 90% weekly remaining at start, ending usage and tokens n/a.
 
-- 2026-12-13, shared core 4b.1 (large, lesson validation and command delivery), Codex GPT-6.2 Sol medium per the approved assignment. Codex container checks passed with two platform skips, and 21/21 mutations were killed. Host gate, independent review and lock pending. Start time, elapsed time, token count and ending usage n/a. Owner reported 89% five-hour and 85% weekly remaining at 12:21 UTC.
+- 2026-12-13, shared core 4b.1 (large, lesson validation and command delivery), Codex GPT-6.2 Sol medium per the approved assignment. Codex container checks passed with two platform skips, and 21/21 mutations were killed. Host gate, independent review and lock pending. Relaunched run 12:42:07-12:57:37 UTC, 177,285 tokens, Codex 5h 16% -> 30% used. Owner reported 89% five-hour and 85% weekly remaining at 12:21 UTC.
+- 2026-12-13 12:29–12:35 UTC, step 4b.1, Codex GPT-6.2 Sol medium: interrupted: power loss. About 6 minutes of run lost, about 11 counting the restart (to 12:40). Last saved test run 31 passed, 2 failed; no report, mutation score or tokens. Codex 5h 11% → 16% used.

@@ -156,3 +156,14 @@ Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (a
 | 2026-12-12 | Step 4 phase 4a.2 (a454c60) | Mistral Large 4, medium, via the worker | NOT RUN: branch diff 230,878 bytes is over the 200,000 review cap; owner to decide | n/a | 0 | n/a |
 | 2026-12-12 | Step 4 plan documents (da77c43) | Mistral Large 4, medium, via the worker | 1 low (brief's stale 60 % clause) | 2 (medium: length unit; low: the two baselines) | 43,247 | n/a (40.38 s elapsed, $0 reported) |
 | 2026-12-12 | Step 4 plan documents, wording fixes (565342e) | Mistral Large 4, medium, via the worker | 1 low (30 % rule before the PLAN update), 1 low already agreed (reviewer `effort`) | 1 medium (design:272, Windows run ignored) | 47,194 | n/a (75.8 s elapsed, $0 reported) |
+
+## Reviews (moved 13 Dec 2026, third pass)
+
+| Date | Diff | Reviewer model and effort | Real findings | False positives | Tokens | Start–end (UTC) |
+|------|------|----------------|---------------|-----------------|--------|------|
+| 2026-12-12 | Step 4a part1 (eb2d99f, #49) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (the obsolete-file check skips the repo root and non-Markdown files; for 4a.4) | 1 low (`test_no_escape` skipped on Windows; Linux runs it) | 75,777 | n/a (210.64 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.3 (1b17a24) | Mistral Large 4, medium, via the worker | CLEAN; 1 low (two items numbered 13 in `expertise/reviewer.md`) | 1 low (PowerShell cases skip on Linux; the full gate's Windows half runs them) | 51,935 | n/a (182.61 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.3 gate fix (755ab60) | Mistral Large 4, medium, via the worker | 1 low (two items numbered 13 in the reviewer guide) | 1 low (`session_host.py:251` guard) | 59,917 | n/a (144.8 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.4 (6a5be3b) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing PLAN budget rule) | 0 | 78,762 | n/a (227.06 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.5 (33ab2bf) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS; it did not catch the missing closeout counts) | 0 | 19,504 | n/a (49.78 s elapsed, $0 reported) |
+| 2026-12-12 | Step 4 phase 4a.5 closeout line (ed120bf) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 20,549 | n/a (30.67 s elapsed, $0 reported) |
