@@ -19,6 +19,9 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-13 | #58 | Push by sha and open the PR | asked | none |
 | 2026-12-13 | #58 | Remove the records worktree, detach main | asked | none |
 | 2026-12-13 | closeout | Closeout branch, records, local commit | alone | none |
+| 2026-12-13 | #60, #61 | Branches, local commits, Codex launches, reviews, rehearsals, two low fixes | alone | none |
+| 2026-12-13 | #62 | Start of PR 2 (branch, brief, Codex launch) | asked | not needed under rule 28; owner said so |
+| 2026-12-13 | #62 | Launches, commits, reviews, live rehearsals, mutation check, fix round 1, a throwaway clone branch | alone | none |
 
 ## Owner minutes per PR
 
@@ -29,3 +32,6 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | #54 | about 120 |
 | #55 | about 60 |
 | #58 | about 20 |
+| #60 | about 45 |
+| #61 | about 30 |
+| #62 | about 15 (about 120 for #60 to #62 and the closeout) |

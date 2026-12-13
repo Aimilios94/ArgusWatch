@@ -43,3 +43,11 @@ For a locked test, also record `- lock-approval: A-identifier` and `- mutation: 
 - coder: in a pilot lead, run both; otherwise name tests in evidence by their current path.
 - reviewer: flag evidence that points at a folder a lock will empty.
 - relay: rehearses no locks, so no change.
+
+## L-20261213-10
+
+- action: builder rehearsal checklist: run the failure path across a commit (failed attempt, new commit, next launch).
+- builder: rehearse it for every stateful tool before the lock question.
+- coder: in a pilot lead, run it; otherwise cover a moved head in the recovery tests.
+- reviewer: flag an unfinished state with no exit after the head moves.
+- relay: rehearses nothing, so no change.
