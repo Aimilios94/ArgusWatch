@@ -25,7 +25,7 @@ End of a build session. Do these steps in order.
    - Classify and tag each new or materially revised lesson. Record the approved landing or a concrete reason and next-review date using `shared_core/lessons/index.md`. Review previous pending IDs and refresh any expired disposition.
    - With no new lessons or pending changes, leave the log unchanged and still run the check.
    - Claude Code owns classification and validation. Codex links implementation evidence and does the same closeout in a pilot. Vibe checks the claimed changes and regressions in the supplied diff and reports findings. Dot relays exact owner approvals and reports omissions from supplied evidence.
-4. **Learning harvest** (`docs/learning/`, PLAN v2 point 23). Capped: at most 3 new lines per file per session; every file stays under 150 lines (past that, list the oldest lines under WAITING FOR YOU for pruning). Names and short facts only; never secrets or log excerpts.
+4. **Learning harvest** (`docs/learning/`, PLAN v2 point 23). Capped: at most 3 new lines per file per session; every file stays under 150 lines (past that, list the oldest lines under WAITING FOR YOU for pruning). Names and short facts only. Learning logs exclude secrets, private content and full logs.
    - `findings.md`: each real bug or false positive this session: bug, type, who caught it, fix.
    - `skill-candidates.md`: count repeated procedures; at 3, mark "draft due" (a draft needs the user's OK).
    - `role-notes.md`, `routing.md`: only what changed (a model or effort that worked or didn't).

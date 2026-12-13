@@ -72,6 +72,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-13 | Container live tests: skip fixture with `ARGUS_REQUIRE_LIVE` (builder-authored, author model: Claude) | test fix, tiny | Claude Sonnet 5.5, medium | four cases shown before the lock | 1 | n/a | n/a |
 | 2026-12-13 | Container checks: full gate on 213b8e9 FAILED (routing.md at 152 lines, log cap 150); rows archived | log fix, tiny | Claude Sonnet 5.5, medium | 0 of 1 (win 1335/1/44, linux 1357/1/22, CORE PASS) | 1 | n/a | n/a |
 | 2026-12-13 | Container checks: full gate on aba239a, PR #54 (merged, 735f8eb) | gate, small | Claude Sonnet 5.5, medium | 1 of 2 (first FAIL: builder typo in the scratch scope list, tests passed; then PASS win 1336/0/44, linux 1358/0/22, CORE PASS) | 0 | n/a | n/a |
+| 2026-12-13 | 4b.1 duty fix: learning-log exclusion rule and power-loss lesson tags (builder-authored, author model: Claude Sonnet 5.5) | docs and rule fix, small | Claude Sonnet 5.5 medium | pre-review; regenerated without a model run | 1 | n/a | n/a |
 
 ## Reviews
 
