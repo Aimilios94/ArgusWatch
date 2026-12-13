@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 14 | 39.12M (n=8) | €5.32 (n=2) | 0.28M (n=7) | 130.7 | 2.5 (n=13) | 0.6 (n=12) | 7.2 (n=12) |
+| normal | 17 | 32.77M (n=10) | €5.32 (n=2) | 0.26M (n=10) | 112.9 | 2.1 (n=16) | 0.5 (n=15) | 6.1 (n=15) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -61,8 +61,6 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 
 | Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
 |------|------|------------|---------------|-------------|------------|-------------|------|
-| 2026-12-12 | Step 4a builder session (#48 to #52), closeout | orchestration, large | Claude Sonnet 5.5 medium (planned: same) | 4 red host gates, expected ones left out | 5 | 1.21M tokens without cache reads, 52.1M total (transcript) | 17:15–23:10 |
-| 2026-12-12 | Label until Wed 16 Dec: `tight: Claude` (owner): builder stays on Sonnet medium, work moves to Codex where possible | capacity | n/a | n/a | n/a | Claude week 50% on day 4 | 23:30 |
 | 2026-12-13 | Offline pytest and Ruff in the Codex container; author model: Codex (GPT-6.2 Sol medium) | implementation and tests, medium | Codex GPT-6.2 Sol, medium (planned: same) | n/a (pre-review). pytest in container: yes, from a leftover copy under `runs/` of the 4a.2 run, not the image (165 passed, 2 skipped, 4 deselected). Ruff in container: no (unavailable). Launch: hand-typed `codex exec` by the builder, 45-min limit; blocked commands: none | 0 | 115,253 | 10:48:52–10:55:48 |
 | 2026-12-13 | #53 review row (carried over): see Reviews | review | Mistral Large 4, medium | full gate PASS win 1327/0/44, linux 1353/0/18, CORE PASS | 0 | 30,179 | n/a |
 | 2026-12-13 | Container checks mutation run (aeb3c47) | mutation check and proposed-test fix, small | Codex GPT-6.2 Sol, medium (planned: same) | n/a. Codex container pytest 5 passed, 2 skipped, 4 deselected. Mutations 19/24 before and 24/24 after, with one equivalent excluded. Ruff unavailable. Launch: hand-typed, blocked commands: none | 1 | 90,984 | 11:06:40–11:12:30 |
@@ -76,6 +74,9 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-13 | PR #55 (4b.1): full gate on ad84d34 PASS (win 1371/0/44, linux 1393/0/22, CORE PASS), run by the owner because the guard refused the builder's command | gate, small | Claude Sonnet 5.5 medium (PR), owner (gate) | PASS | 0 | n/a | n/a |
 | 2026-12-13 | 4b.2 follow-up: reworded lessons need evidence; PR number on every usage row | implementation and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 172 passed, 2 skipped, plus 78 locked; 14/14 mutations killed | 0 | 74,982; 5h 52% -> 57% | 14:26:38–14:32:22 |
 | 2026-12-13 | 4b.2: a removed lesson needs a retire record; new cases in their own test file | fix and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 186 passed, 2 skipped; 11/11 mutations killed | 0 | 198,611; 5h 57% -> 67% | 14:50:07–15:05:10 |
+| 2026-12-13 | Step 5 design (#60) | design, large | Codex gpt-6.2-astra high (planned gpt-6.3-astra, refused by CLI 0.174.0), revision gpt-6.2-sol medium; Claude Sonnet 5.5 medium builder | 1 of 1 | 0 | 101,262 + 67,515; builder 120,489 | 18:54-19:26 |
+| 2026-12-13 | Step 5 PR 1 (#61) | config and tests, small | Codex gpt-6.2-sol medium (planned: same); smoke turn gpt-6.3-astra high | 1 of 1 | 0 | 59,097 + mutation 64,081 + smoke 1,118 | 19:43-19:52 |
+| 2026-12-13 | Step 5 PR 2 (#62), task launcher | host script, large, hard | Codex gpt-6.2-sol medium (planned: same) | 1 of 1 | 2 | 123,610 + mutation 72,215 + fixes 58,594 and 80,643 | 20:45-21:56 |
 
 ## Reviews
 
@@ -97,6 +98,8 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-13 | 4b.1 fix (6c4b1e8): CLEAN | Mistral Large 4, medium, via the worker | 2 low (Python 3.12 dump strings; an unchanged applied lesson is not re-verified) | 0 | 71,764 | 183.72 s |
 | 2026-12-13 | #55 head (ad84d34): CLEAN | Mistral Large 4, medium, via the worker | 1 low (Python 3.12 dump string, already on the cleanup list) | 0 | 63,855 | 81.61 s |
 | 2026-12-13 | 4b.2 (57178fd), prompt 191,075 bytes | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 91,033 | 286.36 s |
+| 2026-12-13 | #60 and #61 heads (7 reviews) | Vibe mistral-large-4-0 medium | 2 lows on ea25ab6, both real; rest clean; 0 false positives | $0 reported; tokens not read for #61 |
+| 2026-12-13 | #62: 3fe8b70, 627128b, 254f5e1, cb6a281 (5 runs) | Vibe mistral-large-4-0 medium | 0 real; 2 false-positive mediums on 627128b; 1 run interrupted with no verdict, retry clean; missed the stuck-launcher bug | $0 reported; 47,124 and 56,919 tokens |
 
 ## Review size and time per PR
 
@@ -104,16 +107,6 @@ Hook (owner, 12 Dec). Recorded: one row per review, from `runs/host/<sha>/review
 
 | Date | PR, head | Diff bytes | Review seconds | Tokens |
 |------|----------|------------|----------------|--------|
-| 2026-12-12 | #48, da77c43 | 96,091 | 40.38 | 43,247 |
-| 2026-12-12 | #48, 565342e | 96,072 | 75.8 | 47,194 |
-| 2026-12-12 | #49, eb2d99f (over the 150,000 warning level) | 155,694 | 210.64 | 75,777 |
-| 2026-12-12 | part2, 1b17a24 (4a.3 only) | 84,275 | 182.61 | 51,935 |
-| 2026-12-12 | part2, 755ab60 | 104,365 | 144.8 | 59,917 |
-| 2026-12-12 | part2, 6a5be3b (over the 150,000 warning level) | 156,134 | 227.06 | 78,762 |
-| 2026-12-12 | part2, 724b746 (prompt 199,425 of 200,000 characters) | 198,004 | 168.56 | 82,009 |
-| 2026-12-12 | archive #50, 0b7d911 (prompt 33,196 characters) | 31,710 | 18.39 | 20,896 |
-| 2026-12-12 | part2 #51, cbb6f32, timed out twice (prompt 174,921 characters) | 173,487 | >300 | n/a |
-| 2026-12-12 | part2 #51, cbb6f32, retry (prompt 174,921 characters) | 173,487 | 227.81 | 83,175 |
 
 ## Orchestrator pilot
 

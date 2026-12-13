@@ -29,3 +29,9 @@ Cap: 150 lines.
 | 2026-12-13 | usage-claude | 2026-12-13T1046_codex-container-checks | 2026-12-13T1046_codex-container-checks: T usage 2.64e+07 vs median 1.02e+07 of earlier runs |
 | 2026-12-13 | usage-claude | 2026-12-13T1229_shared-core-4b1 | 2026-12-13T1229_shared-core-4b1: T usage 2.4e+07 vs median 1.05e+07 of earlier runs |
 | 2026-12-13 | usage-codex | 2026-12-13T1229_shared-core-4b1 | 2026-12-13T1229_shared-core-4b1: 5h usage 21 vs median 11 of earlier runs |
+| 2026-12-13 | lesson-unapplied | L-20261213-04 | L-20261213-04: A materially revised lesson must advance its rev tag. |
+| 2026-12-13 | lesson-unapplied | L-20261213-06 | L-20261213-06: Evidence needs distinct approved landings and a recorded comparison. |
+| 2026-12-13 | usage-codex | 2026-12-13T1333_shared-core-4b2 | 2026-12-13T1333_shared-core-4b2: 5h usage 49 vs median 21 of earlier runs |
+| 2026-12-13 | fix-rounds | 2026-12-13T1046_codex-container-checks/run | 2026-12-13T1046_codex-container-checks: run needed 4 fix rounds |
+| 2026-12-13 | my-minutes | 2026-12-13T1333_shared-core-4b2 | 2026-12-13T1333_shared-core-4b2: your minutes went up twice in a row (60 → 100 → 150) |
+| 2026-12-13 | recurring-bug | known limit / 25, 26, 27 | known limit: 10 confirmed findings (25, 26, 27, 35, 36, 37, 41, 43, 47, 48); propose a regression or hook |

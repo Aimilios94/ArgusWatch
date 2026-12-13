@@ -95,3 +95,6 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-13 | Push de42d1a and open the records PR | yes, low risk | yes | PR #58 merged |
 | 2026-12-13 | After #58: remove the records worktree, detach main, base check, /end-session | yes, low risk | yes | done |
 | 2026-12-13 | Six DECISIONS rows, the day's figures, harvest, commit, docs-only gate if no rule text changes, push and PR | yes, low risk | yes, plus a sixth row (Codex check tools) | Asked and approved |
+| 2026-12-13 | Step 5 design: start, swap to gpt-6.2-astra, nine suggestions, 8-PR list with one approval per PR | yes | yes (one suggestion changed) | #60 merged |
+| 2026-12-13 | Step 5 PR 1: docs PR and start, gpt-6.3-astra smoke turn, then locks, gate, push and PR | yes, low risk | yes | #61 merged |
+| 2026-12-13 | Step 5 PR 2: start; fix round 2; two locks, gate, accept two false positives if repeated, push and PR | yes, low risk | yes to all (reminded: the start needed no question) | #62 merged |

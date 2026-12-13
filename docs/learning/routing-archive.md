@@ -195,3 +195,23 @@ Mistral spend this session: €1.96 → €2.16 of €255 for about 9 reviews (a
 - 2026-12-13 15:37–15:41 UTC, guide rename (small, rename, test and git setting), Codex GPT-6.2 Sol medium planned and actual, 80,198 tokens, 5h 67% -> 73% used, one fix round follows (pointer test).
 - 2026-12-13 15:46–15:47 UTC, guide rename fix round 1 (small, one test), Codex GPT-6.2 Sol medium planned and actual, 15,260 tokens, 5h 73% -> 74%, 6/6 mutations.
 - 2026-12-13, review of guide rename head b603b1c: Vibe mistral-large-4-0 medium, CLEAN, no findings, 149 s, prompt 83,087 characters.
+
+## Rows moved 13 Dec 2026 (step 5 closeout)
+
+Task rows:
+
+| 2026-12-12 | Step 4a builder session (#48 to #52), closeout | orchestration, large | Claude Sonnet 5.5 medium (planned: same) | 4 red host gates, expected ones left out | 5 | 1.21M tokens without cache reads, 52.1M total (transcript) | 17:15–23:10 |
+| 2026-12-12 | Label until Wed 16 Dec: `tight: Claude` (owner): builder stays on Sonnet medium, work moves to Codex where possible | capacity | n/a | n/a | n/a | Claude week 50% on day 4 | 23:30 |
+
+Review size and time rows:
+
+| 2026-12-12 | #48, da77c43 | 96,091 | 40.38 | 43,247 |
+| 2026-12-12 | #48, 565342e | 96,072 | 75.8 | 47,194 |
+| 2026-12-12 | #49, eb2d99f (over the 150,000 warning level) | 155,694 | 210.64 | 75,777 |
+| 2026-12-12 | part2, 1b17a24 (4a.3 only) | 84,275 | 182.61 | 51,935 |
+| 2026-12-12 | part2, 755ab60 | 104,365 | 144.8 | 59,917 |
+| 2026-12-12 | part2, 6a5be3b (over the 150,000 warning level) | 156,134 | 227.06 | 78,762 |
+| 2026-12-12 | part2, 724b746 (prompt 199,425 of 200,000 characters) | 198,004 | 168.56 | 82,009 |
+| 2026-12-12 | archive #50, 0b7d911 (prompt 33,196 characters) | 31,710 | 18.39 | 20,896 |
+| 2026-12-12 | part2 #51, cbb6f32, timed out twice (prompt 174,921 characters) | 173,487 | >300 | n/a |
+| 2026-12-12 | part2 #51, cbb6f32, retry (prompt 174,921 characters) | 173,487 | 227.81 | 83,175 |

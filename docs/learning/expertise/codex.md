@@ -1,7 +1,7 @@
 # Codex expertise
 
 A codebase guide to paste into Codex prompts.
-Updated after each Codex run (last: 13 Dec 2026, container checks).
+Updated after each Codex run (last: 13 Dec 2026, step 5 launcher).
 CAP: at most 40 lines and 3,000 characters.
 
 ## Paths
@@ -18,8 +18,8 @@ CAP: at most 40 lines and 3,000 characters.
 - After `uv.lock` changes the host rebuilds with `scripts\codex_image.ps1`, which downloads `wheels/` for the build.
 - No new dependencies.
 - Never read `.env`. Don't commit (`.git` is read-only).
-- Small modules.
-- Fixed error texts that never echo input.
+- Small modules. Fixed error texts that never echo input.
+- Recovery: every unfinished state needs an exit that works after the head moves; test fail, commit, relaunch.
 - Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
 - A limit you add in a fix round needs a proposed test in the same round (boundary passes, one over refused).
 

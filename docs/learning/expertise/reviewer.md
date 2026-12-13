@@ -17,6 +17,8 @@ CAP: at most 40 lines and 3,000 characters.
 12. A limit added in a fix round needs a locked test in the same round (boundary passes, one over refused).
 13. Test helpers that forward `**kwargs` take their own parameters positional-only (`/`), or a tool argument with the same name collides.
 
+17. Recovery dead ends: every unfinished state needs an exit that still works after the branch head moves.
+
 ## Before flagging
 - Check the fixture (e.g. pytest `tmp_path`) before calling something persistent.
 - Check the installed library version before saying an API doesn't exist.

@@ -35,6 +35,7 @@ Written by the builder; cap: 150 lines.
 | Model test bench | later, after the MVP (PLAN point 38) | replay candidates: task, spec, base commit | `docs/learning/seeds.md` (below) | 6 Dec 2026 | yes |
 | Model tracking per task and review | PLAN point 49 | gate passes, fix rounds, tokens, time per model and effort; real findings vs false positives per reviewer model | `docs/learning/routing.md` (Tasks, Reviews) | 8 Dec 2026 | yes |
 | Review size warning and earlier splits | step-8 cleanup list | diff bytes and review seconds per PR | `docs/learning/routing.md` | 12 Dec 2026 | yes |
+| Task launcher and recovery | Build step 5 PR 2 (#62) | refusals, timeouts, recovered or discarded runs, missing summaries per launch | `runs/task-launcher/`, `docs/learning/process.md` | 13 Dec 2026 | rehearsals only |
 
 ## Replay candidates
 
@@ -75,3 +76,5 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - #55; `docs/plans/step4b1_brief.md`; base 735f8eb.
 - #56; `docs/plans/guide_rename_brief.md`; base 615a20e.
 - #57; `docs/plans/step4b2_brief.md`; base 615a20e.
+- #61; `runs/2026-12-13T1945_step5-pr1/brief.md`; base ecdae16.
+- #62; `runs/2026-12-13T2055_step5-pr2/brief.md`; base f9b023b.
