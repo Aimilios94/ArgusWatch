@@ -2,10 +2,10 @@
 
 Real bugs and false positives found while building ArgusWatch, one row each.
 Written by Claude Code (`/end-session` adds at most 3 rows per session).
-Cap: 150 lines.
+Cap: 150 lines. For new rows use a trailing Status cell (`confirmed`, `rejected`, `false positive`, or `pending`). Harvest groups confirmed IDs by the exact Type. Historical numbered rows with a recorded fix count as confirmed unless marked rejected or false positive.
 
-| # | Date | Bug | Type | Caught by | Fix |
-|---|------|-----|------|-----------|-----|
+| # | Date | Bug | Type | Caught by | Fix | Status |
+|---|------|-----|------|-----------|-----|--------|
 | 1 | 2026-12-05 | Locked-folder `mkdir` allow rule can't override a deny rule | config/permissions | Claude (Haiku probe) | Narrowed deny patterns `checks/locked/*/*` + `**/*.*` |
 | 2 | 2026-12-05 | Forged-cookie test broke after fastmcp pulled in httpx2 (Starlette TestClient prefers it) | dependency side effect | Claude, check gate | Test sends raw cookie headers (locked) |
 | 3 | 2026-12-05 | Spec review: "fastmcp has no `meta=` / `send_discover`" was wrong | false positive (library API) | Claude, checked installed signatures | Finding rejected |

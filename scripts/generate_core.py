@@ -160,17 +160,22 @@ def main(argv=None):
     root = args.root.absolute()
     event = {"digests": {}, "drift": [], "changed": 0}
     result = generate(root, write=args.write, event=event)
+    run = args.run or root / "runs/core"
+    operation = uuid4().hex
+    head = None
     try:
+        head = core_events.current_head(root)
         core_events.record(
-            args.run or root / "runs/core",
-            operation=uuid4().hex,
-            head=core_events.current_head(root),
+            run,
+            operation=operation,
+            head=head,
             mode="write" if args.write else "check",
             success=result == 0,
             **event,
         )
     except OSError:
         print("CORE instrumentation unavailable.", file=sys.stderr)
+        core_events.note_failure(root / "runs/gate", run=run.name, head=head, operation=operation)
     return result
 
 

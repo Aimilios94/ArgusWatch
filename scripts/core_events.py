@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 from datetime import UTC, datetime
 
 OID = re.compile(r"[a-f0-9]{40}(?:[a-f0-9]{24})?")
@@ -27,8 +28,28 @@ def record(directory, *, operation, head, mode, success, digests, changed, drift
         "drift": drift,
     }
     directory.mkdir(parents=True, exist_ok=True)
-    with (directory / "core-events.jsonl").open("ab", buffering=0) as stream:
-        stream.write((json.dumps(event, sort_keys=True) + "\n").encode("utf-8"))
+    append(directory / "core-events.jsonl", event)
+
+
+def note_failure(directory, *, run, head, operation):
+    event = {
+        "utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "run": run,
+        "head": head,
+        "operation": operation,
+    }
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        append(directory / "core-event-failures.jsonl", event)
+    except OSError:
+        print("CORE instrumentation failure log unavailable.", file=sys.stderr)
+
+
+def append(path, event):
+    data = (json.dumps(event, sort_keys=True) + "\n").encode("utf-8")
+    with path.open("ab", buffering=0) as stream:
+        if stream.write(data) != len(data):
+            raise OSError("Incomplete core event write.")
 
 
 def summarize(events):

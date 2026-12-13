@@ -355,3 +355,78 @@ def test_model_scope(repo, capsys):
     code, report = check(repo, capsys)
     assert code == 1
     assert report["lessons"][0]["error"] == "Model scope needs an effect or exclusion for each of the four roles."
+
+
+@pytest.mark.parametrize("resolution", ["renew", "apply"])
+def test_expired_untouched_closeout(repo, capsys, resolution):
+    root, _ = repo
+    record(root, f"rev=1 model=gpt-6.2-sol type=expertise {REASON} next-review=2026-12-12")
+    base = commit(root)
+    alarms = root / "docs/learning/alarms.md"
+    expected = {
+        "id": LESSON,
+        "status": "failed",
+        "error": "Expired next-review date; record a fresh disposition.",
+        "alarm": "lesson-expired",
+        "revision": 1,
+        "type": "expertise",
+        "scope": "all",
+    }
+    for _ in range(2):
+        code, report = check((root, base), capsys, "--cohort")
+        assert code == 1
+        assert report["cohort"] == []
+        assert report["lessons"] == [expected]
+    assert alarms.read_text(encoding="utf-8").count(f"| lesson-expired | {LESSON} |") == 1
+    saved = alarms.read_bytes()
+    if resolution == "renew":
+        record(root, 'rev=2 model=gpt-6.2-sol type=expertise reason="Owner review scheduled" next-review=2026-12-15')
+    else:
+        guide = "docs/learning/expertise/claude.md"
+        write(root, guide, "## Closeout\nNew guidance.\n")
+        claims = ";".join([claim(guide, "Closeout", "New guidance."), claim(APPLIED, LESSON, ROLES.strip())])
+        record(root, f'rev=2 model=gpt-6.2-sol type=expertise evidence="{claims}"', extra="\n")
+    code, report = check((root, base), capsys, "--cohort")
+    assert code == 0
+    assert report["cohort"] == [LESSON]
+    outcome = report["lessons"][0]
+    assert outcome["status"] == ("pending" if resolution == "renew" else "applied")
+    assert outcome["revision"] == 2
+    if resolution == "renew":
+        assert outcome["reason"] == "Owner review scheduled"
+    else:
+        assert outcome["evidence"] == claims
+    assert alarms.read_bytes() == saved
+
+
+@pytest.mark.parametrize("change", ["revert", "delete-file", "delete-heading"])
+def test_recheck_unchanged_application(repo, capsys, change):
+    root, base = repo
+    guide = "docs/learning/expertise/claude.md"
+    write(root, guide, "## Closeout\nOriginal guidance.\n")
+    base = commit(root)
+    write(root, guide, "## Closeout\nNew guidance.\n")
+    claims = [claim(guide, "Closeout", "New guidance."), claim(APPLIED, LESSON, ROLES.strip())]
+    record(root, f'rev=1 model=gpt-6.2-sol type=expertise evidence="{";".join(claims)}"', extra="\n")
+    assert check((root, base), capsys)[0] == 0
+    applied = commit(root)
+    code, report = check((root, applied), capsys)
+    assert code == 0
+    assert report["lessons"][0]["status"] == "applied"
+
+    if change == "delete-file":
+        (root / guide).unlink()
+    else:
+        text = "## Unrelated\nNew guidance.\n" if change == "delete-heading" else "## Closeout\nOriginal guidance.\n"
+        write(root, guide, text)
+    for _ in range(2):
+        code, report = check((root, applied), capsys)
+        assert code == 1
+        message = (
+            "Wrong digest for expertise evidence."
+            if change == "revert"
+            else "Missing current anchor for expertise evidence."
+        )
+        assert report["lessons"] == [{"id": LESSON, "status": "failed", "error": message}]
+    log = (root / "docs/learning/alarms.md").read_text(encoding="utf-8")
+    assert log.count(f"| lesson-evidence-drift | {LESSON} |") == 1
