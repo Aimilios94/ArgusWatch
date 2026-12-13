@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=a93f55b679a4f3f97c73b2cc0eb93445e9da09c17752b53e482d905722c80ce9 -->
+<!-- generated, do not edit | schema=1 | sha256=af01ba6765f4121ce03cfefd39deb14a434d72ec3bdaf566212bbdc3da276301 -->
 # Reviewer expertise
 
 Checklist of real past bug types (from findings.md). Updated when findings.md gets a new type.
@@ -17,6 +17,8 @@ CAP: at most 40 lines and 3,000 characters.
 11. Test fixtures must write LF (`newline="\n"` or `write_bytes`): `write_text` gives CRLF on Windows.
 12. A limit added in a fix round needs a locked test in the same round (boundary passes, one over refused).
 13. Test helpers that forward `**kwargs` take their own parameters positional-only (`/`), or a tool argument with the same name collides.
+
+17. Recovery dead ends: every unfinished state needs an exit that still works after the branch head moves.
 
 ## Before flagging
 - Check the fixture (e.g. pytest `tmp_path`) before calling something persistent.

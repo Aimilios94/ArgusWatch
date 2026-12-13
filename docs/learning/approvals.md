@@ -98,3 +98,4 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-13 | Step 5 design: start, swap to gpt-6.2-astra, nine suggestions, 8-PR list with one approval per PR | yes | yes (one suggestion changed) | #60 merged |
 | 2026-12-13 | Step 5 PR 1: docs PR and start, gpt-6.3-astra smoke turn, then locks, gate, push and PR | yes, low risk | yes | #61 merged |
 | 2026-12-13 | Step 5 PR 2: start; fix round 2; two locks, gate, accept two false positives if repeated, push and PR | yes, low risk | yes to all (reminded: the start needed no question) | #62 merged |
+| 2026-12-13 | Retire two 4 Dec lessons through the retire flow approval-id=A-lessons-20261213 | yes, low risk | Approved. Owner: "Retire from docs/LESSONS.md the lessons acceptance and subfolder" | retired in the closeout PR |
