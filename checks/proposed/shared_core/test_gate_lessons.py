@@ -126,7 +126,7 @@ def test_gate_verifies_cited_prior_and_uses_merge_base(checkout, capsys, reachab
     canonical_tip = commit(root)
     git(root, "update-ref", "refs/remotes/github/master", canonical_tip)
     git(root, "checkout", "-q", "feature")
-    path = "docs/learning/expertise/claude.md"
+    path = "docs/learning/expertise/claude-builder.md"
     action = "- action: Verify the change.\n- builder: Check it.\n- coder: Link it.\n- reviewer: Review it.\n- relay: Report it."
     write(root, path, "## Closeout\nProve the assertion.\n")
     directive = "shared_core/lessons/applied.md"
@@ -213,7 +213,7 @@ def test_reworded_lesson_needs_verified_evidence(checkout, capsys, change, proof
 
     details = GOOD
     if proof != "reason":
-        path = "docs/learning/expertise/claude.md"
+        path = "docs/learning/expertise/claude-builder.md"
         directive = "shared_core/lessons/applied.md"
         action = "- action: Keep the old wording.\n- builder: Check it.\n- coder: Keep it.\n- reviewer: Review it.\n- relay: Report it."
         write(root, path, "## Closeout\nKeep the old wording.\n")

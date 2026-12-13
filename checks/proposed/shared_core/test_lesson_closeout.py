@@ -91,7 +91,7 @@ def test_expired_untouched_closeout(repo, capsys, resolution):
     if resolution == "renew":
         record(root, 'rev=2 model=gpt-6.2-sol type=expertise reason="Owner review scheduled" next-review=2026-12-15')
     else:
-        guide = "docs/learning/expertise/claude.md"
+        guide = "docs/learning/expertise/claude-builder.md"
         write(root, guide, "## Closeout\nNew guidance.\n")
         claims = ";".join([claim(guide, "Closeout", "New guidance."), claim(APPLIED, LESSON, ROLES.strip())])
         record(root, f'rev=2 model=gpt-6.2-sol type=expertise evidence="{claims}"', extra="\n")
@@ -111,7 +111,7 @@ def test_expired_untouched_closeout(repo, capsys, resolution):
 @pytest.mark.parametrize("change", ["revert", "delete-file", "delete-heading"])
 def test_recheck_unchanged_application(repo, capsys, change):
     root, base = repo
-    guide = "docs/learning/expertise/claude.md"
+    guide = "docs/learning/expertise/claude-builder.md"
     write(root, guide, "## Closeout\nOriginal guidance.\n")
     base = commit(root)
     write(root, guide, "## Closeout\nNew guidance.\n")
