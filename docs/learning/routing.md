@@ -52,8 +52,6 @@ One line per swap (PLAN point 45): date; role; from → to; reason; result; wait
 
 One line per task: date; task; size; model; estimate; real.
 
-- 2026-12-12; budget rule change (owner): Astra high needs at least 60 % of the Codex 5h window left (was 90 %). Reason: the step 4 design run used 8 %, the revision 13 %.
-- 2026-12-12; budget rule change (owner), replaces the line above: every Codex run starts a job only with at least 30 % of the 5h window left, otherwise it stops and asks; holds until step 5 replaces it.
 
 ## Tasks
 
@@ -137,3 +135,5 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - 2026-12-13, shared core 4b.1 (large, lesson validation and command delivery), Codex GPT-6.2 Sol medium per the approved assignment. Codex container checks passed with two platform skips, and 21/21 mutations were killed. Host gate, independent review and lock pending. Relaunched run 12:42:07-12:57:37 UTC, 177,285 tokens, Codex 5h 16% -> 30% used. Owner reported 89% five-hour and 85% weekly remaining at 12:21 UTC.
 - 2026-12-13 12:29–12:35 UTC, step 4b.1, Codex GPT-6.2 Sol medium: interrupted: power loss. About 6 minutes of run lost, about 11 counting the restart (to 12:40). Last saved test run 31 passed, 2 failed; no report, mutation score or tokens. Codex 5h 11% → 16% used.
 - 2026-12-13, review of the trimmed 4b head e999f35: Vibe mistral-large-4-0 medium, CLEAN, 2 low, both false positives (1 on the fix-rounds guard by builder reading; 1 about a missing Date cell, probed later: false positive), 81,326 tokens, reported cost 0, 226 s, prompt diff 174,925 characters.
+- 2026-12-13 15:47 UTC, start log (reset-aware rule): guide rename fix round 1, Codex GPT-6.2 Sol medium, 27% of the 5-hour window left, 3 min to reset, usual cost about 6%.
+- 2026-12-13 15:37–15:41 UTC, guide rename (small, rename, test and git setting), Codex GPT-6.2 Sol medium planned and actual, 80,198 tokens, 5h 67% -> 73% used, one fix round follows (pointer test).
