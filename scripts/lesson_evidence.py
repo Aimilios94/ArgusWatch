@@ -17,9 +17,11 @@ from pathlib import Path
 
 if __package__:
     from . import harvest_check
+    from .learning_review import ARCHIVE, valid_date
     from .shared_core import HEADING, ROLES, CoreError, checked_path
 else:
     import harvest_check
+    from learning_review import ARCHIVE, valid_date
 
     from shared_core import HEADING, ROLES, CoreError, checked_path
 
@@ -114,6 +116,7 @@ class Repository:
         paths |= {
             re.sub(r"^checks/locked/", "checks/proposed/", path) for path in paths if path.startswith("checks/locked/")
         }
+        paths.add(ARCHIVE)
         self.current = {}
         for path in sorted(paths):
             item = checked_path(root, path)
@@ -217,6 +220,7 @@ class Lesson:
     label: str
     line: str
     suffix: str
+    original: str
 
     @property
     def wording(self):
@@ -263,7 +267,7 @@ def ledger(text):
             continue
         _, separator, suffix = line.rpartition(" · ")
         match = re.match(rf"id=({LESSON_ID})(?:\s|$)", suffix) if separator else None
-        rows.append(Lesson(match[1] if match else f"line-{number}", " ".join(line.split()), suffix))
+        rows.append(Lesson(match[1] if match else f"line-{number}", " ".join(line.split()), suffix, line))
     return rows
 
 
@@ -451,13 +455,37 @@ def disposition(lesson, repo, today, previous, *, historical=False, reworded=Fal
     return {**row, "status": "pending", "next_review": review_date(tags, today)}
 
 
-def reworded_lessons(previous, current, tagged_before):
+def retired_lessons(repo):
+    old = repo.before.get(ARCHIVE, "").splitlines()
+    current = repo.current.get(ARCHIVE, "").splitlines()
+    retired = Counter()
+    pattern = (
+        rf"RETIRED ([0-9-]+): ([^|]+) \| source={re.escape(LESSONS)} \| id=([^|]+) \| "
+        r"(?:superseded-by=[a-zA-Z0-9_./-]+ \| )?approval=A-[a-zA-Z0-9_-]+ \| (- .+)"
+    )
+    for record in set(current).difference(old):
+        match = re.fullmatch(pattern, record)
+        if not match:
+            continue
+        day, reason, anchor, original = match.groups()
+        token = rf"(?<![\w-]){re.escape(anchor)}(?![\w-])"
+        fields_valid = all(part.strip() and part.isprintable() for part in (reason, anchor))
+        if valid_date(day) and fields_valid and re.search(token, original):
+            retired[original] += 1
+    return retired
+
+
+def reworded_lessons(previous, current, tagged_before, retired):
     paired = tagged_before.keys() & {lesson.label for lesson in current}
     old_wording = Counter(lesson.wording for lesson in previous if lesson.label not in paired)
     new_wording = Counter(lesson.wording for lesson in current if lesson.label not in paired)
-    # Legacy rows have no stable identity. If wording disappeared, added wording
-    # may be its replacement (including a merge) and needs evidence.
-    replacements = new_wording - old_wording if old_wording - new_wording else Counter()
+    removed = old_wording - new_wording
+    for lesson in previous:
+        if lesson.label not in paired and removed[lesson.wording] and retired[lesson.original]:
+            removed[lesson.wording] -= 1
+            retired[lesson.original] -= 1
+    # Added wording may replace any disappearance that lacks a retirement record.
+    replacements = new_wording - old_wording if any(removed.values()) else Counter()
     return {
         lesson.label
         for lesson in current
@@ -476,7 +504,7 @@ def check(repo, today, *, gate=False, alarms=None, cohort=None):
         raise EvidenceError("Missing or invalid applied lesson index.")
     history = Counter(lesson.line for lesson in previous)
     tagged_before = {lesson.label: lesson for lesson in previous if not lesson.label.startswith("line-")}
-    reworded = reworded_lessons(previous, current, tagged_before)
+    reworded = reworded_lessons(previous, current, tagged_before, retired_lessons(repo))
     seen, results = set(), []
     for lesson in current:
         tagged = not lesson.label.startswith("line-")
