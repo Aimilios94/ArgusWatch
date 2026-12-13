@@ -66,6 +66,52 @@ def claim(path, anchor, payload):
     return f"{path}#{anchor}@diff:{digest}"
 
 
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("legacy-guide", "Evidence needs distinct approved landings and a recorded comparison."),
+        ("missing-guide", "Missing evidence for expertise."),
+        ("wrong-lesson", "Applied directive must name this lesson."),
+    ],
+)
+def test_expertise_rejects_invalid_landings(repo, capsys, case, error):
+    root, _ = repo
+    guide = "docs/learning/expertise/claude-builder.md"
+    write(root, guide, "## Closeout\nNew guidance.\n")
+    claims = [claim(guide, "Closeout", "New guidance."), claim(APPLIED, LESSON, ROLES.strip())]
+    extra = "\n"
+    if case == "legacy-guide":
+        legacy = "docs/learning/expertise/claude.md"
+        write(root, legacy, "## Closeout\nLegacy guidance.\n")
+        claims.append(claim(legacy, "Closeout", "Legacy guidance."))
+    elif case == "missing-guide":
+        claims.pop(0)
+    else:
+        other = "L-20261213-02"
+        extra = f"\n## {other}\n{ROLES}"
+        claims[1] = claim(APPLIED, other, ROLES.strip())
+    record(root, f'rev=1 model=gpt-6.2-sol type=expertise evidence="{";".join(claims)}"', extra=extra)
+
+    code, report = check(repo, capsys)
+    assert code == 1
+    assert report["lessons"] == [{"id": LESSON, "status": "failed", "error": error}]
+
+
+@pytest.mark.parametrize("name", ["codex", "reviewer"])
+def test_expertise_accepts_role_guide(repo, capsys, name):
+    root, _ = repo
+    guide = f"docs/learning/expertise/{name}.md"
+    write(root, guide, "## Closeout\nNew guidance.\n")
+    claims = [claim(guide, "Closeout", "New guidance."), claim(APPLIED, LESSON, ROLES.strip())]
+    record(root, f'rev=1 model=gpt-6.2-sol type=expertise evidence="{";".join(claims)}"', extra="\n")
+
+    code, report = check(repo, capsys)
+    assert code == 0
+    assert report["lessons"] == [
+        {"id": LESSON, "type": "expertise", "scope": "all", "model": "gpt-6.2-sol", "status": "applied"}
+    ]
+
+
 @pytest.mark.parametrize("resolution", ["renew", "apply"])
 def test_expired_untouched_closeout(repo, capsys, resolution):
     root, _ = repo

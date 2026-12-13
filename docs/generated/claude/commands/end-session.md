@@ -1,7 +1,7 @@
 ---
 description: End an ArgusWatch build session: check consistency, write docs/STATUS.md, update memory, commit and push with the user's OK, then summarise
 ---
-<!-- generated, do not edit | schema=1 | sha256=27f3acfbc03ed2608c13ac8c81d0726a865a1e328598d215869f36ef59c93afb -->
+<!-- generated, do not edit | schema=1 | sha256=f1ce0fb84df74965208bc7a848dc3199b867d426db3d304414a4ddcdc2915420 -->
 
 End of a build session. Do these steps in order.
 
@@ -34,6 +34,7 @@ End of a build session. Do these steps in order.
    - `expertise/codex.md` after each Codex run, `expertise/reviewer.md` when `findings.md` got a new bug type (40 lines / 3,000 characters each).
    - `process.md`: each promotion (expected effect; measured after 3–5 runs; revert if no gain) and each HARNESS CHANGES line (step 7).
    - `process.md`: one line with this session's shared-core counts from the `core-events.jsonl` files under `runs/`: checks with drift, missed stale files (target zero) and owner-pending copies.
+     Copy the same compact totals into the run summary.
    - `seeds.md`: a row for every plan item added this session (which build data seeds it, where it is collected, since when); update the Data cell when a component gets its first data.
    - `mcp.md` (from week 3, when agents use the MCP server): one row per session from the MCP call log: calls and errors per tool, fence refusals, cut results and `read_more` calls, git call time (median / max ms: is the per-call metadata copy too slow?), unused tools. Counts and tool names only. Changes to tools or limits are proposals (tests and the user's yes), never edits here.
    - `dot.md`: if Dot sent a "Dot self-report" since the last session (its 5-day review), copy it in as one row: suggestions made/accepted, resumes done/missed/failed, relays, mistakes. Check the revert rules at the top of the file. On a completed review add its date as `--dot-review YYYY-MM-DD` to harvest. Supply the fourth-review inventory, usage decisions and incomplete coverage from its output. List triggered revert rules under WAITING FOR YOU.
