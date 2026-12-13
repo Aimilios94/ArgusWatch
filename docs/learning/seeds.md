@@ -63,3 +63,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - Step 4a part3 (#52); same design, phase 4a.5; base df45d71 (#48 was documents only).
 | Shared build core and gate evidence | PLAN 55 | write and check runs, drift rate, missed stale files, owner-pending copies | local core-events.jsonl, docs/learning/process.md | 12 Dec 2026 | container baseline, host baseline pending |
 | Offline pytest and Ruff in the Codex container | STATUS, small PR before 4b (owner, 12 Dec) | phases that need a fix for lint or tests after the coder finishes | docs/learning/routing.md | 12 Dec 2026 | 4a.2 to 4a.4 baseline: 3 of 3 |
+| Scripted coder launch (`codex exec` wrapper) | STATUS cleanup list (owner, 13 Dec) | launch method, duration, blocked commands, fix rounds per Codex run; reviewed at `/end-session`; revert = launch by hand | docs/learning/routing.md | 13 Dec 2026 | first hand-launched run 13 Dec |

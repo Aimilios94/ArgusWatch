@@ -53,6 +53,9 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-10 | 2026-12-10T1905_host-tools (standard host tools) | test_host_standard, test_stop_gate_receipt | 37/43 | 40/43 + 3 killed by locked tests (`test_gate_newlines`, `test_stop_gate`) | 3 | 55,206 + 48,028 | 0 |
 | 2026-12-12 | 2026-12-12T1845_shared-core-4a1 | test_roster | 7/7 | 7/7 | 0 | n/a (no separate mutation sample) | n/a (lock pending) |
 | 2026-12-12 | 2026-12-12T1918_shared-core-4a2 | test_generation | 6/6 | 6/6 | 0 | n/a (no separate mutation sample) | n/a (lock pending) |
+| 2026-12-13 | 2026-12-13T1108_codex-container-mutations (aeb3c47) | test_container_static, test_harvest_stdout | 19/24 | 24/24 | 5 (lock mount target, pip lock path, two platform markers, stdout encoding). One equivalent pip option reorder survived both runs. Windows script and live checks pending. | n/a | 0 |
+| 2026-12-13 | container checks, `scripts/codex_image.ps1` (owner script) | test_image_script | none: no PowerShell in the Codex container | no mutation coverage; only the builder's one check that the owner-command test fails on the pre-fix script (2 of 2 failed) | 0 | n/a | n/a |
+
 ## Credit estimates
 
 One row per session on paid credits. Next estimate = tokens × the last row's real rate.
