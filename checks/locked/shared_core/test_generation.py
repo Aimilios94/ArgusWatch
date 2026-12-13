@@ -86,7 +86,7 @@ def test_reproducible_outputs(tree, tmp_path):
         ("shared_core/skills/index.md", {CLAUDE_COMMANDS + "review-gate.md"}),
         ("docs/learning/expertise/reviewer.md", {REVIEWER}),
         ("docs/learning/expertise/codex.md", set()),
-        ("docs/learning/expertise/claude.md", set()),
+        ("docs/learning/expertise/claude-builder.md", set()),
         ("docs/LESSONS.md", set()),
         ("shared_core/lessons/index.md", set()),
     ],

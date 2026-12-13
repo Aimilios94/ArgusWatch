@@ -4,7 +4,7 @@
 |---|---|---|
 | `docs/LESSONS.md` | Read pending IDs and dates at start. Merge, classify and tag up to three reusable lessons at closeout. | Future task guidance by pointer only. |
 | `shared_core/lessons/applied.md` | Record verified directives and role effects. | Use the indexed action or section reference in the affected role. |
-| `docs/learning/expertise/claude.md` | Read first for builder work, after AGENTS. | Builder guide by pointer. |
+| `docs/learning/expertise/claude-builder.md` | Read first for builder work, after AGENTS. | Builder guide by pointer. |
 | `docs/learning/expertise/codex.md` | Read first for Codex work; review after each Codex run. | One copy in ordinary task assembly. Pilot commands refer to the guide by pointer. |
 | `docs/learning/expertise/reviewer.md` | Read first for review; update for a new finding type. | Embed once in the anonymous reviewer prompt. |
 
