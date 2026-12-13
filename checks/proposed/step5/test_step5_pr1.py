@@ -47,7 +47,7 @@ def test_launcher_refuses_unsafe_clone_env_without_open_or_subprocess(tmp_path, 
     if kind == "reparse":
         original_lstat = Path.lstat
 
-        def reparse_lstat(path, **kwargs):
+        def reparse_lstat(path, /, **kwargs):
             info = original_lstat(path, **kwargs)
             if path == clone_env:
                 return SimpleNamespace(
@@ -60,7 +60,7 @@ def test_launcher_refuses_unsafe_clone_env_without_open_or_subprocess(tmp_path, 
         monkeypatch.setattr(Path, "lstat", reparse_lstat)
 
     def guard_open(opener):
-        def guarded_open(file, *args, **kwargs):
+        def guarded_open(file, /, *args, **kwargs):
             if not isinstance(file, int) and Path(os.fsdecode(file)).absolute() == clone_env:
                 pytest.fail("The launcher opened the clone env path.")
             return opener(file, *args, **kwargs)
