@@ -9,3 +9,5 @@ When the owner says "before X, show me Y", stop there: show Y and do not start X
 Read `docs/learning/expertise/claude.md` before the builder task. Review pending lessons at start and verify new or revised lessons before closeout, using `shared_core/lessons/index.md`.
 
 Before every log commit, count the lines of `docs/learning/routing.md` and `docs/learning/process.md`; if either would pass 140, first move its oldest rows to its archive file.
+
+Records (briefs, routing, approvals, process and their archives) go in their own records PR by default, never in a code PR.

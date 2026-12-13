@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=4aba0e4be83f8e96e522db3ed4f60b0971d635c6dbbd16657b6f8b57c8aeb0e7 -->
+<!-- generated, do not edit | schema=1 | sha256=98417f0e79f98dd4fa95d68ff3480e2a2a4d7b4f7cb62256b2d3e9e3156f1eca -->
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
@@ -85,3 +85,5 @@ When the owner says "before X, show me Y", stop there: show Y and do not start X
 Read `docs/learning/expertise/claude.md` before the builder task. Review pending lessons at start and verify new or revised lessons before closeout, using `shared_core/lessons/index.md`.
 
 Before every log commit, count the lines of `docs/learning/routing.md` and `docs/learning/process.md`; if either would pass 140, first move its oldest rows to its archive file.
+
+Records (briefs, routing, approvals, process and their archives) go in their own records PR by default, never in a code PR.
