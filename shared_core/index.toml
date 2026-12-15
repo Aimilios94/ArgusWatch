@@ -65,7 +65,7 @@ source = "commands/start-session.md"
 section = "document"
 level = 2
 targets = ["docs/generated/claude/commands/start-session.md"]
-applicability = { builder = "runs host start", coder = "uses pilot start instead", reviewer = "no start procedure", relay = "relays when asked" }
+applicability = { builder = "runs host start and records dashboard tasks", coder = "uses pilot start instead", reviewer = "no start procedure", relay = "relays when asked" }
 
 [[sections]]
 id = "builder-end"
@@ -73,7 +73,7 @@ source = "commands/end-session.md"
 section = "document"
 level = 2
 targets = ["docs/generated/claude/commands/end-session.md"]
-applicability = { builder = "closes host session", coder = "uses pilot closeout instead", reviewer = "reports findings only", relay = "supplies five-day review" }
+applicability = { builder = "closes host session and records dashboard closeout", coder = "uses pilot closeout instead", reviewer = "reports findings only", relay = "supplies five-day review" }
 
 [[sections]]
 id = "review-gate"

@@ -1,0 +1,243 @@
+[
+  {
+    "id": "step5-pr1",
+    "label": "Step 5 PR 1 · Pin and verify the Codex container and clone fences",
+    "depends": [],
+    "kind": "planned",
+    "status": "done",
+    "pr": 61
+  },
+  {
+    "id": "step5-pr2",
+    "label": "Step 5 PR 2 · Bounded launcher and recovery",
+    "depends": [
+      "step5-pr1"
+    ],
+    "kind": "planned",
+    "status": "done",
+    "pr": 62
+  },
+  {
+    "id": "step5-pr3",
+    "label": "Step 5 PR 3 · Approved lock-gate helper and command delivery",
+    "depends": [
+      "step5-pr2"
+    ],
+    "kind": "planned",
+    "status": "done",
+    "pr": 64
+  },
+  {
+    "id": "step5-pr4",
+    "label": "Step 5 PR 4 · Backup role resolution and trusted main dispatch",
+    "depends": [
+      "step5-pr3"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr5",
+    "label": "Step 5 PR 5 · Independent backup review",
+    "depends": [
+      "step5-pr4"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr6",
+    "label": "Step 5 PR 6 · Report-only admission, routing and fix rounds",
+    "depends": [
+      "step5-pr5"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr7",
+    "label": "Step 5 PR 7 · Activate failover and update rules and commands",
+    "depends": [
+      "step5-pr5",
+      "step5-pr6"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr8",
+    "label": "Step 5 PR 8 · Record the failover rollout",
+    "depends": [
+      "step5-pr7"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "obsidian-dashboard",
+    "label": "Obsidian session dashboard",
+    "depends": [],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-1",
+    "label": "MVP 1 · Repo, Compose, Postgres, Redis and role cards",
+    "depends": [],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-2",
+    "label": "MVP 2 · Docker worker and CLI logins",
+    "depends": [
+      "mvp-1"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-3",
+    "label": "MVP 3 · Boot setup and Tailscale",
+    "depends": [
+      "mvp-2"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-4",
+    "label": "MVP 4 · Passkey login and recovery",
+    "depends": [
+      "mvp-3"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-5",
+    "label": "MVP 5 · Run folders, checkpoints and database tables",
+    "depends": [
+      "mvp-4"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-6",
+    "label": "MVP 6 · MCP server and tool fences",
+    "depends": [
+      "mvp-5"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-7",
+    "label": "MVP 7 · Day-one limits and per-repo lock",
+    "depends": [
+      "mvp-6"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-8",
+    "label": "MVP 8 · CLI wrappers",
+    "depends": [
+      "mvp-7"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-9",
+    "label": "MVP 9 · Orchestrator roster, loop, coder gate and basic commands",
+    "depends": [
+      "mvp-8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-10",
+    "label": "MVP 10 · Safety rules, approvals and interrupted runs",
+    "depends": [
+      "mvp-9"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-11",
+    "label": "MVP 11 · Langfuse tracing and Sentry",
+    "depends": [
+      "mvp-10"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-12",
+    "label": "MVP 12 · Phone app screens",
+    "depends": [
+      "mvp-11"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-13",
+    "label": "MVP 13 · Live updates over WebSockets",
+    "depends": [
+      "mvp-12"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-14",
+    "label": "MVP 14 · Telegram through n8n",
+    "depends": [
+      "mvp-13"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-15",
+    "label": "MVP 15 · Dead-man's switch heartbeat",
+    "depends": [
+      "mvp-14"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-16",
+    "label": "MVP 16 · Daily restic backup",
+    "depends": [
+      "mvp-15"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-17",
+    "label": "MVP 17 · Unit and integration tests and CI",
+    "depends": [
+      "mvp-16"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-18",
+    "label": "MVP 18 · Orchestrator and coder golden set",
+    "depends": [
+      "mvp-17"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  }
+]
