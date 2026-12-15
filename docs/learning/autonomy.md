@@ -22,6 +22,8 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-13 | #60, #61 | Branches, local commits, Codex launches, reviews, rehearsals, two low fixes | alone | none |
 | 2026-12-13 | #62 | Start of PR 2 (branch, brief, Codex launch) | asked | not needed under rule 28; owner said so |
 | 2026-12-13 | #62 | Launches, commits, reviews, live rehearsals, mutation check, fix round 1, a throwaway clone branch | alone | none |
+| 2026-12-15 | #64 | Branch, brief, Codex launches, fix round 1, mutation check, commits and fetch by git, Vibe reviews, discard of a stuck launcher attempt | alone | the launcher blocked on a refused attempt; a copy of Codex files into main was refused by the check (corrected: commit in the clone, fetch) |
+| 2026-12-15 | #64 | Fix round 2, lock, owner install, gate with --allow-locked, push and PR | asked | none |
 
 ## Owner minutes per PR
 
@@ -35,3 +37,4 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | #60 | about 45 |
 | #61 | about 30 |
 | #62 | about 15 (about 120 for #60 to #62 and the closeout) |
+| #64 | about 90 |
