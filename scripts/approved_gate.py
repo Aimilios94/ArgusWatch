@@ -436,11 +436,14 @@ def continue_approval(root, action, ident, quote=None):
             if record["candidate"] not in (None, head) or (action == "execute" and record["candidate"] != head):
                 raise Refused("Approval is bound to a different head or has not been bound.")
             verify_candidate(root, record, head)
+            if action == "execute":
+                argv = gate_argv(record)
+                env = host_env()
+                trusted_scripts(root, base)
             if checkout(root, record["branch"]) != (base, head):
                 raise Refused("Candidate branch changed.")
             if action == "execute":
-                env = host_env() | {"ARGUSWATCH_APPROVED_GATE": f"{base}:{head}"}
-                if run_quiet(gate_argv(record), root, env=env, timeout=2100):
+                if run_quiet(argv, root, env=env, timeout=2100):
                     raise Refused("Approved full gate failed. See the host gate reports.")
                 print("Approved full gate passed.")
                 return

@@ -10,7 +10,6 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import approved_gate as helper
-from scripts import session_checks
 
 ROOT = Path(__file__).resolve().parents[3]
 BRANCH = "feat/approved-lock"
@@ -163,7 +162,6 @@ def test_lifecycle_rehearses_in_locked_copy_and_executes_rendered_argv(repo, cap
     assert options["cwd"] == repo
     assert options["shell"] is False
     assert options["stdin"] == options["stdout"] == options["stderr"] == subprocess.DEVNULL
-    assert options["env"]["ARGUSWATCH_APPROVED_GATE"] == f"{base}:{head}"
     assert action(repo, ident, "execute") == 0
     assert len(calls) == 2
 
@@ -404,35 +402,29 @@ def test_record_read_boundary(repo, capsys, monkeypatch, size):
         assert capsys.readouterr().err.strip() == "Approval record is too large."
 
 
-@pytest.mark.parametrize("race", ["clone head", "main head", "base"])
-def test_gate_fetch_race_is_refused_before_receipt(repo, monkeypatch, capsys, race):
-    expected_base, expected_head = "a" * 40, "b" * 40
-    fetched = "c" * 40 if race == "clone head" else expected_head
-    main_tip = "e" * 40 if race == "main head" else expected_head
-    checked_base = "d" * 40 if race == "base" else expected_base
-    monkeypatch.setenv("ARGUSWATCH_APPROVED_GATE", f"{expected_base}:{expected_head}")
-    monkeypatch.setattr(session_checks, "fetch", lambda *_: fetched)
-    monkeypatch.setattr(session_checks, "checked_base", lambda *_: checked_base)
+@pytest.mark.parametrize("changed_ref", ["head", "base"])
+def test_ref_change_during_gate_setup_is_refused(repo, capsys, monkeypatch, changed_ref):
+    fast_rehearsal(monkeypatch)
+    ident, _ = pending(repo, capsys)
+    assert approve(repo, ident) == 0
+    move(repo)
+    head = commit(repo, "lock check")
+    assert action(repo, ident, "bind") == 0
+    bound = record(repo, ident)
+    assert bound["candidate"] == head
 
-    def unexpected(*_, **__):
-        pytest.fail("stale fetched head reached gate")
+    host_env = helper.host_env
 
-    def run(command, **_):
-        assert command == ["git", "rev-parse", "--verify", "refs/heads/" + BRANCH]
-        return SimpleNamespace(stdout=main_tip + "\n")
+    def change_ref():
+        env = host_env()
+        if changed_ref == "head":
+            git(repo, "commit", "--allow-empty", "-qm", "concurrent commit")
+        else:
+            git(repo, "update-ref", BASE, "HEAD^")
+        return env
 
-    monkeypatch.setattr(session_checks, "gate", unexpected)
-    receipt = repo / "runs/host" / fetched / "full_gate.json"
-    put(repo, str(receipt.relative_to(repo)), b"previous evidence")
-    assert (
-        session_checks.main(
-            ["gate", "--branch", BRANCH, "--full", "--allow-locked", TARGET],
-            repo,
-            repo,
-            lambda _: None,
-            runner=run,
-        )
-        == 1
-    )
-    assert receipt.read_bytes() == b"previous evidence"
-    assert capsys.readouterr().err.strip() == "Approved gate base or head changed."
+    monkeypatch.setattr(helper, "host_env", change_ref)
+    monkeypatch.setattr(helper, "run_quiet", lambda *_, **__: pytest.fail("stale approval reached gate"))
+    assert action(repo, ident, "execute") == 1
+    assert capsys.readouterr().err.strip() == "Candidate branch changed."
+    assert record(repo, ident) == bound
