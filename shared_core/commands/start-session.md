@@ -23,4 +23,5 @@ Before reading branch facts, run `uv run --no-env-file python scripts/github_bas
    - the next step, from `docs/STATUS.md`
    - the session plan (AGENTS rule 25): per task, agent + full model name + effort (e.g. `Claude · Opus`, `Vibe · Mistral Large 4`); per agent, its role in a few words (writes, reviews, parked, relays). Show it before starting any task and update it at every model swap
    - your questions, as one numbered list, each with a suggestion
-4. Wait for the user's OK before changing any file, running anything that writes, or starting the next step.
+4. From trusted main, save the same ordered session plan as `runs/session/plan-input.json`. Use `session`, `tasks` (each with numeric `id`, a few words of `text`, `state` set to `todo` or `current`, and `kind` set to `planned` or `extra`), and an empty `waiting` list. Include a known completion match where available: `pr` (number), `branch` with `gate` or `review` set to true, or the `codex_run` launcher run ID. Run `uv run --no-env-file python scripts/session_tasks.py start --file runs/session/plan-input.json`. Use the same script's `now N` to move the current task, `done N` for manual completion, `wait "text"` when a question needs the owner, and `clear` when the owner has answered all outstanding questions.
+5. Wait for the user's OK before any other file change, write command, or next task.

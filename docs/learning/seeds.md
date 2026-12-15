@@ -36,6 +36,7 @@ Written by the builder; cap: 150 lines.
 | Model tracking per task and review | PLAN point 49 | gate passes, fix rounds, tokens, time per model and effort; real findings vs false positives per reviewer model | `docs/learning/routing.md` (Tasks, Reviews) | 8 Dec 2026 | yes |
 | Review size warning and earlier splits | step-8 cleanup list | diff bytes and review seconds per PR | `docs/learning/routing.md` | 12 Dec 2026 | yes |
 | Task launcher and recovery | Build step 5 PR 2 (#62) | refusals, timeouts, recovered or discarded runs, missing summaries per launch | `runs/task-launcher/`, `docs/learning/process.md` | 13 Dec 2026 | rehearsals only |
+| Obsidian session dashboard | PLAN point 46 | Dashboard age and the trend in how often the owner asks what's next; reviewed at `/end-session` and in Dot's 5-day review; revert by turning off the scheduled task | `runs/vault/updates.jsonl` and closeout `next_asks` in `runs/session/closed/` | 15 Dec 2026 | no data yet |
 
 ## Replay candidates
 

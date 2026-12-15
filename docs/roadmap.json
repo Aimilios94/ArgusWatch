@@ -1,0 +1,331 @@
+[
+  {
+    "id": "step5-pr1",
+    "label": "Step 5 PR 1 · Pin and verify the Codex container and clone fences",
+    "depends": [],
+    "kind": "planned",
+    "status": "done",
+    "pr": 61
+  },
+  {
+    "id": "step5-pr2",
+    "label": "Step 5 PR 2 · Bounded launcher and recovery",
+    "depends": [
+      "step5-pr1"
+    ],
+    "kind": "planned",
+    "status": "done",
+    "pr": 62
+  },
+  {
+    "id": "step5-pr3",
+    "label": "Step 5 PR 3 · Approved lock-gate helper and command delivery",
+    "depends": [
+      "step5-pr2"
+    ],
+    "kind": "planned",
+    "status": "done",
+    "pr": 64
+  },
+  {
+    "id": "step5-pr4",
+    "label": "Step 5 PR 4 · Backup role resolution and trusted main dispatch",
+    "depends": [
+      "step5-pr3"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr5",
+    "label": "Step 5 PR 5 · Independent backup review",
+    "depends": [
+      "step5-pr4"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr6",
+    "label": "Step 5 PR 6 · Report-only admission, routing and fix rounds",
+    "depends": [
+      "step5-pr5"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr7",
+    "label": "Step 5 PR 7 · Activate failover and update rules and commands",
+    "depends": [
+      "step5-pr5",
+      "step5-pr6"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "step5-pr8",
+    "label": "Step 5 PR 8 · Record the failover rollout",
+    "depends": [
+      "step5-pr7"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "obsidian-dashboard",
+    "label": "Obsidian session dashboard",
+    "depends": [],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "s7-compare",
+    "label": "Step 7 · Codex vs Claude comparison (verdict by task type)",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-1",
+    "label": "Step 8.1 · Alarms never dropped",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-2",
+    "label": "Step 8.2 · Guard hook fix (false positive and the claude commands block)",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-3",
+    "label": "Step 8.3 · Nightly missing-report alarm",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-4",
+    "label": "Step 8.4 · test_auth_pg password leak",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-5",
+    "label": "Step 8.5 · PR trends count merged PRs",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-6",
+    "label": "Step 8.6 · Known-limit regression check",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-7",
+    "label": "Step 8.7 · Remaining small cleanups",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "obsidian-followup",
+    "label": "Obsidian Now box and task pages",
+    "depends": [
+      "obsidian-dashboard"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-1",
+    "label": "MVP 1 · Repo, Compose, Postgres, Redis and role cards",
+    "depends": [],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-2",
+    "label": "MVP 2 · Docker worker and CLI logins",
+    "depends": [
+      "mvp-1"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-3",
+    "label": "MVP 3 · Boot setup and Tailscale",
+    "depends": [
+      "mvp-2"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-4",
+    "label": "MVP 4 · Passkey login and recovery",
+    "depends": [
+      "mvp-3"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-5",
+    "label": "MVP 5 · Run folders, checkpoints and database tables",
+    "depends": [
+      "mvp-4"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-6",
+    "label": "MVP 6 · MCP server and tool fences",
+    "depends": [
+      "mvp-5"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-7",
+    "label": "MVP 7 · Day-one limits and per-repo lock",
+    "depends": [
+      "mvp-6"
+    ],
+    "kind": "planned",
+    "status": "done"
+  },
+  {
+    "id": "mvp-8",
+    "label": "Step 9.1 CLI wrappers (MVP 8)",
+    "depends": [
+      "mvp-7",
+      "s8-1",
+      "s8-2",
+      "s8-3",
+      "s8-4",
+      "s8-5",
+      "s8-6",
+      "s8-7"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-9",
+    "label": "Step 9.2 Orchestration (MVP 9)",
+    "depends": [
+      "mvp-8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-10",
+    "label": "Step 9.3 Safety (MVP 10)",
+    "depends": [
+      "mvp-9"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-11",
+    "label": "Step 9.4 Observability (MVP 11)",
+    "depends": [
+      "mvp-10"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-12",
+    "label": "Step 9.5 Phone screens (MVP 12)",
+    "depends": [
+      "mvp-11"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-13",
+    "label": "Step 9.6 WebSockets (MVP 13)",
+    "depends": [
+      "mvp-12"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-14",
+    "label": "Step 9.7 Telegram (MVP 14)",
+    "depends": [
+      "mvp-13"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-15",
+    "label": "Step 9.8 Heartbeat (MVP 15)",
+    "depends": [
+      "mvp-14"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-16",
+    "label": "Step 9.9 Backup (MVP 16)",
+    "depends": [
+      "mvp-15"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-17",
+    "label": "Step 9.10 CI (MVP 17)",
+    "depends": [
+      "mvp-16"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "mvp-18",
+    "label": "Step 9.11 Golden set (MVP 18)",
+    "depends": [
+      "mvp-17"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  }
+]
