@@ -81,6 +81,87 @@
     "status": "todo"
   },
   {
+    "id": "s7-compare",
+    "label": "Step 7 · Codex vs Claude comparison (verdict by task type)",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-1",
+    "label": "Step 8.1 · Alarms never dropped",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-2",
+    "label": "Step 8.2 · Guard hook fix (false positive and the claude commands block)",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-3",
+    "label": "Step 8.3 · Nightly missing-report alarm",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-4",
+    "label": "Step 8.4 · test_auth_pg password leak",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-5",
+    "label": "Step 8.5 · PR trends count merged PRs",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-6",
+    "label": "Step 8.6 · Known-limit regression check",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "s8-7",
+    "label": "Step 8.7 · Remaining small cleanups",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "obsidian-followup",
+    "label": "Obsidian Now box and task pages",
+    "depends": [
+      "obsidian-dashboard"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
     "id": "mvp-1",
     "label": "MVP 1 · Repo, Compose, Postgres, Redis and role cards",
     "depends": [],
@@ -143,16 +224,23 @@
   },
   {
     "id": "mvp-8",
-    "label": "MVP 8 · CLI wrappers",
+    "label": "Step 9.1 CLI wrappers (MVP 8)",
     "depends": [
-      "mvp-7"
+      "mvp-7",
+      "s8-1",
+      "s8-2",
+      "s8-3",
+      "s8-4",
+      "s8-5",
+      "s8-6",
+      "s8-7"
     ],
     "kind": "planned",
     "status": "todo"
   },
   {
     "id": "mvp-9",
-    "label": "MVP 9 · Orchestrator roster, loop, coder gate and basic commands",
+    "label": "Step 9.2 Orchestration (MVP 9)",
     "depends": [
       "mvp-8"
     ],
@@ -161,7 +249,7 @@
   },
   {
     "id": "mvp-10",
-    "label": "MVP 10 · Safety rules, approvals and interrupted runs",
+    "label": "Step 9.3 Safety (MVP 10)",
     "depends": [
       "mvp-9"
     ],
@@ -170,7 +258,7 @@
   },
   {
     "id": "mvp-11",
-    "label": "MVP 11 · Langfuse tracing and Sentry",
+    "label": "Step 9.4 Observability (MVP 11)",
     "depends": [
       "mvp-10"
     ],
@@ -179,7 +267,7 @@
   },
   {
     "id": "mvp-12",
-    "label": "MVP 12 · Phone app screens",
+    "label": "Step 9.5 Phone screens (MVP 12)",
     "depends": [
       "mvp-11"
     ],
@@ -188,7 +276,7 @@
   },
   {
     "id": "mvp-13",
-    "label": "MVP 13 · Live updates over WebSockets",
+    "label": "Step 9.6 WebSockets (MVP 13)",
     "depends": [
       "mvp-12"
     ],
@@ -197,7 +285,7 @@
   },
   {
     "id": "mvp-14",
-    "label": "MVP 14 · Telegram through n8n",
+    "label": "Step 9.7 Telegram (MVP 14)",
     "depends": [
       "mvp-13"
     ],
@@ -206,7 +294,7 @@
   },
   {
     "id": "mvp-15",
-    "label": "MVP 15 · Dead-man's switch heartbeat",
+    "label": "Step 9.8 Heartbeat (MVP 15)",
     "depends": [
       "mvp-14"
     ],
@@ -215,7 +303,7 @@
   },
   {
     "id": "mvp-16",
-    "label": "MVP 16 · Daily restic backup",
+    "label": "Step 9.9 Backup (MVP 16)",
     "depends": [
       "mvp-15"
     ],
@@ -224,7 +312,7 @@
   },
   {
     "id": "mvp-17",
-    "label": "MVP 17 · Unit and integration tests and CI",
+    "label": "Step 9.10 CI (MVP 17)",
     "depends": [
       "mvp-16"
     ],
@@ -233,7 +321,7 @@
   },
   {
     "id": "mvp-18",
-    "label": "MVP 18 · Orchestrator and coder golden set",
+    "label": "Step 9.11 Golden set (MVP 18)",
     "depends": [
       "mvp-17"
     ],
