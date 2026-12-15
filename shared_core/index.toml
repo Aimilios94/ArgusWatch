@@ -81,7 +81,7 @@ source = "commands/review-gate.md"
 section = "document"
 level = 2
 targets = ["docs/generated/claude/commands/review-gate.md"]
-applicability = { builder = "runs procedure", coder = "hands off commit", reviewer = "receives anonymous review task", relay = "relays exact commands" }
+applicability = { builder = "runs trusted gate and records approval", coder = "hands off proposed tests and commit", reviewer = "reviews the candidate commit", relay = "relays exact operations and owner approval" }
 
 [[sections]]
 id = "coder-start"
