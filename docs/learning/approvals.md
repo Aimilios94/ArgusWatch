@@ -99,3 +99,6 @@ Written by Claude Code. Dot's 5-day review reports the agreement rate and bad ye
 | 2026-12-13 | Step 5 PR 1: docs PR and start, gpt-6.3-astra smoke turn, then locks, gate, push and PR | yes, low risk | yes | #61 merged |
 | 2026-12-13 | Step 5 PR 2: start; fix round 2; two locks, gate, accept two false positives if repeated, push and PR | yes, low risk | yes to all (reminded: the start needed no question) | #62 merged |
 | 2026-12-13 | Retire two 4 Dec lessons through the retire flow approval-id=A-lessons-20261213 | yes, low risk | Approved. Owner: "Retire from docs/LESSONS.md the lessons acceptance and subfolder" | retired in the closeout PR |
+| 2026-12-15 | Step 5 PR 3: fix round 2 (tests only, 52 mutation gaps; stop and give options if gaps remain) | yes, low risk | yes | 53 of 54 killed, review clean |
+| 2026-12-15 | Step 5 PR 3: lock one test, owner install of the regenerated /review-gate via migrate_shared_core.ps1, scratch .sh gate with --allow-locked, push by sha and PR (owner changed the order and the install method) | yes, low risk | yes, with a different order and install method | #64 merged |
+| 2026-12-15 | Claude pause line 92% until the Wed 16 Dec 20:00 reset, then 85%; reset-aware logic for Claude too | not asked (owner decision) | yes | in force |

@@ -12,3 +12,4 @@ skill-candidates status back to "draft due". The "Scratch .sh" column shows when
 | 2026-12-10 | /review-gate | feat/pr-d-api-runstore | a498846 | 3 | 2 | 0 | PASS (receipt, --allow-locked) | yes (deleted) | Codex mutation baseline hang (TestClient) | n/a |
 | 2026-12-13 | /review-gate | chore/step5-pr1 | 8bad608 | 5 | 0 | 0 | PASS | yes (deleted) | none | 70 |
 | 2026-12-13 | /review-gate | feat/step5-pr2-launcher | cb6a281 | 5 | 2 | 0 | PASS | yes | one review interrupted, retried | n/a |
+| 2026-12-15 | /review-gate | feat/step5-pr3-lock-gate | 8ce589e | 4 | 2 | 0 | PASS | yes (deleted) | helper blocked by the guard hook; sync of the Codex clone missed once | n/a |

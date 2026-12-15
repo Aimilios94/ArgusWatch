@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 17 | 32.77M (n=10) | €5.32 (n=2) | 0.26M (n=10) | 112.9 | 2.1 (n=16) | 0.5 (n=15) | 6.1 (n=15) |
+| normal | 18 | 30.72M (n=11) | €5.32 (n=2) | 0.26M (n=10) | 111.7 | 2.1 (n=17) | 0.4 (n=16) | 5.7 (n=16) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -131,3 +131,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - 2026-12-13, review of locked step 4b head 60a355b: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 high (real: lesson evidence cited the proposed test path, emptied by the lock), 2 low, 161 s, prompt 192,409 characters.
 - 2026-12-13, review of step 4b head 12ac454 after fix round 2: Vibe mistral-large-4-0 medium, CLEAN, no findings, 193 s, prompt 192,848 characters.
 - 2026-12-13, review of records head de42d1a (PR #58): Vibe mistral-large-4-0 medium, CLEAN, no findings, 84 s, prompt 107,339 characters. Gate PASS by the builder.
+- 2026-12-15, PR 3 (#64) approved lock-gate helper, hard, Codex gpt-6.2-sol medium: code 13 min, fix round 1 3 min, mutation check 25 min (160 mutations, 52 real gaps), fix round 2 8 min; tokens not reported by the launcher (n/a); gate PASS on first full run; 2 fix rounds; planned and actual models matched.
+- 2026-12-15, reviews of PR 3: Vibe mistral-large-4-0 medium on a7bdf65, 6d44d2b and 8ce589e, all CLEAN, no findings, 0 false positives; the one real scope problem (gate edit) was caught by the builder before review.
+- 2026-12-15, capacity: label `tight: Claude`; Claude week 76 to 77% (session 10 to 23%), pause line raised to 92% until the Wed 16 Dec 20:00 reset, then 85%; Codex 5h 0 to 22%, week 41 then 3% after its reset.

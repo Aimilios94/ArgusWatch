@@ -55,6 +55,7 @@ Cap: 150 lines.
 | 2026-12-13 | 2026-12-13T1900_step5-design | #60: step 5 failover design | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-astra high (design), gpt-6.2-sol medium (revision); Vibe Mistral Large 4 medium (2 reviews) | W 67→69, T 4.9M | 5h 29→61 used, W 29→34, T 0.17M | 0 | 2 | 45 | Merged (#60); gate PASS | normal | 0 | 0 | #60 | PASS |
 | 2026-12-13 | 2026-12-13T1945_step5-pr1 | #61: Codex CLI 0.177.4, inert compose settings, rule 11 wording; 2 locks | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (code, mutation); Vibe Mistral Large 4 medium (5 reviews) | S 0→3, W 69→71 | 5h 61→70, W 34→35, T 0.12M | 0 | 5 | 30 | Merged (#61); GATE PASS 8bad608 Windows 1475 / Linux 1496 | normal | 0 | 2 | #61 | PASS |
 | 2026-12-13 | 2026-12-13T2055_step5-pr2 | #62: bounded Codex task launcher with recovery; 2 locks | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (code, mutation, 2 fix rounds); Vibe Mistral Large 4 medium (5 reviews, 1 interrupted) | W 71→72, T 9.8M | 5h 0→23 (new window), W 35→41, T 0.34M | 2 | 5 | 15 | Merged (#62); GATE PASS cb6a281 Windows 1581 / Linux 1602 | normal | 0 | 2 | #62 | PASS |
+| 2026-12-15 | 2026-12-15T1800_step5-pr3 | #64: approved lock-gate helper, regenerated /review-gate; 1 lock, owner install via migrate_shared_core.ps1 | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (code, 2 fix rounds, mutation check); Vibe Mistral Large 4 medium (3 reviews) | S 10→23, W 76→77, T 10.2M | 5h 0→22, T n/a | 2 | 3 | 90 | Merged (#64); GATE PASS 8ce589e Windows 1673 / Linux 1694 | normal | 0 | 0 | #64 | PASS |
 
 ## Sessions
 
@@ -77,6 +78,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-12 | fdc53996 (step 4a) | 5,111 | est.: auto-loaded files at closeout, characters / 4 |
 | 2026-12-13 | 2a4dc946 (#55 to #58) | 6,800 | est.: auto-loaded files at closeout, characters / 4 |
 | 2026-12-13 | 163fa310 (#62 and closeout) | 7,150 | est.: auto-loaded files, characters / 4 |
+| 2026-12-15 | 6b16ef3 (#64 and closeout) | 6,300 | est.: auto-loaded files, characters / 4 |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 
@@ -105,5 +107,6 @@ Every usage check asks the user for all of these, never just one (PLAN point 43)
 - End of session, 2026-12-12 ~23:30 UTC (owner): Claude session 10%, weekly 50% (day 4 of 7, resets Wed 16 Dec 20:00; the app warns it runs out Tue night at this pace), credits €0, usage-credits toggle on; label until Wed `tight: Claude` (builder on Sonnet medium, work to Codex where possible); Codex 5h 12%, week 13% (`usage.py`); Mistral Vibe €3.91 of €255, API €0.02 of €25.50 (reset in 19 days).
 - End of session, 2026-12-13 ~18:45 UTC (owner): Claude session 45% (resets 20:20), weekly 67% (resets Wed 20:00), paid credits €0, usage credits off; Codex 5h 71% left, week 71% left; Mistral Vibe €5.00 of €255, API €0.02 of €25.50. My minutes for the day: about 450.
 - End of session, 2026-12-13 ~22:40 UTC (owner): Claude weekly 72% (resets Wed 20:00), session 14% at the last reading, paid credits not restated (usage credits off); Codex 5h 23% used, week 41% (`usage.py`); Mistral Vibe about €5.05 of €255, API €0.02 at the last screenshot. My minutes since the morning session: about 120.
+- End of session, 2026-12-15 ~21:00 UTC (owner): Claude session 23% (resets 22:40), weekly 77% (resets Wed 20:00; app says on track; pause line 92% until the reset, then 85%), paid credits €0, usage credits off; Codex 5h 22% used, week 3% used (new window; owner: 5h 78% left, week 97% left; ChatGPT now has one usage meter shared by chat and Codex); Mistral Vibe €5.52 of €255, API €0.02 of €25.50. My minutes this session: about 90.
 - Earlier screenshot, 2026-12-08 about 02:20 UTC: Claude paid credits €7.91 left; Mistral (Vibe) €1.96 of €255. Monthly spend cap at 01:25: €69.21 of €82 used (a hard limit).
 My minutes on 7 Dec are approximate: about 270 for the day (the user's 4 to 5 hours), split 100 / 60 / 110 over the three runs.
