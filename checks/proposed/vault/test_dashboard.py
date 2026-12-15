@@ -1,8 +1,14 @@
+import io
 import json
 import os
+import stat
 import subprocess
+import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from json.scanner import py_make_scanner
+from pathlib import Path, PureWindowsPath
+from types import SimpleNamespace
 
 import pytest
 
@@ -52,6 +58,8 @@ def git(path, *args):
 def init(root):
     root.mkdir()
     git(root, "init", "-b", "master")
+    git(root, "config", "core.autocrlf", "false")
+    git(root, "config", "core.eol", "lf")
     put(root / "master.md", "old master\n")
     git(root, "add", "master.md")
     git(root, "commit", "-m", "Base")
@@ -81,7 +89,19 @@ def node(id_, label, depends=(), kind="planned", status="todo", **match):
 def checkout(tmp_path):
     root, vault = tmp_path / "trusted main", tmp_path / "temporary vault"
     init(root)
-    git(tmp_path, "clone", "--origin", "github", "--no-hardlinks", str(root), str(vault))
+    git(
+        tmp_path,
+        "clone",
+        "--origin",
+        "github",
+        "--no-hardlinks",
+        "--config",
+        "core.autocrlf=false",
+        "--config",
+        "core.eol=lf",
+        str(root),
+        str(vault),
+    )
     git(vault, "checkout", "--detach", "refs/remotes/github/master")
     put(vault / ".git/info/exclude", "_live/\n_me/\n")
     put_json(root / "docs/roadmap.json", [node("first", "First")])
@@ -149,12 +169,7 @@ def test_link_refused(tmp_path):
     outside.mkdir()
     vault.mkdir()
     link = vault / "_live"
-    if os.name == "nt":
-        subprocess.run(
-            ["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(outside)], check=True, capture_output=True
-        )
-    else:
-        link.symlink_to(outside, target_is_directory=True)
+    directory_link(link, outside)
     with pytest.raises(ValueError, match=r"^Vault write refused\.$"):
         sync.write(link / "injected.md", "forbidden", vault=vault)
     assert list(outside.iterdir()) == []
@@ -622,15 +637,861 @@ def test_session_and_log_refuse_linked_runs(tmp_path, capsys):
     root.mkdir()
     outside.mkdir()
     link = root / "runs"
-    if os.name == "nt":
-        subprocess.run(
-            ["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(outside)], check=True, capture_output=True
-        )
-    else:
-        link.symlink_to(outside, target_is_directory=True)
+    directory_link(link, outside)
     path = put_json(root / "input.json", session(task(1, "Safe")))
     assert tasks.main(["--main-root", str(root), "start", "--file", str(path)]) == 1
     assert capsys.readouterr().err == "Unsafe path.\n"
     with pytest.raises(ValueError, match=r"^Unsafe path\.$"):
         sync.log_update(root, NOW, True, 0, False)
     assert list(outside.iterdir()) == []
+
+
+def test_save_compact_byte_limit(tmp_path):
+    path = tmp_path / "runs/state.json"
+    tasks.save(tmp_path, path, {"payload": "x" * 65522})
+    expected = b'{"payload":"' + b"x" * 65522 + b'"}'
+    assert path.read_bytes() == expected
+    assert path.stat().st_size == 65536
+    with pytest.raises(tasks.Refused) as error:
+        tasks.save(tmp_path, path, {"payload": "x" * 65523})
+    assert str(error.value) == "JSON file exceeds 64 KiB."
+    assert path.read_bytes() == expected
+
+
+def test_save_pretty_json(tmp_path):
+    path = tmp_path / "runs/state.json"
+    tasks.save(tmp_path, path, {"a": 1})
+    assert path.read_bytes() == b'{\n  "a": 1\n}\n'
+
+
+def test_save_refuses_path_outside_runs(tmp_path):
+    path = tmp_path / "outside.json"
+    with pytest.raises(tasks.Refused) as error:
+        tasks.save(tmp_path, path, {"a": 1})
+    assert str(error.value) == "Unsafe path."
+    assert not path.exists()
+
+
+# Accepted equivalent mutations #12 and #157 still reject ".." via the trailing-dot guard.
+@pytest.mark.parametrize("name", ["note:bad.md", "note.", "note ", "NUL"])
+def test_plain_refuses_unsafe_path_components(tmp_path, monkeypatch, name):
+    if name == "NUL":
+        monkeypatch.setattr(tasks, "Path", PureWindowsPath)
+    with pytest.raises(tasks.Refused) as error:
+        tasks.plain(tmp_path, tmp_path / name)
+    assert str(error.value) == "Unsafe path."
+
+
+def file_link(link, target):
+    link.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        link.symlink_to(target)
+    except OSError as error:
+        if os.name == "nt" and error.winerror == 1314:
+            pytest.skip("Windows requires permission to create fixture file symlinks")
+        raise
+
+
+def directory_link(link, target):
+    if os.name == "nt":
+        subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True)
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def test_write_refuses_windows_reparse_attribute(tmp_path, monkeypatch):
+    target = tmp_path / "Roadmap.md"
+    real_lstat = Path.lstat
+    writes = []
+
+    def lstat(path):
+        if path == target:
+            return SimpleNamespace(
+                st_mode=stat.S_IFREG, st_nlink=1, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT
+            )
+        return real_lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", lstat)
+    monkeypatch.setattr(tasks, "atomic_write", lambda *args, **kwargs: writes.append((args, kwargs)))
+    with pytest.raises(tasks.Refused) as error:
+        sync.write(target, "body", vault=tmp_path)
+    assert str(error.value) == "Vault write refused."
+    assert writes == []
+
+
+def test_write_refuses_vault_beneath_linked_parent(tmp_path):
+    vault = tmp_path / "real/vault"
+    vault.mkdir(parents=True)
+    alias = tmp_path / "alias"
+    directory_link(alias, vault.parent)
+    with pytest.raises(tasks.Refused) as error:
+        sync.write(alias / "vault/Roadmap.md", "body", vault=alias / "vault")
+    assert str(error.value) == "Vault write refused."
+    assert list(vault.iterdir()) == []
+
+
+def test_markdown_escapes_html_and_brackets():
+    assert sync.markdown("<b>A & B</b> [x]") == r"&lt;b&gt;A &amp; B&lt;/b&gt; \[x\]"
+
+
+def test_vault_read_json_handles_decoder_recursion_error(tmp_path, monkeypatch):
+    # Accelerated JSON decoders have different nesting limits across Python builds.
+    decoder = json.JSONDecoder()
+    decoder.scan_once = py_make_scanner(decoder)
+    monkeypatch.setattr(sync, "json", SimpleNamespace(loads=decoder.decode))
+    path = tmp_path / "input.json"
+    path.write_bytes(b"[" * 4096 + b"0" + b"]" * 4096)
+    assert sync.read_json(path) is None
+
+
+def test_vault_read_json_handles_malformed_input(tmp_path):
+    path = tmp_path / "input.json"
+    path.write_bytes(b"{")
+    assert sync.read_json(path) is None
+
+
+@pytest.mark.parametrize(
+    "name",
+    [".obsidian/workspace.json", "_me/opened.json", ".git/info/exclude", "docs/learning/alarms.md"],
+)
+def test_vault_inputs_refused_before_reading_links(tmp_path, monkeypatch, name):
+    vault = tmp_path / "vault"
+    target = tmp_path / "outside"
+    link = vault / name
+    body = {
+        ".obsidian/workspace.json": b'{"lastOpenFiles":["docs/STATUS.md"]}',
+        "_me/opened.json": b'{"since":"old","last_seen":{}}',
+        ".git/info/exclude": b"Sessions/\nRoadmap.md\n",
+        "docs/learning/alarms.md": b"| 2026-12-15 | alarm | item | message |\n",
+    }[name]
+    target.write_bytes(body)
+    if name == "_me/opened.json":
+        put_json(vault / ".obsidian/workspace.json", {"lastOpenFiles": ["docs/STATUS.md"]})
+    file_link(link, target)
+
+    reads = []
+    real_open = Path.open
+    real_read_json = sync.read_json
+
+    def track_open(path, *args, **kwargs):
+        if path == link:
+            reads.append(path)
+        return real_open(path, *args, **kwargs)
+
+    def track_json(path):
+        if path == link:
+            reads.append(path)
+        return real_read_json(path)
+
+    monkeypatch.setattr(Path, "open", track_open)
+    monkeypatch.setattr(sync, "read_json", track_json)
+    with pytest.raises(tasks.Refused) as error:
+        if name == ".git/info/exclude":
+            sync.setup(vault)
+        elif name == "docs/learning/alarms.md":
+            sync.alarms(vault)
+        else:
+            sync.note_opened(vault, datetime(2026, 12, 21, tzinfo=UTC))
+    assert str(error.value) == "Unsafe path."
+    assert reads == []
+
+
+def test_opened_state_repairs_invalid_history_and_writes_final_lf(tmp_path):
+    put_json(tmp_path / ".obsidian/workspace.json", {"lastOpenFiles": ["docs/STATUS.md"]})
+    path = put_json(tmp_path / "_me/opened.json", {"since": "old", "last_seen": []})
+    assert sync.note_opened(tmp_path, datetime(2026, 12, 21, tzinfo=UTC)) is True
+    assert json.loads(path.read_bytes()) == {"since": "2026-12-21", "last_seen": {"docs/STATUS.md": "2026-12-21"}}
+    assert (
+        path.read_bytes()
+        == b'{\n  "since": "2026-12-21",\n  "last_seen": {\n    "docs/STATUS.md": "2026-12-21"\n  }\n}\n'
+    )
+
+
+def test_opened_state_preserves_previous_visits(tmp_path):
+    put_json(tmp_path / ".obsidian/workspace.json", {"lastOpenFiles": ["docs/STATUS.md"]})
+    path = put_json(tmp_path / "_me/opened.json", {"since": "2026-12-01", "last_seen": {"docs/USAGE.md": "2026-12-10"}})
+    assert sync.note_opened(tmp_path, datetime(2026, 12, 21, tzinfo=UTC)) is True
+    assert json.loads(path.read_bytes()) == {
+        "since": "2026-12-01",
+        "last_seen": {"docs/USAGE.md": "2026-12-10", "docs/STATUS.md": "2026-12-21"},
+    }
+
+
+def test_existing_bookmarks_bypass_atomic_write(tmp_path, monkeypatch):
+    path = tmp_path / ".obsidian/bookmarks.json"
+    put(path, "owner\n")
+    writes = []
+    monkeypatch.setattr(tasks, "atomic_write", lambda *args, **kwargs: writes.append((args, kwargs)))
+    assert sync.write(path, "generated\n", vault=tmp_path, setup=True) is False
+    assert writes == []
+    assert path.read_bytes() == b"owner\n"
+
+
+def test_bookmarks_preserve_owner_file_created_during_write(tmp_path, monkeypatch):
+    path = tmp_path / ".obsidian/bookmarks.json"
+    path.parent.mkdir()
+    real_link = os.link
+    destinations = []
+
+    def race(source, destination):
+        destinations.append(destination)
+        destination.write_bytes(b"owner\n")
+        real_link(source, destination)
+
+    monkeypatch.setattr(tasks.os, "link", race)
+    assert sync.write(path, "generated\n", vault=tmp_path, setup=True) is False
+    assert destinations == [path]
+    assert path.read_bytes() == b"owner\n"
+
+
+def test_setup_separates_unterminated_exclude_entry(tmp_path):
+    path = tmp_path / ".git/info/exclude"
+    put(path, "_live/")
+    sync.setup(tmp_path)
+    assert path.read_bytes() == b"_live/\nSessions/\nRoadmap.md\n"
+
+
+def test_setup_records_bookmark_type_and_timestamp(tmp_path, monkeypatch):
+    monkeypatch.setattr(sync, "time", SimpleNamespace(time=lambda: 123.5))
+    assert sync.setup(tmp_path) is True
+    assert json.loads(read(tmp_path / ".obsidian/bookmarks.json")) == {
+        "items": [
+            {"type": "file", "ctime": 123500, "path": name}
+            for name in (
+                "docs/STATUS.md",
+                "_live/usage.md",
+                "docs/learning/routing.md",
+                "docs/USAGE.md",
+                "docs/learning/process.md",
+                "docs/learning/findings.md",
+            )
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        ([node("finished", "Finished", status="done")], ['  n_finished["Finished"]:::done']),
+        (
+            [node("blocked", "Blocked", ["ready"]), node("ready", "Ready")],
+            ['  n_blocked["Blocked"]:::todo', '  n_ready["Ready"]:::current'],
+        ),
+    ],
+)
+def test_roadmap_done_and_ready_nodes(data, expected):
+    assert [
+        line for line in sync.roadmap_page(data, set()).splitlines() if line.startswith("  n_") and "[" in line
+    ] == expected
+
+
+_ROADMAP_NODE = node("n", "One")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param({}, id="mapping"),
+        pytest.param([None], id="non-node"),
+        pytest.param([{"id": "n", "depends": [], "kind": "planned", "status": "todo"}], id="missing-label"),
+        pytest.param([dict(_ROADMAP_NODE, extra_field=0)], id="extra-field"),
+        pytest.param([dict(_ROADMAP_NODE, id="bad id")], id="invalid-id"),
+        pytest.param([_ROADMAP_NODE, node("n", "Two")], id="duplicate-id"),
+        pytest.param([dict(_ROADMAP_NODE, depends="n")], id="depends-string"),
+        pytest.param([dict(_ROADMAP_NODE, depends=[7])], id="depends-number"),
+        pytest.param([dict(_ROADMAP_NODE, kind="unexpected")], id="invalid-kind"),
+        pytest.param([dict(_ROADMAP_NODE, status="unexpected")], id="invalid-status"),
+        pytest.param([dict(_ROADMAP_NODE, pr=0)], id="invalid-pr"),
+    ],
+)
+def test_roadmap_refuses_invalid_schema(data):
+    with pytest.raises(tasks.Refused) as error:
+        sync.roadmap_page(data, set())
+    assert str(error.value) == "Invalid roadmap."
+
+
+def test_roadmap_refuses_multiline_label():
+    with pytest.raises(tasks.Refused) as error:
+        sync.roadmap_page([node("n", "bad\nlabel")], set())
+    assert str(error.value) == "Invalid text."
+
+
+def closeout(**changes):
+    return {
+        "done": [],
+        "findings": [],
+        "lessons": [],
+        "harness_changes": [],
+        "next_session": "PR 4",
+        "owner_minutes": 0,
+        "next_asks": 0,
+        **changes,
+    }
+
+
+def vault_args(root, vault):
+    return ["--vault", str(vault), "--main-root", str(root)]
+
+
+def test_cli_escapes_next_session(checkout, frozen):
+    root, vault = checkout
+    path = put_json(root / "input.json", closeout(next_session="<b>PR & work</b> [x]"))
+    assert tasks.main(["--main-root", str(root), "close", "--file", str(path)]) == 0
+    assert sync.main(vault_args(root, vault)) == 0
+    assert read(vault / "_live/Next.md") == "# Next session\n\n" + r"&lt;b&gt;PR &amp; work&lt;/b&gt; \[x\]" + "\n"
+
+
+def test_cli_preflights_every_page_before_writing(checkout, frozen):
+    root, vault = checkout
+    assert sync.main(vault_args(root, vault)) == 0
+    path = put_json(root / "input.json", closeout(next_session="new"))
+    assert tasks.main(["--main-root", str(root), "close", "--file", str(path)]) == 0
+    outside = root / "outside.md"
+    put(outside, "outside\n")
+    roadmap = vault / "Roadmap.md"
+    roadmap.unlink()
+    file_link(roadmap, outside)
+    assert sync.main(vault_args(root, vault)) == 1
+    assert (vault / "_live/Next.md").read_bytes() == b"# Next session\n\nnot set\n"
+    assert outside.read_bytes() == b"outside\n"
+
+
+@pytest.mark.parametrize("inside", ["trusted", "usage"])
+def test_cli_refuses_trusted_inputs_inside_the_vault(tmp_path, monkeypatch, capsys, inside):
+    vault = tmp_path / "vault"
+    root = (vault if inside == "trusted" else tmp_path) / "trusted"
+    usage = (vault if inside == "usage" else tmp_path) / "usage.json"
+    pulls = []
+    monkeypatch.setattr(sync, "pull", lambda path: pulls.append(path) or False)
+    assert sync.main([*vault_args(root, vault), "--usage-file", str(usage)]) == 1
+    assert capsys.readouterr().err == "vault update FAILED\n"
+    assert pulls == []
+
+
+def test_cli_without_setup_updates_opened_state_only(checkout, frozen):
+    root, vault = checkout
+    put_json(vault / ".obsidian/workspace.json", {"lastOpenFiles": ["docs/STATUS.md"]})
+    assert sync.main(vault_args(root, vault)) == 0
+    assert not (vault / ".obsidian/bookmarks.json").exists()
+    assert (vault / ".git/info/exclude").read_bytes() == b"_live/\n_me/\n"
+    assert json.loads(read(vault / "_me/opened.json")) == {
+        "since": "2026-12-15",
+        "last_seen": {"docs/STATUS.md": "2026-12-15"},
+    }
+
+
+@pytest.fixture
+def gated_branch(checkout):
+    root, vault = checkout
+    branch_root = root.parent / "branch checkout"
+    init(branch_root)
+    git(branch_root, "branch", "feat/gated")
+    head = git(branch_root, "rev-parse", "feat/gated")
+    put_json(root / "runs/host" / head / "full_gate.json", {"commit": head, "line": GATE_LINE})
+    path = put_json(root / "runs/session/tasks.json", session(task(1, "Gate", branch="feat/gated", gate=True)))
+    return root, vault, branch_root, path
+
+
+@pytest.mark.parametrize("entry_point", ["vault", "tasks"])
+@pytest.mark.parametrize("explicit_branch_root", [True, False], ids=["branch-root", "trusted-root"])
+def test_cli_branch_root_selection(gated_branch, monkeypatch, entry_point, explicit_branch_root):
+    root, vault, branch_root, path = gated_branch
+    monkeypatch.setattr(tasks, "BRANCH_ROOT", root.parent / "missing branch checkout")
+    if explicit_branch_root:
+        options = ["--branch-root", str(branch_root)]
+    else:
+        git(root, "branch", "feat/gated")
+        head = git(root, "rev-parse", "feat/gated")
+        put_json(root / "runs/host" / head / "full_gate.json", {"commit": head, "line": GATE_LINE})
+        options = []
+    if entry_point == "vault":
+        assert sync.main([*vault_args(root, vault), *options]) == 0
+    else:
+        assert tasks.main(["--main-root", str(root), *options, "tick"]) == 0
+    assert json.loads(read(path))["tasks"][0]["state"] == "done"
+
+
+def test_tick_reads_branch_tip_from_separate_root(gated_branch):
+    root, _, branch_root, _ = gated_branch
+    data, automatic = tasks.tick(root, branch_root, set())
+    assert data["tasks"][0]["state"] == "done"
+    assert automatic == []
+
+
+def test_render_requires_merge_history(checkout, monkeypatch):
+    root, vault = checkout
+    ticks = []
+    monkeypatch.setattr(tasks, "merged_prs", lambda path: None)
+    monkeypatch.setattr(tasks, "tick", lambda *args: ticks.append(args) or (session(), []))
+    with pytest.raises(tasks.Refused) as error:
+        sync.render(vault, root, root, root / "usage.json", NOW)
+    assert str(error.value) == "Merge history unavailable."
+    assert ticks == []
+
+
+USAGE_TABLE = (
+    "**Mode:** tight: Claude, Codex\n"
+    "\n"
+    "| Model | Window | Used | Resets (UTC) | Colour | Read (UTC) |\n"
+    "|---|---|---|---|---|---|\n"
+    "| Claude | 5-hour | unknown | unknown | amber | unknown |\n"
+    "| Claude | weekly | unknown | unknown | amber | unknown |\n"
+    "| Codex | 5-hour | unknown | unknown | amber | unknown |\n"
+    "| Codex | weekly | unknown | unknown | amber | unknown |\n"
+)
+
+
+@pytest.mark.parametrize(("pulled", "status"), [(True, "ok"), (False, "FAILED")])
+def test_usage_page_snapshot(pulled, status):
+    assert sync.usage_page(None, pulled, NOW) == (
+        "# Usage now\n\n"
+        + USAGE_TABLE
+        + "\nMistral and paid credits are not in this file (screenshots only) and not part of the mode.\n"
+        + f"Page written 2026-12-15 22:00 UTC; vault update {status}.\n"
+    )
+
+
+def test_empty_session_snapshot():
+    assert sync.session_page(session(), [], ["Alarms: unknown"], None, NOW) == (
+        "# Lane 5 · updated 22:00 UTC\n\n\n## Waiting for owner\n\n- None\n\n"
+        "## Alarms\n\nAlarms: unknown\n\n## Usage\n\n" + USAGE_TABLE
+    )
+
+
+def test_empty_closeout_snapshot():
+    assert sync.closeout_page("2026-12-15", closeout()) == (
+        "# 2026-12-15\n\n## Done\n\n- None\n\n## Findings\n\n- None\n"
+        "\n## Lessons\n\n- None\n\n## Harness changes\n\n- None\n\n"
+        "Next session: PR 4\nOwner minutes: 0\nWhat's next asks: 0\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("used", "result"),
+    [
+        (0, (0, "2026-12-15T22:30:00Z", "green")),
+        (69, (69, "2026-12-15T22:30:00Z", "green")),
+        (70, (70, "2026-12-15T22:30:00Z", "amber")),
+        (84, (84, "2026-12-15T22:30:00Z", "amber")),
+        (85, (85, "2026-12-15T22:30:00Z", "red")),
+        (-1, (None, "2026-12-15T22:30:00Z", "amber")),
+        (True, (None, "2026-12-15T22:30:00Z", "amber")),
+        (float("nan"), (None, "2026-12-15T22:30:00Z", "amber")),
+        (float("inf"), (None, "2026-12-15T22:30:00Z", "amber")),
+    ],
+)
+def test_usage_window_percentage_boundaries(used, result):
+    assert sync.window({"used_percentage": used, "resets_at": "2026-12-15T22:30:00Z"}, NOW) == result
+
+
+@pytest.mark.parametrize(
+    ("reset", "result"),
+    [
+        ("2026-12-15T21:59:59Z", (None, "unknown", "amber")),
+        ("2026-12-15T22:00:00Z", (None, "unknown", "amber")),
+        ("2026-12-15T22:00:01Z", (30, "2026-12-15T22:00:01Z", "green")),
+    ],
+)
+def test_usage_window_reset_boundary(reset, result):
+    assert sync.window({"used_percentage": 30, "resets_at": reset}, NOW) == result
+
+
+@pytest.mark.parametrize(
+    ("claude", "codex", "mode"),
+    [
+        (69, 69, "**Mode:** normal"),
+        (70, 85, "**Mode:** tight: Claude; low: Codex"),
+        (85, 70, "**Mode:** tight: Codex; low: Claude"),
+    ],
+)
+def test_usage_table_mode(claude, codex, mode):
+    data = {
+        model: {
+            "five_hour": {"used_percentage": used, "resets_at": "2026-12-15T22:30:00Z"},
+            "seven_day": {"used_percentage": 69, "resets_at": "2026-12-16T22:00:00Z"},
+        }
+        for model, used in (("claude", claude), ("codex", codex))
+    }
+    assert sync.usage_table(data, NOW)[0] == mode
+
+
+def test_first_fetch_failure_renders_fallback_pages(checkout, frozen, monkeypatch, capsys):
+    root, vault = checkout
+    pulls = []
+
+    def usage_page(data, pulled, now):
+        pulls.append(pulled)
+        return "# Usage now\n"
+
+    monkeypatch.setattr(sync, "pull", lambda path: False)
+    monkeypatch.setattr(sync, "usage_page", usage_page)
+    assert sync.main(vault_args(root, vault)) == 1
+    assert capsys.readouterr().err == "vault update FAILED\n"
+    assert pulls == [False]
+    assert read(vault / "_live/usage.md") == "# Usage now\n\nvault update FAILED.\n"
+    assert read(vault / "_live/Session.md") == "# Session · updated 22:00 UTC\n\nvault update FAILED.\n"
+
+
+def test_mark_failed_appends_usage_status_when_footer_is_absent(tmp_path):
+    path = tmp_path / "_live/usage.md"
+    put(path, "Old reading\n")
+    assert sync.mark_failed(tmp_path, "usage.md", "") is True
+    assert path.read_bytes() == b"Old reading\n\nvault update FAILED.\n"
+
+
+def test_log_update_ignores_malformed_history(tmp_path):
+    path = tmp_path / "runs/vault/updates.jsonl"
+    put(path, "invalid-json\n")
+    sync.log_update(tmp_path, NOW, True, 0, False)
+    assert read(path) == (
+        'invalid-json\n{"at": "2026-12-15T22:00:00+00:00", "ok": true, "seconds": 0, '
+        '"changed": false, "largest_gap_minutes": 0.0}\n'
+    )
+
+
+def test_cli_logs_inside_vault_lock(checkout, frozen, monkeypatch):
+    root, vault = checkout
+    real_lock = tasks.runs_lock
+    real_log = sync.log_update
+    events = []
+
+    @contextmanager
+    def track_lock(locked_root, directory):
+        with real_lock(locked_root, directory):
+            if directory == "vault":
+                events.append(("enter", locked_root))
+            try:
+                yield
+            finally:
+                if directory == "vault":
+                    events.append(("exit", locked_root))
+
+    def track_log(log_root, *args):
+        events.append(("append", log_root))
+        return real_log(log_root, *args)
+
+    monkeypatch.setattr(tasks, "runs_lock", track_lock)
+    monkeypatch.setattr(sync, "log_update", track_log)
+    assert sync.main(vault_args(root, vault)) == 0
+    assert events == [("enter", root), ("append", root), ("exit", root)]
+
+
+def test_latest_close_refuses_link_before_scanning(tmp_path, monkeypatch):
+    closed = tmp_path / "runs/session/closed"
+    closed.parent.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    directory_link(closed, outside)
+    scans = []
+    real_iterdir = Path.iterdir
+
+    def track_scan(path):
+        if path == closed:
+            scans.append(path)
+        return real_iterdir(path)
+
+    monkeypatch.setattr(Path, "iterdir", track_scan)
+    with pytest.raises(tasks.Refused) as error:
+        tasks.latest_close(tmp_path)
+    assert str(error.value) == "Unsafe path."
+    assert scans == []
+
+
+def test_latest_close_selects_newest_record(tmp_path):
+    closed = tmp_path / "runs/session/closed"
+    put_json(closed / "2026-12-14.json", closeout(next_session="Earlier"))
+    newer = closeout(next_session="Later")
+    put_json(closed / "2026-12-15.json", newer)
+    assert tasks.latest_close(tmp_path) == ("2026-12-15", newer)
+
+
+def test_latest_close_refuses_impossible_date(tmp_path):
+    put_json(tmp_path / "runs/session/closed/2026-02-31.json", closeout())
+    with pytest.raises(ValueError) as error:
+        tasks.latest_close(tmp_path)
+    assert str(error.value) == "day is out of range for month"
+
+
+def test_latest_close_returns_none_for_empty_directory(tmp_path):
+    (tmp_path / "runs/session/closed").mkdir(parents=True)
+    assert tasks.latest_close(tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    ("state", "summary_kind"),
+    [
+        pytest.param({"run_id": "a" * 32, "status": "completed"}, "link", id="linked-summary"),
+        pytest.param({"run_id": "a" * 32, "status": "completed"}, "empty", id="empty-summary"),
+        pytest.param({"run_id": "b" * 32, "status": "completed"}, "file", id="mismatched-id"),
+        pytest.param([], "file", id="non-object-state"),
+    ],
+)
+def test_codex_finished_requires_matching_state_and_nonempty_plain_summary(tmp_path, state, summary_kind):
+    run_id = "a" * 32
+    run = tmp_path / "runs/task-launcher" / run_id
+    put_json(run / "state.json", state)
+    summary = run / "summary.md"
+    if summary_kind == "link":
+        outside = tmp_path / "outside.md"
+        put(outside, "Finished summary\n")
+        file_link(summary, outside)
+    else:
+        put(summary, "" if summary_kind == "empty" else "Finished summary\n")
+    assert tasks.codex_finished(tmp_path, run_id) is False
+
+
+def test_codex_finished_refuses_summary_replaced_by_directory(tmp_path, monkeypatch):
+    run_id = "a" * 32
+    run = tmp_path / "runs/task-launcher" / run_id
+    put_json(run / "state.json", {"run_id": run_id, "status": "completed"})
+    summary = run / "summary.md"
+    put(summary, "Finished summary\n")
+    real_plain, real_stat = tasks.plain, Path.stat
+
+    def swap_after_validation(root, path):
+        real_plain(root, path)
+        if path == summary:
+            summary.unlink()
+            summary.mkdir()
+
+    def stat_with_nonzero_directory_size(path, *args, **kwargs):
+        info = real_stat(path, *args, **kwargs)
+        if path == summary and stat.S_ISDIR(info.st_mode):
+            return SimpleNamespace(st_mode=info.st_mode, st_size=1)
+        return info
+
+    monkeypatch.setattr(tasks, "plain", swap_after_validation)
+    monkeypatch.setattr(Path, "stat", stat_with_nonzero_directory_size)
+    assert tasks.codex_finished(tmp_path, run_id) is False
+    assert summary.is_dir()
+
+
+@pytest.fixture
+def branch_head(tmp_path, monkeypatch):
+    head = "a" * 40
+    monkeypatch.setattr(tasks, "git", lambda *args, **kwargs: head)
+    return head, tmp_path / "runs/host" / head
+
+
+@pytest.mark.parametrize(
+    ("commit", "line"),
+    [("a" * 40, "GATE PASS"), ("a" * 40, 7), ("b" * 40, GATE_LINE)],
+    ids=["incomplete-pass", "numeric-pass", "stale-commit"],
+)
+def test_branch_events_refuses_invalid_gate(tmp_path, branch_head, commit, line):
+    _, directory = branch_head
+    put_json(directory / "full_gate.json", {"commit": commit, "line": line})
+    assert tasks.branch_events(tmp_path, tmp_path, "feat/example") == (False, False)
+
+
+@pytest.mark.parametrize(
+    ("commit", "completed", "clean"),
+    [
+        ("a" * 40, False, True),
+        ("a" * 40, True, False),
+        ("a" * 40, 1, True),
+        ("a" * 40, True, 1),
+        ("b" * 40, True, True),
+    ],
+    ids=["incomplete", "unclean", "numeric-completed", "numeric-clean", "stale-commit"],
+)
+def test_branch_events_refuses_invalid_review(tmp_path, branch_head, commit, completed, clean):
+    _, directory = branch_head
+    put_json(directory / "review.json", {"commit": commit, "completed": completed, "clean": clean})
+    assert tasks.branch_events(tmp_path, tmp_path, "feat/example") == (False, False)
+
+
+def test_branch_events_ignores_malformed_gate_json(tmp_path, branch_head):
+    _, directory = branch_head
+    put(directory / "full_gate.json", "{")
+    assert tasks.branch_events(tmp_path, tmp_path, "feat/example") == (False, False)
+
+
+@pytest.mark.parametrize("tip", ["not-an-oid", "prefix-" + "a" * 40], ids=["invalid", "embedded-oid"])
+def test_branch_events_checks_tip_before_event_reads(tmp_path, monkeypatch, tip):
+    reads = []
+    monkeypatch.setattr(tasks, "git", lambda *args, **kwargs: tip)
+    monkeypatch.setattr(tasks, "event_json", lambda *args: reads.append(args))
+    assert tasks.branch_events(tmp_path, tmp_path, "feat/example") == (False, False)
+    assert reads == []
+
+
+def test_tick_does_not_infer_merge_wait_when_history_is_unavailable(tmp_path, monkeypatch):
+    original = session(task(1, "Open PR", pr=82, branch="feat/passing"))
+    path = put_json(tmp_path / "runs/session/tasks.json", original)
+    monkeypatch.setattr(tasks, "branch_events", lambda *args: (True, False))
+    assert tasks.tick(tmp_path, tmp_path, None) == (original, [])
+    assert json.loads(read(path)) == original
+
+
+def test_tick_does_not_resave_completed_tasks(tmp_path, monkeypatch):
+    original = session(task(1, "Merged PR", state="done", pr=82))
+    path = put_json(tmp_path / "runs/session/tasks.json", original)
+    writes = []
+    monkeypatch.setattr(tasks, "save", lambda *args: writes.append(args))
+    assert tasks.tick(tmp_path, tmp_path, {82}) == (original, [])
+    assert writes == []
+    assert json.loads(read(path)) == original
+
+
+@pytest.mark.parametrize(
+    ("events", "automatic"),
+    [((False, False), []), ((True, False), ["merge PR #82"])],
+    ids=["branch-looked-up-once", "automatic-wait-deduplicated"],
+)
+def test_tick_reuses_shared_branch_events_and_deduplicates_waits(tmp_path, monkeypatch, events, automatic):
+    original = session(
+        task(1, "First", pr=82, branch="feat/shared"),
+        task(2, "Second", pr=82, branch="feat/shared"),
+    )
+    put_json(tmp_path / "runs/session/tasks.json", original)
+    lookups = []
+
+    def track_branch(root, branch_root, branch):
+        lookups.append(branch)
+        return events
+
+    monkeypatch.setattr(tasks, "branch_events", track_branch)
+    assert tasks.tick(tmp_path, tmp_path, set()) == (original, automatic)
+    assert lookups == ["feat/shared"]
+
+
+def test_tick_cli_deduplicates_manual_and_automatic_waits(tmp_path, monkeypatch, capsys):
+    put_json(
+        tmp_path / "runs/session/tasks.json",
+        session(task(1, "Open PR", pr=82, branch="feat/passing"), waiting=["merge PR #82"]),
+    )
+    monkeypatch.setattr(tasks, "branch_events", lambda *args: (True, False))
+    monkeypatch.setattr(tasks, "merged_prs", lambda path: set())
+    assert tasks.main(["--main-root", str(tmp_path), "tick"]) == 0
+    assert json.loads(capsys.readouterr().out)["waiting"] == ["merge PR #82"]
+
+
+def test_merged_prs_uses_first_parent_history(tmp_path):
+    root = tmp_path / "repo"
+    init(root)
+    git(root, "switch", "-c", "feat/outer")
+    git(root, "switch", "-c", "feat/inner")
+    git(root, "commit", "--allow-empty", "-m", "Inner work")
+    git(root, "switch", "feat/outer")
+    git(root, "merge", "--no-ff", "feat/inner", "-m", "Merge pull request #81 from owner/example")
+    git(root, "switch", "master")
+    git(root, "merge", "--no-ff", "feat/outer", "-m", "Merge pull request #82 from owner/example")
+    git(root, "update-ref", "refs/remotes/github/master", "HEAD")
+    assert tasks.merged_prs(root) == {82}
+
+
+def test_merged_prs_requires_whole_merge_subject(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        tasks,
+        "git",
+        lambda *args: "Notes: Merge pull request #81 from owner/example\nMerge pull request #82 from owner/example",
+    )
+    assert tasks.merged_prs(tmp_path) == {82}
+
+
+def test_output_replaces_unencodable_characters_on_cp1253_console(monkeypatch):
+    with io.BytesIO() as raw, io.TextIOWrapper(raw, encoding="cp1253", errors="strict", newline="\n") as console:
+        with monkeypatch.context() as patch:
+            patch.setattr(sys, "stdout", console)
+            tasks.output("⭐")
+        console.flush()
+        assert raw.getvalue() == b'"?"\n'
+
+
+_VALID_TASK = task(1, "Valid")
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        pytest.param(session(dict(_VALID_TASK, text=7)), "Invalid text.", id="numeric-text"),
+        pytest.param(session(dict(_VALID_TASK, text=" ")), "Invalid text.", id="blank-text"),
+        pytest.param(session(dict(_VALID_TASK, text="bad\nline")), "Invalid text.", id="multiline-text"),
+        pytest.param(dict(session(_VALID_TASK), waiting=""), "Invalid list.", id="waiting-string"),
+        pytest.param([], "Invalid session.", id="session-list"),
+        pytest.param(dict(session(_VALID_TASK), extra_field=0), "Invalid session.", id="extra-session-field"),
+        pytest.param(dict(session(), tasks={}), "Invalid session.", id="tasks-mapping"),
+        pytest.param(session(None), "Invalid task.", id="task-null"),
+        pytest.param(session({"id": 1, "text": "Valid", "state": "todo"}), "Invalid task.", id="missing-kind"),
+        pytest.param(session(dict(_VALID_TASK, extra_field=0)), "Invalid task.", id="extra-task-field"),
+        pytest.param(session(dict(_VALID_TASK, id=True)), "Invalid task.", id="boolean-id"),
+        pytest.param(session(dict(_VALID_TASK, id=0)), "Invalid task.", id="zero-id"),
+        pytest.param(session(_VALID_TASK, task(1, "Duplicate")), "Invalid task.", id="duplicate-id"),
+        pytest.param(session(dict(_VALID_TASK, state="unexpected")), "Invalid task.", id="invalid-state"),
+        pytest.param(session(dict(_VALID_TASK, kind="unexpected")), "Invalid task.", id="invalid-kind"),
+        pytest.param(session(dict(_VALID_TASK, pr=0)), "Invalid task.", id="invalid-pr"),
+        pytest.param(session(dict(_VALID_TASK, gate=1, branch="feat/valid")), "Invalid task.", id="numeric-gate"),
+        pytest.param(session(dict(_VALID_TASK, gate=True)), "Invalid task.", id="gate-without-branch"),
+        pytest.param(session(dict(_VALID_TASK, review=1, branch="feat/valid")), "Invalid task.", id="numeric-review"),
+        pytest.param(session(dict(_VALID_TASK, review=True)), "Invalid task.", id="review-without-branch"),
+        pytest.param(session(dict(_VALID_TASK, branch="feat/../bad")), "Invalid branch.", id="branch-parent"),
+        pytest.param(session(dict(_VALID_TASK, branch="!bad")), "Invalid branch.", id="branch-character"),
+        pytest.param(session(dict(_VALID_TASK, codex_run="a" * 31)), "Invalid Codex run ID.", id="short-codex-id"),
+        pytest.param(
+            session(task(1, "First", "current"), task(2, "Second", "current")),
+            "Invalid session.",
+            id="two-current-tasks",
+        ),
+    ],
+)
+def test_start_rejects_invalid_session_data(tmp_path, capsys, data, message):
+    path = put_json(tmp_path / "input.json", data)
+    assert tasks.main(["--main-root", str(tmp_path), "start", "--file", str(path)]) == 1
+    assert capsys.readouterr().err == message + "\n"
+    assert not (tmp_path / "runs/session/tasks.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("kind", "message"),
+    [("directory", "Invalid JSON file."), ("missing", "JSON file unavailable."), ("malformed", "Invalid JSON file.")],
+)
+def test_start_requires_readable_json_file(tmp_path, capsys, kind, message):
+    path = tmp_path / "input.json"
+    if kind == "directory":
+        path.mkdir()
+    elif kind == "malformed":
+        path.write_bytes(b"{")
+    assert tasks.main(["--main-root", str(tmp_path), "start", "--file", str(path)]) == 1
+    assert capsys.readouterr().err == message + "\n"
+    assert not (tmp_path / "runs/session/tasks.json").exists()
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param([], id="closeout-list"),
+        pytest.param(closeout(extra_field=0), id="extra-field"),
+        pytest.param(closeout(owner_minutes=True), id="boolean-minutes"),
+        pytest.param(closeout(owner_minutes=-1), id="negative-minutes"),
+    ],
+)
+def test_close_rejects_invalid_closeout_without_saving(tmp_path, frozen, capsys, data):
+    path = put_json(tmp_path / "input.json", data)
+    assert tasks.main(["--main-root", str(tmp_path), "close", "--file", str(path)]) == 1
+    assert capsys.readouterr().err == "Invalid closeout.\n"
+    assert not (tmp_path / "runs/session/closed/2026-12-15.json").exists()
+
+
+def test_close_accepts_zero_owner_minutes(tmp_path, frozen):
+    path = put_json(tmp_path / "input.json", closeout(owner_minutes=0))
+    assert tasks.main(["--main-root", str(tmp_path), "close", "--file", str(path)]) == 0
+    assert json.loads(read(tmp_path / "runs/session/closed/2026-12-15.json"))["owner_minutes"] == 0
+
+
+def test_cli_invalid_command_has_fixed_diagnostic(capsys):
+    with pytest.raises(SystemExit) as error:
+        tasks.main(["unknown"])
+    assert error.value.code == 1
+    captured = capsys.readouterr()
+    assert captured.err == "Invalid command.\n"
+    assert captured.out == ""
+
+
+def test_cli_oserror_has_fixed_diagnostic(tmp_path, monkeypatch, capsys):
+    def unavailable(*args):
+        raise OSError("local detail")
+
+    monkeypatch.setattr(tasks, "edit", unavailable)
+    assert tasks.main(["--main-root", str(tmp_path), "show"]) == 1
+    assert capsys.readouterr().err == "Session state unavailable.\n"
