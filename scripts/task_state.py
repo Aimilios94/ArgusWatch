@@ -20,6 +20,10 @@ TASK = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}", re.ASCII)
 TOKEN = re.compile(r"[0-9a-f]{32}", re.ASCII)
 SUMMARY_LIMIT = 64 * 1024
 LOG_LIMIT = 128
+UNSAFE_FILE = "Launcher file is unsafe, stale or oversized."
+UNSAFE_SUMMARY = "Task summary is stale or redirected."
+USAGE_HEADING = "## Usage"
+MODE = re.compile(r"(normal|budget)(?: (?:\([^\n]+\)|[-–—]\s*\S.*))?")
 SUMMARY_LABELS = ("Asked", "Done", "Result", "Open items")
 USAGE_LABELS = (
     "Mode",
@@ -54,23 +58,25 @@ def regular(info):
     return stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and not session_host.is_reparse_point(info)
 
 
-def read_regular(path, limit, *, since_ns=0):
+def read_regular(path, limit, *, since_ns=0, unsafe=UNSAFE_FILE, prefix=False):
     before = path.lstat()
-    if not regular(before) or before.st_size > limit or before.st_mtime_ns < since_ns:
-        raise Refused("Launcher file is unsafe, stale or oversized.")
+    if not regular(before) or before.st_mtime_ns < since_ns:
+        raise Refused(unsafe)
+    if not prefix and before.st_size > limit:
+        raise Refused(UNSAFE_FILE)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     # O_NONBLOCK prevents a swapped-in FIFO from blocking before fstat on Linux.
     with os.fdopen(os.open(path, flags | getattr(os, "O_NONBLOCK", 0)), "rb") as stream:
         opened = os.fstat(stream.fileno())
         if not regular(opened) or not os.path.samestat(before, opened):
             raise Refused("Launcher file changed while being checked.")
-        body = stream.read(limit + 1)
+        body = stream.read(limit if prefix else limit + 1)
         after = path.lstat()
         if (
             not regular(after)
             or not os.path.samestat(opened, after)
             or (after.st_mtime_ns, after.st_size) != (before.st_mtime_ns, before.st_size)
-            or len(body) != after.st_size
+            or len(body) != min(after.st_size, limit)
             or len(body) > limit
         ):
             raise Refused("Launcher file changed while being checked.")
@@ -208,9 +214,9 @@ class OutputLog:
             return
         save(self.path, self.data)
 
-    def finish(self, status, code, *, truncated=False):
+    def finish(self, status, code, *, truncated=False, failure_reason=None):
         self.data["truncated"] |= truncated
-        self.data.update(updated_at=now(), status=status, exit=code)
+        self.data.update(updated_at=now(), status=status, exit=code, failure_reason=failure_reason)
         save(self.path, self.data)
 
 
@@ -227,39 +233,80 @@ def fresh_folder(clone, name):
     raise Refused("Expected clone run folder already exists.")
 
 
-def checked_summary(clone, record):
+def read_summary(clone, record, *, evidence=False):
     name = record.data["clone_run"]
     expected = r"\d{4}-\d{2}-\d{2}T\d{4}_" + re.escape(record.data["task"] + "-" + record.data["run_id"])
     if not re.fullmatch(expected, name):
         raise Refused("Expected clone run folder is invalid.")
     summary = clone / "runs" / name / "summary.md"
-    with ExitStack() as stack:
-        for folder in (clone, clone / "runs", summary.parent):
-            directory(folder)
-            stack.enter_context(session_checks.pin_directory(folder))
-        body = read_regular(summary, SUMMARY_LIMIT, since_ns=record.data["summary_since_ns"])
-    text = body.decode("utf-8")
+    try:
+        with ExitStack() as stack:
+            for folder in (clone, clone / "runs", summary.parent):
+                try:
+                    directory(folder)
+                    stack.enter_context(session_checks.pin_directory(folder))
+                except (Refused, session_checks.Refused):
+                    raise Refused(UNSAFE_SUMMARY) from None
+            return read_regular(
+                summary,
+                SUMMARY_LIMIT,
+                since_ns=0 if evidence else record.data["summary_since_ns"],
+                unsafe=UNSAFE_SUMMARY,
+                prefix=evidence,
+            )
+    except FileNotFoundError:
+        raise Refused("Task summary file is missing.") from None
+    except OSError:
+        raise Refused(UNSAFE_SUMMARY) from None
+
+
+def preserve_refused_summary(clone, record):
+    try:
+        body = read_summary(clone, record, evidence=True)
+    except Refused:
+        # A missing or redirected file cannot be copied safely. The state
+        # still retains the refusal reason.
+        return
+    atomic(record.path / "summary.refused.md", body)
+
+
+def validated_summary(clone, record):
+    body = read_summary(clone, record)
+    encoding_error = "Task summary must be valid UTF-8 and contain no NUL bytes."
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refused(encoding_error) from None
     if "\0" in text:
-        raise Refused("Task summary is malformed.")
+        raise Refused(encoding_error)
     lines = text.splitlines()
-    if len(lines) < 6 or any(
+    if len(lines) < len(SUMMARY_LABELS) or any(
         not line.startswith(f"{label}: ") or not line[len(label) + 2 :].strip()
         for label, line in zip(SUMMARY_LABELS, lines, strict=False)
     ):
-        raise Refused("Task summary is malformed.")
-    rest = "\n".join(lines[4:]).lstrip("\n")
-    if not rest.startswith("## Usage\n"):
-        raise Refused("Task summary is malformed.")
+        raise Refused("Task summary has a missing or empty required label in its first four lines.")
+    rest = "\n".join(lines[len(SUMMARY_LABELS) :]).lstrip("\n").splitlines()
+    if not rest or rest[0] != USAGE_HEADING:
+        raise Refused("Task summary requires a ## Usage heading immediately after its four label lines.")
+    if USAGE_HEADING in rest[1:]:
+        raise Refused("Task summary has more than one ## Usage heading.")
     usage = {}
-    for line in rest.splitlines()[1:]:
+    for line in rest[1:]:
         if line.startswith("## "):
-            raise Refused("Task summary is malformed.")
+            break
         if line.startswith("- "):
             label, _, value = line[2:].partition(": ")
             if label in USAGE_LABELS:
-                if label in usage or not value.strip():
-                    raise Refused("Task summary is malformed.")
+                if label in usage:
+                    raise Refused("Task summary has a duplicate Usage label.")
                 usage[label] = value.strip()
-    if usage.keys() != set(USAGE_LABELS) or usage["Mode"] not in ("normal", "budget"):
-        raise Refused("Task summary is malformed.")
-    return body
+    if any(not usage.get(label) for label in USAGE_LABELS):
+        raise Refused("Task summary has a missing or empty Usage label.")
+    mode = MODE.fullmatch(usage["Mode"])
+    if mode is None:
+        raise Refused("Task summary Mode must be normal or budget, with an optional note after a space.")
+    return body, mode[1]
+
+
+def checked_summary(clone, record):
+    return validated_summary(clone, record)[0]

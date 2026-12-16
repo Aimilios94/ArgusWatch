@@ -55,6 +55,13 @@ ISOLATION = (
     "projects={'/worktrees/codex'={trust_level='untrusted'}}",
 )
 SAFE_EVENT = {"session started", "turn started", "turn completed", "turn failed", "output truncated"}
+TURN_FAILURES = (
+    "usage limit",
+    "context or token limit",
+    "model or service error",
+    "Codex cybersecurity policy",
+    "unknown Codex turn failure",
+)
 PRINT = session_checks.console_print
 Refused = task_state.Refused
 
@@ -311,6 +318,7 @@ def container_worker(mode, token, *args, home="/home/agent"):
     import ctypes
     import json
     import os
+    import re
     import selectors
     import signal
     import subprocess
@@ -380,6 +388,7 @@ def container_worker(mode, token, *args, home="/home/agent"):
     pause_started_at = None
     truncation = False
     events = 0
+    turn_failure = None
 
     def event(value):
         nonlocal events, truncation
@@ -391,7 +400,7 @@ def container_worker(mode, token, *args, home="/home/agent"):
             send({"event": "output truncated"})
 
     def handle(line):
-        nonlocal session, quota_at, pause_started_at
+        nonlocal session, quota_at, pause_started_at, turn_failure
         try:
             value = json.loads(line)
             if not isinstance(value, dict):
@@ -404,17 +413,49 @@ def container_worker(mode, token, *args, home="/home/agent"):
                     event({"event": "session started", "session": key})
             elif kind in ("turn.started", "turn.completed", "turn.failed"):
                 event({"event": kind.replace(".", " ")})
-                if kind == "turn.failed" and isinstance(value.get("error"), dict):
+                if kind == "turn.failed":
+                    turn_failure = "unknown Codex turn failure"
+                    error = value.get("error")
+                    if not isinstance(error, dict):
+                        return
                     # Only the CLI's terminal turn error may confirm a quota stop.
-                    error = value["error"]
                     message = error.get("message")
-                    confirmed = error.get("codexErrorInfo") == "usageLimitExceeded" or (
+                    info = error.get("codexErrorInfo")
+                    confirmed = info == "usageLimitExceeded" or (
                         isinstance(message, str)
                         and message.startswith(("You’ve hit your usage limit.", "You’ve hit your usage limit for "))
                     )
-                    if confirmed and session is not None and quota_at is None:
-                        quota_at = time.monotonic()
-                        pause_started_at = datetime.now(UTC).isoformat()
+                    if confirmed:
+                        turn_failure = "usage limit"
+                        if session is not None and quota_at is None:
+                            quota_at = time.monotonic()
+                            pause_started_at = datetime.now(UTC).isoformat()
+                    elif info in ("cyberPolicy", "cyber_policy") or (
+                        isinstance(message, str)
+                        and re.match(r"This [a-z]+ was flagged for possible cybersecurity risk\b", message)
+                    ):
+                        turn_failure = "Codex cybersecurity policy"
+                    elif info == "contextWindowExceeded" or (
+                        isinstance(message, str)
+                        and message.startswith("Your input exceeds the context window of this model.")
+                    ):
+                        turn_failure = "context or token limit"
+                    else:
+                        # Codex serializes some variants as an object keyed by
+                        # the variant name, with optional HTTP status details.
+                        tag = next(iter(info)) if isinstance(info, dict) and len(info) == 1 else info
+                        if tag in (
+                            "serverOverloaded",
+                            "internalServerError",
+                            "responseStreamDisconnected",
+                            "responseStreamConnectionFailed",
+                            "responseTooManyFailedAttempts",
+                            "httpConnectionFailed",
+                        ) or (
+                            isinstance(message, str)
+                            and message.startswith(("stream disconnected before completion:", "unexpected status "))
+                        ):
+                            turn_failure = "model or service error"
         except (ValueError, KeyError, TypeError, RecursionError, AttributeError):
             return
 
@@ -507,6 +548,7 @@ def container_worker(mode, token, *args, home="/home/agent"):
             "elapsed_ms": used,
             "finished_at": datetime.now(UTC).isoformat(),
             "truncated": truncation,
+            "turn_failure": turn_failure,
         }
     )
 
@@ -538,7 +580,7 @@ def inspect_process(root, env, state, *, stop=False):
                     root, env, ["container", "ls", "--all", "--filter", f"id={container}", "--format", "{{.State}}"]
                 )
                 if status in ("", "exited", "dead"):
-                    return {"status": "idle"}
+                    return {"status": "idle", "container_exited": True}
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
         raise Refused("Owned container process exit could not be verified.") from None
@@ -668,7 +710,8 @@ def prompt_text(brief, root, state, *, resume):
         + "Under that heading write one bullet for each field using `- Label: value`. "
         + "Use these labels in the Usage block: "
         + ", ".join(task_state.USAGE_LABELS)
-        + ". Use normal or budget for Mode. Record unknown where a reading is unavailable.\n"
+        + ". Write exactly normal or budget for Mode. Put notes on the Planner line or in the body. "
+        + "Extra sections may follow the Usage block. Record unknown where a reading is unavailable.\n"
     ).encode("utf-8")
 
 
@@ -690,14 +733,42 @@ def complete(record, clone, current):
     if current[:2] != (record.data["branch"], record.data["head"]):
         raise Refused("Clone branch or head changed during the attempt.")
     try:
-        body = task_state.checked_summary(clone, record)
-    except (OSError, ValueError, session_checks.Refused):
-        record.update(status="summary refused", last_status="summary refused")
-        raise Refused("Task summary is missing, stale, redirected or malformed.") from None
+        body, mode = task_state.validated_summary(clone, record)
+    except Refused as error:
+        record.update(status="summary refused", last_status="summary refused", summary_refusal=str(error))
+        raise
     task_state.atomic(record.path / "summary.md", body)
-    record.update(status="completed", last_status="completed")
+    record.update(status="completed", last_status="completed", mode=mode)
     PRINT("Task completed. The checked summary is in the host run record.")
     return 0
+
+
+def failure_reason(record, log, receipt, status):
+    interruption = record.data.get("interruption")
+    if status == "exited":
+        return None
+    if status == "paused by limit":
+        return "usage limit"
+    if interruption == "host timeout" or receipt["status"] == "timed out":
+        return "deadline"
+    if interruption == "host interruption":
+        return "interruption"
+    if receipt.get("container_exited") is True:
+        return "container exit"
+    if interruption == "host transport failure":
+        return "host transport failure"
+    if receipt["status"] == "interrupted":
+        return "interruption"
+    turn_failure = receipt.get("turn_failure")
+    if turn_failure in TURN_FAILURES:
+        return turn_failure
+    if "turn_failure" not in receipt:
+        for event in reversed(log.data["events"]):
+            if event["status"] == "turn failed":
+                return "unknown Codex turn failure"
+            if event["status"] in ("turn completed", "turn started", "resumed"):
+                break
+    return "Codex process exit"
 
 
 def record_outcome(record, log, receipt):
@@ -724,7 +795,8 @@ def record_outcome(record, log, receipt):
     # Persist the outcome and accounting in the same replacement for crash recovery.
     if status == "paused by limit":
         log.event(status)
-    log.finish(interrupted or status, code, truncated=receipt.get("truncated") is True)
+    failure = failure_reason(record, log, receipt, status)
+    log.finish(interrupted or status, code, truncated=receipt.get("truncated") is True, failure_reason=failure)
     record.update(
         status=status,
         last_status=interrupted or (reason if status == "interrupted" else status),
@@ -733,7 +805,10 @@ def record_outcome(record, log, receipt):
         active_ms=record.data["active_ms"] + elapsed,
         session=session or record.data["session"],
         paused_at=(receipt.get("paused_at") or finished) if status == "paused by limit" else None,
+        failure_reason=failure,
     )
+    if failure:
+        PRINT(f"Task outcome: {failure}. Evidence in runs/task-launcher/{record.data['run_id']}/output.json.")
 
 
 def reconcile(record, root, clone, env, current, *, discard):
@@ -887,6 +962,17 @@ def launch(args, root, clone, gate):
         current = checkout(clone)
         base = approved_checkout(clone, args, current, clean=not args.resume)
         brief, digest = read_brief(root, args.brief)
+        if (
+            previous is not None
+            and previous.data["status"] == "summary refused"
+            and not (args.resume or args.discard_and_relaunch)
+            and current == (previous.data["branch"], previous.data["head"], "")
+        ):
+            task_state.preserve_refused_summary(clone, previous)
+            if checkout(clone) != current:
+                raise Refused("Clone checkout changed while preserving the refused summary.")
+            previous.update(status="abandoned")
+            PRINT("Previous attempt abandoned. Its evidence is preserved.")
         previous = choose_previous(previous, args, base, digest)
         saved = previous.data if args.resume else None
         model = saved["model"] if saved is not None else args.model

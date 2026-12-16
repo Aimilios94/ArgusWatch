@@ -37,6 +37,7 @@ Written by the builder; cap: 150 lines.
 | Review size warning and earlier splits | step-8 cleanup list | diff bytes and review seconds per PR | `docs/learning/routing.md` | 12 Dec 2026 | yes |
 | Task launcher and recovery | Build step 5 PR 2 (#62) | refusals, timeouts, recovered or discarded runs, missing summaries per launch | `runs/task-launcher/`, `docs/learning/process.md` | 13 Dec 2026 | rehearsals only |
 | Obsidian session dashboard | PLAN point 46 | Dashboard age and the trend in how often the owner asks what's next; reviewed at `/end-session` and in Dot's 5-day review; revert by turning off the scheduled task | `runs/vault/updates.jsonl` and closeout `next_asks` in `runs/session/closed/` | 15 Dec 2026 | no data yet |
+| Launcher summary refusals | Step 5 launcher | Weekly count of summary-refused attempts grouped by rule, target 0; reviewed at `/end-session` and in Dot's 5-day review; revert to the previous launcher from git | Host `runs/task-launcher/<run-id>/state.json`, field `summary_refusal` | 16 Dec 2026 | no data yet |
 
 ## Replay candidates
 
