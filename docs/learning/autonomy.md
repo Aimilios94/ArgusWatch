@@ -38,3 +38,6 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | #61 | about 30 |
 | #62 | about 15 (about 120 for #60 to #62 and the closeout) |
 | #64 | about 90 |
+| 2026-12-16 | #68 | Discard the old interrupted attempt, launch Codex, commit its work, two Vibe reviews | alone | none |
+| 2026-12-16 | #68 | `approved_gate.py prepare` (the guard refused the builder; the owner ran it) | asked | none |
+| 2026-12-16 | #68 | Lock moves, gate, push and PR | asked | none |
