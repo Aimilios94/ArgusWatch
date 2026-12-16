@@ -71,7 +71,7 @@ def repo(tmp_path):
     put(root, SECOND, b"# existing check\n")
     base = commit(root, "base")
     git(root, "update-ref", BASE, base)
-    git(tmp_path, "clone", "-q", "--local", root, clone)
+    git(tmp_path, "clone", "-q", "--local", "-c", "core.autocrlf=false", root, clone)
     init(clone)
     git(clone, "switch", "-q", "-c", BRANCH)
     git(clone, "remote", "remove", "origin")
@@ -173,8 +173,16 @@ def repo(tmp_path):
     ],
 )
 def test_docs_only_scope_in_host_and_raw_gate(repo, capsys, monkeypatch, path, allowed):
-    put(repo.clone, path, b"[]\n")
-    head = commit(repo.clone, "documentation")
+    put(repo.clone, "scratch.tmp", b"[]\n")
+    blob = git(repo.clone, "hash-object", "-w", "scratch.tmp")
+    (repo.clone / "scratch.tmp").unlink()
+    if path.startswith("DOCS/"):
+        git(repo.clone, "update-index", "--add", "--cacheinfo", f"100644,{blob},{path}")
+        git(repo.clone, "commit", "-qm", "documentation")
+        head = git(repo.clone, "rev-parse", "HEAD")
+    else:
+        put(repo.clone, path, b"[]\n")
+        head = commit(repo.clone, "documentation")
     assert repo.invoke("--full", "--docs-only", "--scope", "*") == int(not allowed)
     directory = repo.root / "runs/host" / head
     if allowed:
