@@ -11,17 +11,19 @@ import stat
 import subprocess
 import sys
 import time
+from collections import Counter
 from contextlib import ExitStack, contextmanager
-from fnmatch import fnmatchcase
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryFile
 from uuid import uuid4
 
 if __package__:
     from . import build_prompt, core_gate, github_base, shared_core, tree_run
+    from . import gate as raw_gate
 else:
     import build_prompt
     import core_gate
+    import gate as raw_gate
     import github_base
     import tree_run
 
@@ -34,7 +36,6 @@ FINDING = re.compile(r"(?:SEVERITY: )?(high|medium|low) \| ([^|\s][^|\r\n]*:[1-9
 SEVERITIES = ("high", "medium", "low")
 FINDING_LIMIT = 200
 LOCATION_LIMIT = 300
-DOCS_SCOPE = ("docs/STATUS.md", "docs/USAGE.md", "DECISIONS.md", "docs/LESSONS.md", "docs/learning/*")
 PROMPT_LIMIT = 200_000
 SUMMARY_LIMIT = 20_000
 # The gate runs its two halves side by side, each capped at 15 minutes (scripts/gate.py); this outer
@@ -507,16 +508,18 @@ def review_counts(data, commit):
 
 
 def clean_counts(directory, commit):
-    data = review_record(directory)
+    return clean_review_counts(review_record(directory), commit)
+
+
+def clean_review_counts(data, commit):
     counts = review_counts(data, commit)
     if counts is not None and data.get("clean") is True and counts["high"] == counts["medium"] == 0:
         return counts
     raise Refused("Full gate requires a clean review of this commit.")
 
 
-def check_accepted_findings(directory, commit, accepted):
+def accepted_review_counts(data, commit, accepted):
     reason = "Full gate requires a completed review with findings for this commit."
-    data = review_record(directory)
     counts = review_counts(data, commit)
     if counts is None or data.get("completed") is not True:
         raise Refused(reason)
@@ -557,9 +560,10 @@ def check_accepted_findings(directory, commit, accepted):
         raise Refused("Unaccepted high or medium finding.")
     if accepted_locations - serious_locations:
         raise Refused("Accepted location matches no high or medium finding.")
+    return counts
 
 
-def check_docs_scope(run, commit):
+def branch_changes(run, commit):
     base = run(["git", "merge-base", github_base.BASE, commit]).stdout.strip()
     if not OID.fullmatch(base):
         raise Refused("Merge base unavailable.")
@@ -578,9 +582,80 @@ def check_docs_scope(run, commit):
         ],
         encoding=None,
     ).stdout
-    for path in changed.decode("utf-8").split("\0")[:-1]:
-        if not any(fnmatchcase(path, pattern) for pattern in DOCS_SCOPE):
-            raise Refused("Docs-only gate has out-of-scope changes.")
+    return changed.decode("utf-8").split("\0")[:-1]
+
+
+def lock_commit_parent(run, commit, allowed):
+    parents = run(["git", "--no-replace-objects", "rev-list", "--parents", "-n", "1", commit]).stdout.split()
+    if len(parents) != 2 or parents[0] != commit or not OID.fullmatch(parents[1]):
+        return None
+    parent = parents[1]
+    diff = run(
+        [
+            "git",
+            "--no-replace-objects",
+            "diff",
+            "--raw",
+            "--no-abbrev",
+            "--no-renames",
+            "--no-relative",
+            "--ignore-submodules=none",
+            "-z",
+            parent,
+            commit,
+            "--",
+        ],
+        encoding=None,
+    ).stdout
+    entries = iter(diff.decode("utf-8", errors="surrogateescape").split("\0")[:-1])
+    sources = Counter()
+    targets = {}
+    for metadata, path in zip(entries, entries, strict=True):
+        old_mode, new_mode, old_blob, new_blob, status = metadata.removeprefix(":").split()
+        if status == "D" and path.startswith("checks/proposed/") and old_mode in ("100644", "100755"):
+            sources[old_mode, old_blob] += 1
+        elif status in ("A", "M") and path.startswith(raw_gate.LOCKED) and new_mode in ("100644", "100755"):
+            targets[path] = (new_mode, new_blob)
+        else:
+            return None
+    if targets and targets.keys() == set(allowed) and sources == Counter(targets.values()):
+        return parent
+    return None
+
+
+def lock_review(run, args, commit, directory):
+    parent = lock_commit_parent(run, commit, args.allow_locked)
+    if parent is None:
+        return None
+    previous = directory.parent / parent
+    try:
+        plain(previous)
+    except Refused:
+        return None
+    review = review_record(previous)
+    if not isinstance(review, dict) or review.get("completed") is not True:
+        return None
+    try:
+        if args.accept_finding:
+            accepted_review_counts(review, parent, args.accept_finding)
+        else:
+            clean_review_counts(review, parent)
+    except Refused:
+        return None
+    return review | {"commit": commit, "reused_from": parent}
+
+
+def full_gate_review(run, args, commit, directory):
+    review = review_record(directory)
+    # A copied review can only be used again after revalidating the move and its parent.
+    direct = isinstance(review, dict) and "reused_from" not in review
+    if not direct and args.allow_locked and (review_copy := lock_review(run, args, commit, directory)) is not None:
+        write(directory / "review.json", json.dumps(review_copy))
+        return
+    if args.accept_finding:
+        accepted_review_counts(review if direct else None, commit, args.accept_finding)
+    else:
+        clean_review_counts(review if direct else None, commit)
 
 
 def gate(run, args, commit, directory, checkout, root, *, invocation=None):
@@ -591,11 +666,10 @@ def gate(run, args, commit, directory, checkout, root, *, invocation=None):
     if os.path.lexists(saved):
         raise Refused("Move the contents of runs/host/gate-protected back into the gate worktree before retrying.")
     if args.docs_only:
-        check_docs_scope(run, commit)
-    elif args.accept_finding:
-        check_accepted_findings(directory, commit, args.accept_finding)
+        if raw_gate.scope_violations(branch_changes(run, commit), [], docs_only=True):
+            raise Refused("Docs-only gate has out-of-scope changes.")
     elif args.full:
-        clean_counts(directory, commit)
+        full_gate_review(run, args, commit, directory)
     plain(checkout)
     if checkout.resolve() != checkout.absolute():
         raise Refused("Linked gate checkout refused.")
@@ -678,10 +752,12 @@ def gate(run, args, commit, directory, checkout, root, *, invocation=None):
         str(directory),
         *([core_gate.REQUIRE_FLAG, invocation] if invocation is not None else []),
         "--scope",
-        *(DOCS_SCOPE if args.docs_only else args.scope),
+        *([] if args.docs_only else args.scope),
         "--allow-locked",
         *args.allow_locked,
     ]
+    if args.docs_only:
+        command.append("--docs-only")
     if not args.full:
         command.append("--linux-only")
     failures = directory / "gate_failures.md"

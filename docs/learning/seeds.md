@@ -55,6 +55,7 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 | Gate deadlines and raw review tails | PLAN 51 (T2, `chore/gate-timeout`) | timed-out gate halves, unreadable reviews, tails shown | `docs/learning/process.md`, `findings.md` | 9 Dec 2026 | no data yet |
 - Session plan and pilot closeout (#35); `runs/2026-12-09T2100_gate-timeout/spec.md`; base 576fc81.
 - Gate deadlines and review fixes (#36); `runs/2026-12-09T2100_gate-timeout/spec.md`; base 773c39e.
+| Lock commit review reuse | PLAN 54 | reused reviews per month from review records, reviewed at `/end-session` and Dot's 5-day review, revert = restore the previous scripts from git | `runs/host/<sha>/review.json` | 16 Dec 2026 | no data yet |
 | Review exemption for end-of-session docs PRs | PLAN 52 | exempt PRs and their paths; bugs traced to one | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |
 | `/review-gate` skill | PLAN 54, `skill-candidates.md` | uses, review and fix rounds per use, accepted findings, failures by step, scratch .sh use | `docs/learning/skills.md` | 10 Dec 2026 | no data yet |
 | Standard host tools | PLAN 54 | receipts per merged PR, accepted findings and resulting bugs, three base confirmations per start, stale-base reviews, attribution lines and empty PR bodies | `docs/learning/process.md`, `findings.md` | 10 Dec 2026 | no data yet |

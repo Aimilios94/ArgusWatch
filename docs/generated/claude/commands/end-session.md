@@ -1,7 +1,7 @@
 ---
 description: End an ArgusWatch build session: check consistency, write docs/STATUS.md, update memory, commit and push with the user's OK, then summarise
 ---
-<!-- generated, do not edit | schema=1 | sha256=f8679f37ef53a26479872996ac5da9c170585563f8352966383909f8f57a2a9d -->
+<!-- generated, do not edit | schema=1 | sha256=f36fa025a94aac3d41c5765b0999eec017b9a431f92224a81fc059fb2f3f8586 -->
 
 End of a build session. Do these steps in order.
 
@@ -49,7 +49,7 @@ End of a build session. Do these steps in order.
    - Commit on the current feature branch, based on `refs/remotes/github/master`. Write the message to a file and use `git commit -F <file>`.
    - If the session is on a feature branch with an open PR, commit the end-session changes on that branch and push them to the same PR before it is merged. Only push the feature branch. Stop if refs/heads/master exists. Use a substantive PR body file and follow AGENTS rule 27 for commits, descriptions and comments.
    - Ask the user before pushing, unless they already said to push in this session.
-   - Review (PLAN 52): if every changed path is a status or log file (`docs/STATUS.md`, `docs/USAGE.md`, `DECISIONS.md`, `docs/LESSONS.md`, `docs/learning/`), the raw gate is enough; log the exempt PR and its paths in `docs/learning/process.md`. Any other path (`AGENTS.md`, `docs/PLAN.md`, `.claude/commands/`, code) gets the Vibe review before the push.
+   - Review (PLAN 52): use the host gate with `--full --docs-only` when every changed path is Markdown under `docs/` (excluding `docs/PLAN.md` and `docs/prompts/`) or `docs/roadmap.json`, whose format is checked in the full gate. Log the exempt PR and its paths in `docs/learning/process.md`. Other paths require a Vibe review before the push.
    - Merged branches (standing OK from the user, 6 Dec 2026, no need to ask): once the PR is merged and the host base refresh succeeds, delete every local branch that `git branch --merged refs/remotes/github/master` lists, with `git branch -d` only (never `-D`, never remote branches, never a worktree's checked-out branch); an unmerged branch is only listed under WAITING FOR YOU. Name the deleted branches in the summary.
 7. **Save the dashboard closeout.** In trusted main, write `runs/session/close-input.json` with lists of short text for `done`, `findings`, `lessons` and `harness_changes`, the `next_session` name, and the owner's `owner_minutes` and `next_asks` counts. Run `uv run --no-env-file python scripts/session_tasks.py close --file runs/session/close-input.json`.
 8. **Reply with this summary only, a few words per line.** Add the HARNESS CHANGES section only if the harness changed this session (a new or changed rule, hook, script, expertise file, skill, promotion from Dot's review, model or effort change, or a revert); one line each, names only, and log the same lines in `docs/learning/process.md`:
