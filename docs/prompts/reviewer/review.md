@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=62b1d4ba6a4e99cb7796c36a8b85576141fb18058b06e9885e1578f4a3e15b90 -->
+<!-- generated, do not edit | schema=1 | sha256=91f60b8f7289470ef9f3bbce8364fbc268937a4f8c44adb6904ae03729a1e8c1 -->
 # Reviewer expertise
 
 Checklist of real past bug types (from findings.md). Updated when findings.md gets a new type.
@@ -26,6 +26,9 @@ CAP: at most 40 lines and 3,000 characters.
 14. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
 15. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
 16. A test that depends on where it lives: it reads files under `checks/proposed/`, which a lock empties.
+18. A fence test must assert the task's positive result, and reduce possibly secret output to booleans before asserting.
+19. Deny rules name exact secret files, never a wildcard over names-only files.
+20. A child that spawns children needs `Popen`, a tree kill and a hard outer cap, never `run(timeout=)`.
 
 <!-- review task -->
 

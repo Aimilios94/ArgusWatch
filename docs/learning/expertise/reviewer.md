@@ -25,3 +25,6 @@ CAP: at most 40 lines and 3,000 characters.
 14. Weak tests: could each assertion fail if one condition, constant or branch changed? Flag asserts that reuse the code's own constant.
 15. Console output on cp1253: can outside text make `print()` raise after the work succeeded?
 16. A test that depends on where it lives: it reads files under `checks/proposed/`, which a lock empties.
+18. A fence test must assert the task's positive result, and reduce possibly secret output to booleans before asserting.
+19. Deny rules name exact secret files, never a wildcard over names-only files.
+20. A child that spawns children needs `Popen`, a tree kill and a hard outer cap, never `run(timeout=)`.

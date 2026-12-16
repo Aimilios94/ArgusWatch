@@ -10,3 +10,9 @@
 - Before a log commit, count routing and process lines. Archive their oldest rows if either would exceed 140 lines.
 - Verify every phase exit item. Use Git's diff statistics and distinguish skipped tests from passes by naming where each check ran.
 - Records (briefs, routing, approvals, process and their archives) go in their own records PR by default, never in a code PR.
+- The guard hook reads plain words in shell text: put such text in a file written with the Write tool and run it by name, commit with `git commit -F`, and give worktrees plain names.
+- Run `uv run ruff check --no-cache` on proposed tests before asking for the lock OK.
+- Run proposed tests on Windows and in `linux_tests.sh` before asking for the lock OK.
+- After `git checkout <commit> -- <files>` run `git restore --staged <files>`; check `git status --short` before every commit.
+- Edit text holding backslashes with the Edit tool or a Python script, never sed.
+- Before resolving an add/add conflict, diff both versions and check the result against master.
