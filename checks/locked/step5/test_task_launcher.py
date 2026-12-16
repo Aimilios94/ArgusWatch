@@ -730,7 +730,7 @@ def test_failed_relaunch_does_not_abandon_previous(rig, monkeypatch, capsys, pro
         "effort": "Relaunch differs from the recorded model or effort. Use --discard or --leave.",
         "account": "Requested model is unavailable for this account.",
         "checkout": "Clone checkout changed during preflight.",
-        "summary": "Task summary is missing, stale, redirected or malformed.",
+        "summary": "Task summary file is missing.",
     }
     expected["branch"] = expected["task"]
     if problem in {"task", "branch", "model", "effort"}:
@@ -801,7 +801,16 @@ def test_summary_refused_after_clean_exit(rig, monkeypatch, capsys, kind):
 
     monkeypatch.setattr(launcher, "inspect_process", inspect_process)
     assert rig.run() == 1
-    assert capsys.readouterr().err == "Task summary is missing, stale, redirected or malformed.\n"
+    expected = {
+        "missing": "Task summary file is missing.",
+        "stale": "Task summary is stale or redirected.",
+        "malformed": "Task summary has a missing or empty required label in its first four lines.",
+        "wrong label": "Task summary has a missing or empty required label in its first four lines.",
+        "missing usage field": "Task summary has a missing or empty Usage label.",
+        "hard link": "Task summary is stale or redirected.",
+        "other run folder": "Task summary is stale or redirected.",
+    }
+    assert capsys.readouterr().err == expected[kind] + "\n"
     record = rig.record()
     assert record.data["status"] == "summary refused"
     assert record.data["exit"] == 0
