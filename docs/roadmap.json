@@ -78,7 +78,8 @@
     "label": "Obsidian session dashboard",
     "depends": [],
     "kind": "extra",
-    "status": "todo"
+    "status": "done",
+    "pr": 66
   },
   {
     "id": "s7-compare",
@@ -154,9 +155,9 @@
   },
   {
     "id": "obsidian-followup",
-    "label": "Obsidian Now box and task pages",
+    "label": "Dashboard follow-up B · Now box, task pages, time, cost, forecasts, toasts, team",
     "depends": [
-      "obsidian-dashboard"
+      "dash-a"
     ],
     "kind": "extra",
     "status": "todo"
@@ -326,6 +327,122 @@
       "mvp-17"
     ],
     "kind": "planned",
+    "status": "todo"
+  },
+  {
+    "id": "launcher-fix",
+    "label": "Launcher summary fix",
+    "depends": [],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "hook-round4",
+    "label": "Guard hook round 4",
+    "depends": [
+      "launcher-fix"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "dash-a",
+    "label": "Dashboard follow-up A · alarms, title, timestamps, layout, caps",
+    "depends": [
+      "hook-round4"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "context-tracking",
+    "label": "Context use tracking",
+    "depends": [
+      "obsidian-followup"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "scorecard",
+    "label": "Agent scorecard",
+    "depends": [
+      "obsidian-followup"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "dash-c",
+    "label": "Dashboard follow-up C · phases, suggestions, moved tasks, library",
+    "depends": [
+      "obsidian-followup"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "idea-library",
+    "label": "Idea library",
+    "depends": [
+      "dash-c"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "tool-catalog",
+    "label": "Available tools catalog for all agents",
+    "depends": [
+      "dash-c"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "tracking-outcomes",
+    "label": "Every tracking finding ends in a change or a dated reason",
+    "depends": [
+      "obsidian-followup"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "nightly-coverage",
+    "label": "Nightly · timeouts, zero-coverage alarm, new commits only",
+    "depends": [
+      "step5-pr8"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "scout-a",
+    "label": "Free scout pilot, phase A",
+    "depends": [
+      "step5-pr8",
+      "dash-c"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "scout-b",
+    "label": "Free scout specialists, phase B (only if A pays off)",
+    "depends": [
+      "scout-a"
+    ],
+    "kind": "extra",
+    "status": "todo"
+  },
+  {
+    "id": "gate-docs-list",
+    "label": "Gate docs-only list and roadmap format test",
+    "depends": [
+      "launcher-fix"
+    ],
+    "kind": "extra",
     "status": "todo"
   }
 ]

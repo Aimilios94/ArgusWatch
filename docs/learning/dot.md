@@ -17,6 +17,8 @@ Accepted suggestions:
 - 7 Dec 2026: the usage script (Dot's finding), built as `scripts/usage.py` (PLAN point 42).
 - 15 Dec 2026 (Dot's 14 Dec review, all three accepted): (1) the trend baseline counts merged PRs only, and each merged PR logs its first full-gate result and the owner's minutes; "PR trends count merged PRs" moves up to the first cleanup PRs. (2) The known-limit regression check starts with one repeatedly missed boundary (the limit and one over), then compares the next 3 to 5 runs before broadening. (3) Exact-list approval cards and narrow alerts stay as they are. Also: the by-task-type mode recommendation goes into step 7, and start-up context size (5.1k to 7.2k) is a watched trend in the harvest.
 
+Checklist acknowledged: 16 Dec 2026, digest `90880ac2b1c53d87942acc64207ce1a2ba039d7221cb03053b234f4fa65775b4` (matches github/master); next review 19 Dec 09:00 UTC (owner confirmed).
+
 Check-in gaps:
 - 6 Dec 2026: Dot's instructions had out-of-date thresholds.
 - 6 Dec 2026: Dot's instructions had the old role split (now: Codex codes, Vibe reviews, Claude plans and gates).
