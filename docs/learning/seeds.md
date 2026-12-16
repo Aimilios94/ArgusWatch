@@ -80,3 +80,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - #61; `runs/2026-12-13T1945_step5-pr1/brief.md`; base ecdae16.
 - #62; `runs/2026-12-13T2055_step5-pr2/brief.md`; base f9b023b.
 - #64; `runs/2026-12-15T1800_step5-pr3/brief.md`; base 25e85e3.
+- #66; `runs/2026-12-15T2200_obsidian-dashboard/brief.md`; base 34464df.

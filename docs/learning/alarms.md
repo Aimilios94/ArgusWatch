@@ -35,3 +35,6 @@ Cap: 150 lines.
 | 2026-12-13 | fix-rounds | 2026-12-13T1046_codex-container-checks/run | 2026-12-13T1046_codex-container-checks: run needed 4 fix rounds |
 | 2026-12-13 | my-minutes | 2026-12-13T1333_shared-core-4b2 | 2026-12-13T1333_shared-core-4b2: your minutes went up twice in a row (60 → 100 → 150) |
 | 2026-12-13 | recurring-bug | known limit / 25, 26, 27 | known limit: 10 confirmed findings (25, 26, 27, 35, 36, 37, 41, 43, 47, 48); propose a regression or hook |
+| 2026-12-16 | usage-codex | 2026-12-15T2200_obsidian-dashboard | 2026-12-15T2200_obsidian-dashboard: 5h usage 56 vs median 23 of earlier runs |
+| 2026-12-16 | fix-rounds | 2026-12-15T2200_obsidian-dashboard/run | 2026-12-15T2200_obsidian-dashboard: run needed 4 fix rounds |
+| 2026-12-16 | my-minutes | 2026-12-15T2200_obsidian-dashboard | 2026-12-15T2200_obsidian-dashboard: your minutes went up twice in a row (15 → 90 → 240) |
