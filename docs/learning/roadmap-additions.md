@@ -51,3 +51,4 @@ Includes L-20261215-01 (coder template) and the mutation-score lesson.
 - Developer Mode for symlink tests (optional).
 - Retire the 4, 5 and 6 Dec lessons (archive).
 - Tighten the Codex `deny_read` test so an extra wildcard fails (locked; normal lock approval).
+- Hook round 4: add `approved_gate.py prepare` (with its `--move` arguments) to the must-stay-allowed corpus, so the guard stops blocking the lock helper (owner, 16 Dec).
