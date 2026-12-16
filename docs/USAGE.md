@@ -56,6 +56,7 @@ Cap: 150 lines.
 | 2026-12-13 | 2026-12-13T1945_step5-pr1 | #61: Codex CLI 0.177.4, inert compose settings, rule 11 wording; 2 locks | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (code, mutation); Vibe Mistral Large 4 medium (5 reviews) | S 0→3, W 69→71 | 5h 61→70, W 34→35, T 0.12M | 0 | 5 | 30 | Merged (#61); GATE PASS 8bad608 Windows 1475 / Linux 1496 | normal | 0 | 2 | #61 | PASS |
 | 2026-12-13 | 2026-12-13T2055_step5-pr2 | #62: bounded Codex task launcher with recovery; 2 locks | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (code, mutation, 2 fix rounds); Vibe Mistral Large 4 medium (5 reviews, 1 interrupted) | W 71→72, T 9.8M | 5h 0→23 (new window), W 35→41, T 0.34M | 2 | 5 | 15 | Merged (#62); GATE PASS cb6a281 Windows 1581 / Linux 1602 | normal | 0 | 2 | #62 | PASS |
 | 2026-12-15 | 2026-12-15T1800_step5-pr3 | #64: approved lock-gate helper, regenerated /review-gate; 1 lock, owner install via migrate_shared_core.ps1 | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (code, 2 fix rounds, mutation check); Vibe Mistral Large 4 medium (3 reviews) | S 10→23, W 76→77, T 10.2M | 5h 0→22, T n/a | 2 | 3 | 90 | Merged (#64); GATE PASS 8ce589e Windows 1673 / Linux 1694 | normal | 0 | 0 | #64 | PASS |
+| 2026-12-16 | 2026-12-15T2200_obsidian-dashboard | #66: Obsidian dashboard (extra) merged; guard-hook fix stopped at 2a01181 (no PR, not installed); launcher brief written | Claude Sonnet 5.5 medium (builder); Codex gpt-6.2-sol medium (dashboard code and fix round, hook code and 3 rounds, mutation checks); Vibe Mistral Large 4 medium (6 reviews, 2 timeouts) | S 42→53, W 80→91, T n/a | 5h 22→78, W 3→22, T n/a | 4 | 6 | 240 | Merged (#66); GATE PASS 9164dfc Windows 1842 / Linux 1869; hook PR stopped by the owner | normal | 0 | 8 | #66 | PASS |
 
 ## Sessions
 
@@ -79,6 +80,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-13 | 2a4dc946 (#55 to #58) | 6,800 | est.: auto-loaded files at closeout, characters / 4 |
 | 2026-12-13 | 163fa310 (#62 and closeout) | 7,150 | est.: auto-loaded files, characters / 4 |
 | 2026-12-15 | 6b16ef3 (#64 and closeout) | 6,300 | est.: auto-loaded files, characters / 4 |
+| 2026-12-16 | 34464df (#66 and closeout) | 6,500 | est.: auto-loaded files, characters / 4 |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 
