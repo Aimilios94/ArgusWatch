@@ -44,6 +44,15 @@ Mode recommendation by task type (from Dot); start-up context size as a watched 
 Includes L-20261215-01 (coder template) and the mutation-score lesson.
 
 ## Cleanup list additions
+- Moved from STATUS on 17 Dec (30-line cap):
+  - `worker_review.py` needs a base option (review a small delta alone); `vibe config` exemption in the hook; Vibe's 3 dashboard lows (read caps, vault containment) go into dashboard follow-up A.
+  - `alarms.md` at cap (`harvest_check.py`); nightly must alarm on a missing report (15 Dec: PC off, `StartWhenAvailable` off); PR trends count merged PRs; install rehearsals show the real root's digest.
+  - Coder template line and builder diff check for out-of-scope gate, review or hook files (L-20261215-01, approved 15 Dec; PR 4, full review and gate); known-limit regression check (limit and one over).
+  - Codex container `init: true`; hostile-task fence test reads logs as UTF-8; gate checks its tools first; lock updates lesson evidence paths; `learning_review.py` cp1253 print; `codex_image.ps1` live check; PowerShell mutation check; resume skips the base refresh; `run_tools.py` `MCPError` message; review focus slot; skip socket tests in the Codex sandbox.
+  - Nightly: accept old highs (4 high, 10 medium on 13 Dec), temp cleanup; `test_auth_pg.py` database-name compare; guide pointer test; lesson test `ast.dump`; worktree sessions in `claude_task_usage.py`; by-task-type mode recommendation; watch start-up context size.
+  - PR 6 (budget ladder): ChatGPT has one usage meter shared by chat and Codex; the ladder must count it.
+  - Untested spots from #70: linked parent review folder, `--scope` on docs-only, malformed accepted list, rename options on non-docs gates.
+  - `approved_gate.py prepare` takes `--accept-finding`; the hook's strict prepare form does not allow it (owner's call).
 - Alarms are never dropped: first.
 - Nightly: tests time out on all branches; 0 of 356 diff parts reviewed, so zero coverage must raise an alarm; it rescanned 498 commits and should scan only commits since its last report; check the 4 "locked check added" highs against their approvals before calling them noise.
 - Counter for the same mistake made by a second model.
