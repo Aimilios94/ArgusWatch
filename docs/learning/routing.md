@@ -61,11 +61,6 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 
 | Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
 |------|------|------------|---------------|-------------|------------|-------------|------|
-| 2026-12-13 | Step 4b.2: harvest, alarms, gate lesson enforcement, evidence re-verification | implementation and tests, large | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 503 passed, 3 skipped; 46/46 mutations killed | 0; one builder wording fix | 187,883; 5h 32% -> 52% | 13:33:59–13:54:01 |
-| 2026-12-13 | PR #55 (4b.1): full gate on ad84d34 PASS (win 1371/0/44, linux 1393/0/22, CORE PASS), run by the owner because the guard refused the builder's command | gate, small | Claude Sonnet 5.5 medium (PR), owner (gate) | PASS | 0 | n/a | n/a |
-| 2026-12-13 | 4b.2 follow-up: reworded lessons need evidence; PR number on every usage row | implementation and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 172 passed, 2 skipped, plus 78 locked; 14/14 mutations killed | 0 | 74,982; 5h 52% -> 57% | 14:26:38–14:32:22 |
-| 2026-12-13 | 4b.2: a removed lesson needs a retire record; new cases in their own test file | fix and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 186 passed, 2 skipped; 11/11 mutations killed | 0 | 198,611; 5h 57% -> 67% | 14:50:07–15:05:10 |
-| 2026-12-13 | Step 5 design (#60) | design, large | Codex gpt-6.2-astra high (planned gpt-6.3-astra, refused by CLI 0.174.0), revision gpt-6.2-sol medium; Claude Sonnet 5.5 medium builder | 1 of 1 | 0 | 101,262 + 67,515; builder 120,489 | 18:54-19:26 |
 | 2026-12-13 | Step 5 PR 1 (#61) | config and tests, small | Codex gpt-6.2-sol medium (planned: same); smoke turn gpt-6.3-astra high | 1 of 1 | 0 | 59,097 + mutation 64,081 + smoke 1,118 | 19:43-19:52 |
 | 2026-12-13 | Step 5 PR 2 (#62), task launcher | host script, large, hard | Codex gpt-6.2-sol medium (planned: same) | 1 of 1 | 2 | 123,610 + mutation 72,215 + fixes 58,594 and 80,643 | 20:45-21:56 |
 | 2026-12-16 | Launcher summary fix (#68) | host script and tests, medium | Codex gpt-6.2-sol medium (planned: same) | 1 of 2 (first run: the lock head had no review) | 1 (Codex's own report) | n/a; 5h 0 to 10%, W 22 to 24% | 19:56:30–20:09:30 |
@@ -73,6 +68,8 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-17 | Gate docs-list PR (#70) | host scripts, rules and tests, large | Codex gpt-6.2-sol medium (planned: same); builder fixture fix | 1 of 2 (first run: owner command install pending) | 1 (test fixture) | n/a | n/a |
 | 2026-12-17 | Hook round 4, code (Sol against Astra) | safety hook and tests, hard | Codex gpt-6.2-sol medium (planned: same) | pre-review; review clean; own mutation score 90.5% claimed, builder measured 210/270 (77.8%) | 4th round (owner) | n/a; 5h 0 to 18%, W 29 to 32% | 07:44–08:04 |
 | 2026-12-17 | Hook three fixes (option B), 2c80543 | safety hook and tests, medium | Codex gpt-6.2-sol medium (planned: same); first run stopped on a locked-test conflict (builder's brief) | stopped before gate: builder mutation 234/270 (86.7%), Codex 453/500 raw | 0 | n/a; 5h 0% at both launches, W 35% | 15:17–15:50 |
+| 2026-12-17 | Hook three fixes, tests-only round, 9c179a9 | tests, small | Codex gpt-6.2-sol medium (planned: same) | pre-review; 247/270 (91.5%), builder same on the same mutants | 1 (owner) | n/a; 5h 15% -> 31%, W 37 -> 39% (includes the check) | n/a |
+| 2026-12-17 | Hook three fixes, independent check | check of the change, medium | Codex gpt-6.3-astra medium (planned: same) | FAIL: 5 unintended allowance classes, all in the chain fix; no locked refusal flipped | 0 | n/a | n/a |
 | 2026-12-17 | Hook round 4, independent check (Sol against Astra) | check of tests and rule, hard | Codex gpt-6.3-astra medium (planned: same) | n/a; found 78 test gaps and 20 writes the round 3 hook refused; 416/506 (82.2%) | 0 | n/a; 5h 18 to 32%, W 32 to 35% | 08:07–08:20 |
 
 ## Reviews
@@ -97,7 +94,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-17 | Hook round 4 head (eb16a00), 2,613 added lines | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS); missed the newly allowed writes Astra found | 0 | 62,862 | n/a (152.19 s) |
 | 2026-12-17 | Hook three fixes (2c80543) | Mistral Large 4, medium, via the worker | 1 low, pre-existing (`vibe config` exemption, unchanged line) | 0 | n/a | n/a |
 
-Scorecard note (owner, 17 Dec): on hook round 4, Astra caught 20 writes into protected folders that Vibe missed. On the three fixes Sol reported 90.6% (453/500) on its own set and the builder got 86.7% (234/270) on theirs, unchanged with the locked tests: the builder's brief gave no mutant set or test set, so Sol wrote its own harness. From this round the brief carries the builder's script; permanent in step 5 PR 4.
+Scorecard note (owner, 17 Dec): on hook round 4, Astra caught 20 writes into protected folders that Vibe missed. On the three fixes Sol reported 90.6% (453/500) on its own set and the builder got 86.7% (234/270) on theirs, unchanged with the locked tests: the builder's brief gave no mutant set or test set, so Sol wrote its own harness. From this round the brief carries the builder's script; permanent in step 5 PR 4. Astra then found 5 newly allowed write classes in the three fixes that Vibe (2 clean reviews) and a 91.5% mutation score both missed.
 
 ## Review size and time per PR
 
