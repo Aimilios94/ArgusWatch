@@ -97,7 +97,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-17 | Hook round 4 head (eb16a00), 2,613 added lines | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS); missed the newly allowed writes Astra found | 0 | 62,862 | n/a (152.19 s) |
 | 2026-12-17 | Hook three fixes (2c80543) | Mistral Large 4, medium, via the worker | 1 low, pre-existing (`vibe config` exemption, unchanged line) | 0 | n/a | n/a |
 
-Scorecard note (owner, 17 Dec): on hook round 4, Astra caught 20 writes into protected folders that Vibe missed.
+Scorecard note (owner, 17 Dec): on hook round 4, Astra caught 20 writes into protected folders that Vibe missed. On the three fixes Sol reported 90.6% (453/500) on its own set and the builder got 86.7% (234/270) on theirs, unchanged with the locked tests: the builder's brief gave no mutant set or test set, so Sol wrote its own harness. From this round the brief carries the builder's script; permanent in step 5 PR 4.
 
 ## Review size and time per PR
 

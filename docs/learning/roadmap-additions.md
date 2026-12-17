@@ -43,6 +43,8 @@ Mode recommendation by task type (from Dot); start-up context size as a watched 
 ## Step 5 PR 4
 Includes L-20261215-01 (coder template) and the mutation-score lesson.
 
+Also in PR 4 (owner, 17 Dec): the coder brief template always carries the builder's mutation script and mutant set (same seed, same sample, same test set), so coder and builder score the same 270. The script becomes a tracked file under `scripts/`. Records both scores per task in `docs/learning/process.md`; measured by the gap between them (target 0); reviewed at `/end-session` and in Dot's 5-day review; revert: drop the template line and the script. All coders (rule 21); Vibe reviews it; Dot unchanged. Until it lands, every brief that asks for a mutation check includes the script.
+
 ## Cleanup list additions
 - Launcher checks a brief against the locked tests (owner, 17 Dec; the miss happened twice): before a Codex run, `launch_task.py` searches `checks/locked/` for the paths and commands the brief names and lists the hits for the builder to confirm. Goes into the session-ID PR. Records hits and confirmations per launch in `runs/task-launcher/`; measured by runs stopped on a locked-test conflict (target 0); reviewed at `/end-session` and in Dot's 5-day review; revert: restore the launcher from git. Review 24 Dec.
 - Moved from STATUS on 17 Dec (30-line cap):
