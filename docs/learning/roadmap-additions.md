@@ -44,6 +44,7 @@ Mode recommendation by task type (from Dot); start-up context size as a watched 
 Includes L-20261215-01 (coder template) and the mutation-score lesson.
 
 ## Cleanup list additions
+- Launcher checks a brief against the locked tests (owner, 17 Dec; the miss happened twice): before a Codex run, `launch_task.py` searches `checks/locked/` for the paths and commands the brief names and lists the hits for the builder to confirm. Goes into the session-ID PR. Records hits and confirmations per launch in `runs/task-launcher/`; measured by runs stopped on a locked-test conflict (target 0); reviewed at `/end-session` and in Dot's 5-day review; revert: restore the launcher from git. Review 24 Dec.
 - Moved from STATUS on 17 Dec (30-line cap):
   - `worker_review.py` needs a base option (review a small delta alone); `vibe config` exemption in the hook; Vibe's 3 dashboard lows (read caps, vault containment) go into dashboard follow-up A.
   - `alarms.md` at cap (`harvest_check.py`); nightly must alarm on a missing report (15 Dec: PC off, `StartWhenAvailable` off); PR trends count merged PRs; install rehearsals show the real root's digest.

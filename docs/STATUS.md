@@ -16,7 +16,7 @@ Gate PR #70 is merged. Hook round 4 was dropped as unsafe; the owner chose B, wh
 - Hook round 4 (`feat/guard-hook-fix`, local only): mutation 77.8% (builder), 82.2% (Astra); not used.
 ## Next
 1. B on `feat/guard-three-fixes`: Sol, tests, corpus, mutation, Vibe, Astra; then lock prepare, gate and install at the PC.
-2. Session ID in `runs/session/current.json` (start-session, Dot read list, vault Now box, closeout check, relay count); you install the commands.
+2. Session ID in `runs/session/current.json` (start-session, Dot read list, vault Now box, closeout check, relay count), plus the launcher's locked-test check; you install the commands.
 3. C: design for read-only `checks/locked`, `.claude`, `.vibe`; no code before your approval.
 4. Dashboard follow-ups A, B, C; step 5 PR 4 (backup roles).
 ## Branch and PRs
