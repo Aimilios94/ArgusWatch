@@ -1,4 +1,4 @@
-<!-- generated, do not edit | schema=1 | sha256=39e513e1a70b0a5208a715004f59b4eb12575428ee5d2fef0a7b28222151de96 -->
+<!-- generated, do not edit | schema=1 | sha256=c0f780ac069c13a46b0c18e0f3267737785bfb831dc0b62c997d5181aced49ca -->
 # AGENTS.md: ArgusWatch
 
 Personal AI command center: FastAPI backend + React PWA; agents run in a Docker worker container on the home PC.
