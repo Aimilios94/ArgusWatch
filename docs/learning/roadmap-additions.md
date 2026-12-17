@@ -52,3 +52,4 @@ Includes L-20261215-01 (coder template) and the mutation-score lesson.
 - Retire the 4, 5 and 6 Dec lessons (archive).
 - Tighten the Codex `deny_read` test so an extra wildcard fails (locked; normal lock approval).
 - Hook round 4: add `approved_gate.py prepare` (with its `--move` arguments) to the must-stay-allowed corpus, so the guard stops blocking the lock helper (owner, 16 Dec).
+- Gate: when a pending command install comes from the PR's own command changes, say so clearly and name the branch worktree and head to install into, before the merge (owner, 17 Dec; found on feat/gate-docs-list).

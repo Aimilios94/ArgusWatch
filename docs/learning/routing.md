@@ -87,6 +87,9 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-13 | #62: 3fe8b70, 627128b, 254f5e1, cb6a281 (5 runs) | Vibe mistral-large-4-0 medium | 0 real; 2 false-positive mediums on 627128b; 1 run interrupted with no verdict, retry clean; missed the stuck-launcher bug | $0 reported; 47,124 and 56,919 tokens |
 | 2026-12-16 | #68 code head (82c0607) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 49,749 | n/a (136.01 s) |
 | 2026-12-16 | #68 lock head (f2b1427) | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS) | 0 | 41,900 | n/a (171.66 s) |
+| 2026-12-16 | Gate docs-list head (5af87e6) | Mistral Large 4, medium, via the worker | 0 | 1 low, false alarm: said the roadmap format test cannot see duplicate ids; `roadmap_nodes` refuses them before the comparison (confirmed by running it) | n/a | n/a |
+| 2026-12-16 | Gate docs-list lock head (a2b5d1e) | Mistral Large 4, medium, via the worker | 0 | 1 low, false alarm: said `--accept-finding` without `--full` skips the review check; that combination is refused before anything runs | n/a | n/a |
+| 2026-12-17 | Gate docs-list head after command install (e717c8a) | Mistral Large 4, medium, via the worker | 0 | 1 medium, false alarm: said locked tests were written directly; a2b5d1e moves two byte-identical from `checks/proposed/` and replaces the third from there, with the owner's OK. 1 low, false alarm: said docs-only counts ignored `runs/` files; `git status` does not list ignored files and `/runs/` is ignored | n/a | n/a |
 
 ## Review size and time per PR
 
