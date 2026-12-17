@@ -38,3 +38,10 @@ Cap: 150 lines.
 | 2026-12-16 | usage-codex | 2026-12-15T2200_obsidian-dashboard | 2026-12-15T2200_obsidian-dashboard: 5h usage 56 vs median 23 of earlier runs |
 | 2026-12-16 | fix-rounds | 2026-12-15T2200_obsidian-dashboard/run | 2026-12-15T2200_obsidian-dashboard: run needed 4 fix rounds |
 | 2026-12-16 | my-minutes | 2026-12-15T2200_obsidian-dashboard | 2026-12-15T2200_obsidian-dashboard: your minutes went up twice in a row (15 → 90 → 240) |
+| 2026-12-17 | lesson-evidence-drift | L-20261213-04 | L-20261213-04: Wrong digest for expertise evidence. |
+| 2026-12-17 | lesson-evidence-drift | L-20261213-06 | L-20261213-06: Wrong digest for rule evidence. |
+| 2026-12-17 | lesson-evidence-drift | L-20261213-10 | L-20261213-10: Wrong digest for expertise evidence. |
+| 2026-12-17 | lesson-unapplied | L-20261213-10 | L-20261213-10: Missing changed anchor for applied evidence. |
+| 2026-12-17 | usage-claude | 2026-12-16T1956_launcher-summary | 2026-12-16T1956_launcher-summary: T usage 2.08e+07 vs median 9.8e+06 of earlier runs |
+| 2026-12-17 | usage-claude | 2026-12-18T0025_guard-two-fixes | 2026-12-18T0025_guard-two-fixes: T usage 3.17e+07 vs median 1.02e+07 of earlier runs |
+| 2026-12-17 | fix-rounds | 2026-12-18T0025_guard-two-fixes/run | 2026-12-18T0025_guard-two-fixes: run needed 4 fix rounds |

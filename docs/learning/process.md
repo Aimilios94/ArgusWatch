@@ -135,3 +135,4 @@ The five phase runs report 27/27 kills, including the pilot-limit mutation in bo
 - 2026-12-17 Mutation check, hook three fixes (2c80543): builder 234/270 = 86.7% raw (429 generated, controls ok, proposed tests only; locked hook tests cannot be pointed at a mutant). Below 90%: stopped, no fix round.
 - 2026-12-17 HARNESS CHANGE: security PRs checked by code review and mutation only -> also a required Astra independent check (AGENTS rule 11, PLAN 58); helps: it found what both missed, twice; measured by its findings the others missed.
 - 2026-12-17 Mutation check, hook two fixes (bdc09ec): builder and Codex both 104/114 = 91.2% on the same script, all mutants run. The independent check still found 1 unintended allowance.
+- 2026-12-17 Shared-core counts, 16 to 17 Dec: 27 checks and 14 writes, 3 checks with drift (mid-edit or pending install), 2 failed writes, 0 missed stale files, 0 owner-pending copies at the end.

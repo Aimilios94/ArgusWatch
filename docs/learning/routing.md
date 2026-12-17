@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 19 | 30.72M (n=11) | €5.32 (n=2) | 0.26M (n=10) | 118.4 | 2.2 (n=18) | 0.4 (n=17) | 5.8 (n=17) |
+| normal | 22 | 28.86M (n=14) | €5.32 (n=2) | 0.26M (n=10) | 118.4 (n=19) | 2.2 (n=21) | 0.5 (n=20) | 5.2 (n=20) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -132,3 +132,4 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 - 2026-12-15 to 16, guard hook fix (stopped, no PR), hard, Codex gpt-6.2-sol medium: first launch stopped by me after about 5 min (brief wording), then code plus 3 rounds (round 3 tests only, owner exception); Vibe found 2 high in round 1 and 1 medium plus 2 low in round 2 (all real, 0 false positives), timed out twice on a 2,177-line diff; independent mutation check 197 of 260 (55 real gaps); the fresh check failed twice ("turn failed", about 19 points of the 5-hour window) and is moved to Astra medium (owner's OK needed) for the Sol-vs-Astra row.
 - 2026-12-16, capacity: label `tight: Claude`; Claude week 80 to 91% (session 53% at last reading, pause line 92% until Wed 20:00); Codex 5h 78% used, week 22% (after the dashboard and hook runs).
 - 2026-12-16, capacity: label `tight: Claude` until the 20:00 reset (week 96 to 97%), then green with no fresh Claude reading; Codex 5h 0 to 11%, week 22 to 24%; Vibe 2% of its month; no paid fallback (monthly cap reached).
+- 2026-12-17, capacity: label `normal`; Claude week 2% at the last reading; Codex 5h 12%, week 42% at the end; no paid fallback.

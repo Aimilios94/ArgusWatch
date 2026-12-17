@@ -2,12 +2,12 @@
 ## For me
 - Where we are: the hook PR is dropped (B); old hook still installed; #70 and #71 merged.
 - What's next: the session-ID fix, then C (design first), then dashboard A.
-- What waits for you: the records push and PR; on 21 Dec the vault check.
+- What waits for you: merge #72, a DECISIONS row yes or no, your minutes; on 21 Dec the vault check.
 - Costs this week: Codex 5h 12%, week 42% (17 Dec); Claude week 2% at the last reading; no paid credits.
 - Open risks: the known hook limits (`docs/learning/roadmap-additions.md`, Option C).
-Date: 2026-12-17.
+Date: 2026-12-17. Branch `chore/records-2026-12-17`, open PR #72.
 ## Dot: relay this
-Night run done: the two-fix hook PR passed tests, Vibe and mutation (91.2%) but failed Astra's check (1 unintended allowance), so it is dropped (B) as you set it. Nothing installed or pushed. Waiting for you: push and PR of the records branch. Builder session ID 022d2146-b6cf-4f0e-a51d-f45711dec78f (claude-sonnet-5-5).
+Night run done: the two-fix hook PR passed tests, Vibe and mutation (91.2%) but failed Astra's check (1 unintended allowance), so it is dropped (B) as you set it. Hook unchanged. Waiting for you: merge PR #72 (records and the Astra rule). Builder session ID 022d2146-b6cf-4f0e-a51d-f45711dec78f (claude-sonnet-5-5).
 ## Known limits of the hook (review 24 Dec)
 - Listed under "Option C known limits" in `docs/learning/roadmap-additions.md`.
 ## Done
