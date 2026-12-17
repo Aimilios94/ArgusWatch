@@ -70,6 +70,8 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-17 | Hook three fixes (option B), 2c80543 | safety hook and tests, medium | Codex gpt-6.2-sol medium (planned: same); first run stopped on a locked-test conflict (builder's brief) | stopped before gate: builder mutation 234/270 (86.7%), Codex 453/500 raw | 0 | n/a; 5h 0% at both launches, W 35% | 15:17–15:50 |
 | 2026-12-17 | Hook three fixes, tests-only round, 9c179a9 | tests, small | Codex gpt-6.2-sol medium (planned: same) | pre-review; 247/270 (91.5%), builder same on the same mutants | 1 (owner) | n/a; 5h 15% -> 31%, W 37 -> 39% (includes the check) | n/a |
 | 2026-12-17 | Hook three fixes, independent check | check of the change, medium | Codex gpt-6.3-astra medium (planned: same) | FAIL: 5 unintended allowance classes, all in the chain fix; no locked refusal flipped | 0 | n/a | n/a |
+| 2026-12-17 | Hook two fixes (chain change removed), bdc09ec, night run | safety hook and tests, small | Codex gpt-6.2-sol medium (planned: same) | pre-review; tests and rehearsal pass; 104/114 (91.2%), builder same | 0 (owner's option A) | n/a; 5h 0 to 12% with the check, W 40 to 42% | 22:25-22:40 |
+| 2026-12-17 | Hook two fixes, independent check | check of the change, medium | Codex gpt-6.3-astra medium (planned: same) | FAIL: 1 unintended allowance (leading no-break space or CR before the prepare command); no locked refusal flipped | 0 | n/a | about 23:05-23:09 |
 | 2026-12-17 | Hook round 4, independent check (Sol against Astra) | check of tests and rule, hard | Codex gpt-6.3-astra medium (planned: same) | n/a; found 78 test gaps and 20 writes the round 3 hook refused; 416/506 (82.2%) | 0 | n/a; 5h 18 to 32%, W 32 to 35% | 08:07–08:20 |
 
 ## Reviews
@@ -93,6 +95,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-17 | Gate docs-list head after command install (e717c8a) | Mistral Large 4, medium, via the worker | 0 | 1 medium, false alarm: said locked tests were written directly; a2b5d1e moves two byte-identical from `checks/proposed/` and replaces the third from there, with the owner's OK. 1 low, false alarm: said docs-only counts ignored `runs/` files; `git status` does not list ignored files and `/runs/` is ignored | n/a | n/a |
 | 2026-12-17 | Hook round 4 head (eb16a00), 2,613 added lines | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS); missed the newly allowed writes Astra found | 0 | 62,862 | n/a (152.19 s) |
 | 2026-12-17 | Hook three fixes (2c80543) | Mistral Large 4, medium, via the worker | 1 low, pre-existing (`vibe config` exemption, unchanged line) | 0 | n/a | n/a |
+| 2026-12-17 | Hook two fixes (bdc09ec) | Mistral Large 4, medium, via the worker | 2 low (parity test compares the installed hook with itself by default; plain `git mv` accepts another locked name, unchanged line); missed Astra's allowance | 0 | 54,342 | n/a (208.2 s) |
 
 Scorecard note (owner, 17 Dec): on hook round 4, Astra caught 20 writes into protected folders that Vibe missed. On the three fixes Sol reported 90.6% (453/500) on its own set and the builder got 86.7% (234/270) on theirs, unchanged with the locked tests: the builder's brief gave no mutant set or test set, so Sol wrote its own harness. From this round the brief carries the builder's script; permanent in step 5 PR 4. Astra then found 5 newly allowed write classes in the three fixes that Vibe (2 clean reviews) and a 91.5% mutation score both missed.
 
@@ -117,12 +120,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 
 
 
-- 2026-12-13 16:10–16:15 UTC, fence rule fix (small, rule text and two tests), Codex GPT-6.2 Sol medium planned and actual, 72,790 tokens, 5h 0% -> 6%, 8/8 mutations. Start log: 100% left, 300 min to reset, usual cost about 6%.
-- 2026-12-13, review of rename head a5e913d: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 medium (builder: false positive, proposed tests are not collected by the gate) and 3 low (on lines copied from the locked test), 133 s, prompt 121,407 characters.
-- 2026-12-13 16:30–16:34 UTC, guard test mutation check (small), Codex GPT-6.2 Sol medium, 110,648 tokens, 5h 6% -> 10%, 24/28. Start log: 94% left, about 280 min to reset, usual cost about 6%.
-- 2026-12-13 16:36–16:41 UTC, guard test fix round, Codex GPT-6.2 Sol medium, 5h 10% -> 15%, 41/42, tokens n/a. Start log: 90% left, about 270 min to reset, usual cost about 6%.
-- 2026-12-13, review of locked head 7c5285d (PR #56): Vibe mistral-large-4-0 medium, CLEAN, 3 low (1 false positive on lock moves), 131 s, prompt 100,751 characters. Gate PASS by the owner.
-- 2026-12-13 17:15–17:20 UTC, shared core 4b.3 container checks (medium), Codex GPT-6.2 Sol medium planned and actual, 164,767 tokens, 5h 15% -> 23%, 4/11 mutations, design gaps reported. Start log: 85% left, about 235 min to reset, usual cost about 6%.
 - 2026-12-13 17:21–17:26 UTC, 4b.3 fix round 1 (small), Codex GPT-6.2 Sol medium, 84,339 tokens, 5h 23% -> 29%, 7/7. Start log: 77% left, about 230 min to reset, usual cost about 6%.
 - 2026-12-13, review of step 4b head 94065ba: Vibe mistral-large-4-0 medium, CLEAN, 1 low (print encoding in the retirement helper), 289 s of a 300 s limit, prompt 182,012 characters.
 - 2026-12-13, review of locked step 4b head 60a355b: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 high (real: lesson evidence cited the proposed test path, emptied by the lock), 2 low, 161 s, prompt 192,409 characters.

@@ -75,7 +75,7 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 | Scripted coder launch (`codex exec` wrapper) | STATUS cleanup list (owner, 13 Dec) | launch method, duration, blocked commands, fix rounds per Codex run; reviewed at `/end-session`; revert = launch by hand | docs/learning/routing.md | 13 Dec 2026 | first hand-launched run 13 Dec |
 | Records in their own PR | Owner, 13 Dec (lesson L-20261213-04) | code PR diff size and review seconds | docs/learning/routing.md | 13 Dec 2026 | first records branch 13 Dec |
 | Reset-aware Codex start rule (interim, until step 5) | PLAN 55 | % left, minutes to reset and usual cost per start; limit stops and idle waits | `docs/learning/routing.md` | 13 Dec 2026 | no data yet |
-| Astra check on security PRs | PLAN 58 | findings per check that Vibe and mutation missed, false positives, tokens; reviewed at `/end-session` and in Dot's 5-day review; revert by removing point 58 and its rule 11 sentence | `docs/learning/routing.md` (Reviews) | 18 Dec 2026 | 2 PRs: 20 and 5 findings |
+| Astra check on security PRs | PLAN 58 | findings per check that Vibe and mutation missed, false positives, tokens; reviewed at `/end-session` and in Dot's 5-day review; revert by removing point 58 and its rule 11 sentence | `docs/learning/routing.md` (Reviews) | 17 Dec 2026 | 3 checks: 20, 5 and 1 findings |
 - #54; `runs/2026-12-13T1046_codex-container-checks/prompt.txt`; base 1110cd7.
 - #55; `docs/plans/step4b1_brief.md`; base 735f8eb.
 - #56; `docs/plans/guide_rename_brief.md`; base 615a20e.
