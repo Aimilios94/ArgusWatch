@@ -198,6 +198,7 @@ def gate_argv(record):
         "--branch",
         record["branch"],
         "--full",
+        *(f"--accept-finding={location}" for location in record.get("accepted", [])),
         "--allow-locked",
         *(move["target"] for move in record["moves"]),
     ]
@@ -310,7 +311,10 @@ def load(root, ident):
     record = json.loads(data)
     if (
         not isinstance(record, dict)
-        or set(record) != {"id", "status", "branch", "base", "reviewed_head", "moves", "quote", "candidate", "python"}
+        or record.keys() - {"accepted"}
+        != {"id", "status", "branch", "base", "reviewed_head", "moves", "quote", "candidate", "python"}
+        or not isinstance(accepted := record.get("accepted", []), list)
+        or any(not isinstance(location, str) for location in accepted)
         or record["id"] != ident
         or record["python"] != sys.executable
         or not all(isinstance(record[k], str) and OID.fullmatch(record[k]) for k in ("base", "reviewed_head"))
@@ -355,7 +359,7 @@ def record_lock(root, ident):
         yield
 
 
-def prepare(root, branch, moves):
+def prepare(root, branch, moves, accepted=()):
     validate_moves(moves)
     base, head = checkout(root, branch)
     trusted_scripts(root, base)
@@ -373,6 +377,8 @@ def prepare(root, branch, moves):
         "candidate": None,
         "python": sys.executable,
     }
+    if accepted:
+        record["accepted"] = accepted
     output = render(root, record)
     tree = entries(root, head, *(move[key] for move in moves for key in ("source", "target")))
     for move in moves:
@@ -479,6 +485,7 @@ def main(argv=None, *, root=None):
         sub = actions.add_parser(action, allow_abbrev=False)
         if action == "prepare":
             sub.add_argument("--branch", required=True)
+            sub.add_argument("--accept-finding", action="append", default=[])
             sub.add_argument("--move", dest="moves", action=MoveAction, default=[], required=True, metavar="SRC:DST")
             sub.add_argument("--replace", action=ReplaceAction, nargs=0, help="replace target of the preceding move")
         else:
@@ -500,7 +507,7 @@ def main(argv=None, *, root=None):
         ):
             raise Refused("Run the helper from trusted main.")
         if args.action == "prepare":
-            prepare(root, args.branch, args.moves)
+            prepare(root, args.branch, args.moves, args.accept_finding)
         else:
             continue_approval(root, args.action, args.id, getattr(args, "quote", None))
         return 0

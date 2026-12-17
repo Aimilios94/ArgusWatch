@@ -2,8 +2,7 @@
 description: Review and gate a branch for its PR: fetch into the Codex clone, worker review, host gate, receipt
 argument-hint: <branch> [--docs-only]
 ---
-Review and gate `$ARGUMENTS` for its PR (PLAN 54). The head you review is the head you gate and push:
-commit STATUS and every log row first.
+Review and gate `$ARGUMENTS` for its PR (PLAN 54). Commit STATUS and every log row before review. The head you gate is the head you push.
 
 1. Run `uv run --no-env-file python scripts/github_base.py` from the main checkout and require all three base checks to pass. Preconditions: on the branch in `C:\Projects\ArgusWatch`, `git status --short` empty, note the head sha.
    Codex-written code has not run on the host yet (it runs on the host only after its review).
@@ -20,12 +19,16 @@ commit STATUS and every log row first.
    `uv run --no-env-file python scripts/session_host.py gate --branch <b> --full`
    with `--accept-finding "<loc>"` for each finding the user named or `--docs-only` for a PLAN 52 closeout.
    For lock moves, run `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py prepare --branch <b> --move <src>:<dst>`
-   with one `--move` per file and `--replace` immediately after each replacement. Show the pending ID and the
+   with one `--move` per file, `--replace` immediately after each replacement, and `--accept-finding "<loc>"` for each
+   finding the user named. Show the pending ID and the
    rendered operations and full gate argv verbatim in the one rule 2/14 approval question. After the user's yes
    or Dot's exact quote, run `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"`.
    Run the rendered moves, commit only those moves, and run
-   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py bind --id <id>`. Repeat clone sync and review for that commit.
-   With a clean review, run `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py execute --id <id>`.
+   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py bind --id <id>`. Repeat clone sync for the lock commit, then run
+   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py execute --id <id>`.
+   An exact lock commit reuses the parent's completed clean review or findings accepted by name.
+   Execution runs both gate halves on the lock commit and writes its receipt.
+   If the host gate requires a review of the lock commit, return to step 3 and review that commit before retrying execution.
    If the branch or scope changes, prepare a new record and get fresh approval.
 5. Done when `runs/host/<sha>/full_gate.json` exists for the head and its line starts with `GATE PASS`.
    Report the review line, the gate line and any accepted findings. Push and PR only after the user's yes. Use `gh pr create --body-file` with a real description. Apply AGENTS rule 27 to commits, PRs and comments.

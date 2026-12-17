@@ -78,7 +78,16 @@ def publish(args, root, clone, run):
     subjects, files = changes(run, base, tip, args.allow_locked)
     directory = root / "runs/host" / tip
     checks.plain(directory)
-    counts = checks.clean_counts(directory, tip)
+    review = checks.review_record(directory)
+    reused_acceptance = (
+        isinstance(review, dict)
+        and isinstance(source := review.get("reused_from"), str)
+        and source != tip
+        and checks.OID.fullmatch(source)
+        and review.get("clean") is False
+    )
+    if not reused_acceptance:
+        counts = checks.clean_review_counts(review, tip)
     record = directory / "full_gate.json"
     checks.plain(record)
     gate = json.loads(record.read_text(encoding="utf-8"))
@@ -89,6 +98,11 @@ def publish(args, root, clone, run):
         and PASS.fullmatch(line)
     ):
         raise checks.Refused("Full gate pass required for this commit.")
+    if reused_acceptance:
+        accepted = gate.get("accepted")
+        if not isinstance(accepted, list) or not accepted or any(not isinstance(loc, str) for loc in accepted):
+            raise checks.Refused("Full gate requires a clean review of this commit.")
+        counts = checks.accepted_review_counts(review, tip, accepted)
     checks.console_print(
         "\n".join([f"Branch {branch}", f"Commit {tip}", "Commit subjects", *subjects, "Changed files", *files])
     )
@@ -123,7 +137,13 @@ def publish(args, root, clone, run):
                 checks.console_print(f"https://github.com/{repo}/pull/{pr['number']}")
                 return 0
         body = "\n".join(
-            ["Commits", *("- " + s for s in subjects), "", f"Review: high=0 medium=0 low={counts['low']}", line]
+            [
+                "Commits",
+                *("- " + s for s in subjects),
+                "",
+                f"Review: high={counts['high']} medium={counts['medium']} low={counts['low']}",
+                line,
+            ]
         )
         run(
             [

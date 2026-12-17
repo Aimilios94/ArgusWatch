@@ -134,7 +134,18 @@ def counts(results: dict[str, str]) -> tuple[int, int, int]:
     return passed, failed, skipped
 
 
-def scope_violations(changed: list[str], scope: list[str]) -> list[str]:
+def docs_path(path: str) -> bool:
+    return path == "docs/roadmap.json" or (
+        path.startswith("docs/")
+        and path.endswith(".md")
+        and path != "docs/PLAN.md"
+        and not path.startswith("docs/prompts/")
+    )
+
+
+def scope_violations(changed: list[str], scope: list[str], *, docs_only: bool = False) -> list[str]:
+    if docs_only:
+        return [path for path in changed if not docs_path(path)]
     if not scope:
         return []
     return [path for path in changed if not any(fnmatch(path, pattern) for pattern in scope)]
@@ -228,10 +239,11 @@ def _git(checkout: Path, *args: str) -> str:
     return proc.stdout.decode("utf-8", errors="surrogateescape")
 
 
-def changed_files(checkout: Path, base: str) -> tuple[list[str], bool]:
+def changed_files(checkout: Path, base: str, docs_only: bool = False) -> tuple[list[str], bool]:
     """Files changed since the merge base with `base`, plus uncommitted ones; and whether the tree is dirty."""
     base = github_base.require_base(lambda *args: _git(checkout, *args), base)
-    committed = _git(checkout, "diff", "--name-only", "-z", f"{base}...HEAD").split("\0")[:-1]
+    rename_options = ["--no-renames", "--no-relative", "--ignore-submodules=none"] if docs_only else []
+    committed = _git(checkout, "diff", "--name-only", "-z", *rename_options, f"{base}...HEAD").split("\0")[:-1]
     # Environment contents are generated, including when a candidate changes .gitignore.
     status = _git(
         checkout,
@@ -239,14 +251,14 @@ def changed_files(checkout: Path, base: str) -> tuple[list[str], bool]:
         "--porcelain",
         "-z",
         "--untracked-files=all",
+        *(["--no-renames", "--ignore-submodules=none"] if docs_only else []),
         "--",
-        ":(top,exclude).venv",
-        ":(top,exclude).venv-linux",
+        *([] if docs_only else [":(top,exclude).venv", ":(top,exclude).venv-linux"]),
     )
     entries = iter(status.split("\0")[:-1])
     dirty = []
     for entry in entries:
-        if not entry[3:].startswith("runs/"):
+        if docs_only or not entry[3:].startswith("runs/"):
             dirty.append(entry[3:])
         if "R" in entry[:2] or "C" in entry[:2]:
             next(entries)  # With -z the destination comes first, then the original path.
@@ -386,6 +398,7 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
     parser.add_argument("--base", choices=[github_base.BASE], default=github_base.BASE)
     parser.add_argument(core_gate.REQUIRE_FLAG, help=argparse.SUPPRESS)
     parser.add_argument("--scope", nargs="*", default=[], help="globs every changed file must match")
+    parser.add_argument("--docs-only", action="store_true", help="require the PLAN 52 documentation scope")
     parser.add_argument("--allow-locked", nargs="*", default=[], help="locked files approved to change")
     parser.add_argument("--linux-only", action="store_true", help="no Windows run (Codex code before Vibe)")
     parser.add_argument("--run", type=Path, help="folder for the outputs (default <checkout>/runs/gate)")
@@ -413,11 +426,11 @@ def main(argv: list[str] | None = None, *, installed: bool = False) -> int:
         return 2
 
     try:
-        changed, dirty = changed_files(checkout, args.base)
+        changed, dirty = changed_files(checkout, args.base, args.docs_only)
     except github_base.BaseError as error:
         print(f"GATE REFUSED {error}")
         return 2
-    scope = scope_violations(changed, args.scope)
+    scope = scope_violations(changed, args.scope, docs_only=args.docs_only)
     locked = locked_violations(changed, args.allow_locked)
     core = core_gate.compare(checkout) if invocation is not None and not (scope or locked) else None
     lesson_failures = lesson_evidence.gate_lines(checkout, args.base) if core is not None and changed else []

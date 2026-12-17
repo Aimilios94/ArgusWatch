@@ -10,16 +10,14 @@ from unittest.mock import Mock
 
 import pytest
 
+from checks.locked.orchestrator import test_session_checks as locked_checks
 from scripts import gate, session_checks
 from scripts.session_host import check_clone
-
-from . import test_session_checks as locked_checks
 
 host = locked_checks.host
 COMMIT = locked_checks.COMMIT
 BRANCH = "feat/standard"
 GATE_LINE = "GATE PASS win=1/0/0"
-DOC_SCOPE = {"docs/STATUS.md", "docs/USAGE.md", "DECISIONS.md", "docs/LESSONS.md", "docs/learning/*"}
 HIGH, MEDIUM, LOW = "app.py:3 (load)", "jobs.py:8-11", "doc.md:1"
 ENV_REFUSAL = (
     "GATE REFUSED no Linux venv in this checkout; use: "
@@ -302,7 +300,14 @@ def docs_gate(tmp_path):
 
 def test_docs_only_full_gate_scopes_the_raw_gate(docs_gate, capsys):
     clone, invoke, calls = docs_gate
-    for name in ("docs/STATUS.md", "docs/USAGE.md", "DECISIONS.md", "docs/LESSONS.md", "docs/learning/nested/a b.md"):
+    for name in (
+        "docs/STATUS.md",
+        "docs/USAGE.md",
+        "docs/LESSONS.md",
+        "docs/learning/nested/a b.md",
+        "docs/learning-old/row.md",
+        "docs/roadmap.json",
+    ):
         path = clone / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"updated\n")
@@ -313,15 +318,13 @@ def test_docs_only_full_gate_scopes_the_raw_gate(docs_gate, capsys):
     assert capsys.readouterr().out.splitlines()[:2] == [GATE_LINE, directory.name]
     command = calls[-1]
     assert Path(command[1]).name == "gate.py" and "--linux-only" not in command
-    scope = []
-    for arg in command[command.index("--scope") + 1 :]:
-        if arg.startswith("--"):
-            break
-        scope.append(arg)
-    assert set(scope) == DOC_SCOPE
+    assert "--docs-only" in command
+    assert command[command.index("--scope") + 1] == "--allow-locked"
 
 
-@pytest.mark.parametrize("change", ["docs/PLAN.md", "docs/learning-old/row.md", "delete-code", "rename-code"])
+@pytest.mark.parametrize(
+    "change", ["docs/PLAN.md", "docs/prompts/x.md", "DECISIONS.md", "docs/staged/x.py", "delete-code", "rename-code"]
+)
 def test_docs_only_refuses_outside_changes(docs_gate, change, capsys):
     clone, invoke, calls = docs_gate
     allowed = clone / "docs/STATUS.md"
