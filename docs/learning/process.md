@@ -56,6 +56,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-13 | 2026-12-13T1108_codex-container-mutations (aeb3c47) | test_container_static, test_harvest_stdout | 19/24 | 24/24 | 5 (lock mount target, pip lock path, two platform markers, stdout encoding). One equivalent pip option reorder survived both runs. Windows script and live checks pending. | n/a | 0 |
 | 2026-12-13 | container checks, `scripts/codex_image.ps1` (owner script) | test_image_script | none: no PowerShell in the Codex container | no mutation coverage; only the builder's one check that the owner-command test fails on the pre-fix script (2 of 2 failed) | 0 | n/a | n/a |
 | 2026-12-13 | Shared core 4b.1 mutation-id=M-shared-core-4b1 | test_lesson_evidence.py (test_each_landing, test_unapplied, test_model_scope) | 19/19 | 21/21 | 0 | n/a | n/a (lock pending) |
+| 2026-12-17 | guard-three-fixes | test_guard_chains.py, test_guard_commands.py, test_guard_worktrees.py | 397/490 | 453/500 (90.6% raw, 95.6% excluding 26 equivalents) | 21 survivors counted as non-equivalent (12 platform or spelling cases, 9 other coverage gaps) | unknown | n/a (lock pending) |
 
 ## Credit estimates
 
@@ -130,3 +131,5 @@ The five phase runs report 27/27 kills, including the pilot-limit mutation in bo
 - 2026-12-16 Cost notes: Vibe real catches on the hook 2 high, 1 medium, 2 low (all real) and 3 low on the dashboard; hook independent mutation check about 20 min of Codex for 55 real gaps; one approved scratch-script use for `approved_gate.py prepare` (the old hook blocks its `--move`); two brief-wording stops (about 5 min lost); Codex "turn failed" twice. No paid credits used.
 - 2026-12-16 Exempt PR (PLAN 52, no Vibe review): the 16 Dec closeout on `chore/records-2026-12-16`; paths `DECISIONS.md`, `docs/STATUS.md`, `docs/USAGE.md`, `docs/LESSONS.md` and `docs/learning/`; no rule text changed.
 - 2026-12-16 Mutation checks, launcher (#68), changed lines only: Codex 259/270; builder's own set 256/270 (476 generated, 270 sampled, controls ok), 14 survivors in message wording, boundaries and failure-class branches. Efficiency rules applied: one full gate target (2 runs: the lock head needed its own review), 2 Vibe reviews instead of 1 for the same reason.
+- 2026-12-17 Mutation checks, changed lines: gate docs-list (#70) builder 250/270 (92.6%), Codex 269/300; hook round 4 (eb16a00) Codex 573/633 claimed, Astra 416/506 (82.2%), builder 210/270 (77.8%, 859 generated, controls ok). The coder's own 90% did not hold on an independent set.
+- 2026-12-17 Mutation check, hook three fixes (2c80543): builder 234/270 = 86.7% raw (429 generated, controls ok, proposed tests only; locked hook tests cannot be pointed at a mutant). Below 90%: stopped, no fix round.
