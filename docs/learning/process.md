@@ -56,6 +56,7 @@ One row per mutation check before a lock (PLAN point 33). Dot reads it; 3 locks 
 | 2026-12-13 | 2026-12-13T1108_codex-container-mutations (aeb3c47) | test_container_static, test_harvest_stdout | 19/24 | 24/24 | 5 (lock mount target, pip lock path, two platform markers, stdout encoding). One equivalent pip option reorder survived both runs. Windows script and live checks pending. | n/a | 0 |
 | 2026-12-13 | container checks, `scripts/codex_image.ps1` (owner script) | test_image_script | none: no PowerShell in the Codex container | no mutation coverage; only the builder's one check that the owner-command test fails on the pre-fix script (2 of 2 failed) | 0 | n/a | n/a |
 | 2026-12-13 | Shared core 4b.1 mutation-id=M-shared-core-4b1 | test_lesson_evidence.py (test_each_landing, test_unapplied, test_model_scope) | 19/19 | 21/21 | 0 | n/a | n/a (lock pending) |
+| 2026-12-17 | guard-three-fixes | test_guard_chains.py, test_guard_commands.py, test_guard_worktrees.py | 397/490 | 453/500 (90.6% raw, 95.6% excluding 26 equivalents) | 21 survivors counted as non-equivalent (12 platform or spelling cases, 9 other coverage gaps) | unknown | n/a (lock pending) |
 
 ## Credit estimates
 
