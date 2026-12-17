@@ -72,6 +72,7 @@ Tokens are the figure the tool itself reports (Codex "tokens used", cached input
 | 2026-12-16 | Dot update | relay message, tiny | Claude Sonnet 5.5, medium (planned: same) | n/a | 0 | n/a | n/a |
 | 2026-12-17 | Gate docs-list PR (#70) | host scripts, rules and tests, large | Codex gpt-6.2-sol medium (planned: same); builder fixture fix | 1 of 2 (first run: owner command install pending) | 1 (test fixture) | n/a | n/a |
 | 2026-12-17 | Hook round 4, code (Sol against Astra) | safety hook and tests, hard | Codex gpt-6.2-sol medium (planned: same) | pre-review; review clean; own mutation score 90.5% claimed, builder measured 210/270 (77.8%) | 4th round (owner) | n/a; 5h 0 to 18%, W 29 to 32% | 07:44–08:04 |
+| 2026-12-17 | Hook three fixes (option B), 2c80543 | safety hook and tests, medium | Codex gpt-6.2-sol medium (planned: same); first run stopped on a locked-test conflict (builder's brief) | stopped before gate: builder mutation 234/270 (86.7%), Codex 453/500 raw | 0 | n/a; 5h 0% at both launches, W 35% | 15:17–15:50 |
 | 2026-12-17 | Hook round 4, independent check (Sol against Astra) | check of tests and rule, hard | Codex gpt-6.3-astra medium (planned: same) | n/a; found 78 test gaps and 20 writes the round 3 hook refused; 416/506 (82.2%) | 0 | n/a; 5h 18 to 32%, W 32 to 35% | 08:07–08:20 |
 
 ## Reviews
@@ -94,6 +95,7 @@ Cost: the tool reports $0, so the real cost is the screenshot's: €1.82 → €
 | 2026-12-16 | Gate docs-list lock head (a2b5d1e) | Mistral Large 4, medium, via the worker | 0 | 1 low, false alarm: said `--accept-finding` without `--full` skips the review check; that combination is refused before anything runs | n/a | n/a |
 | 2026-12-17 | Gate docs-list head after command install (e717c8a) | Mistral Large 4, medium, via the worker | 0 | 1 medium, false alarm: said locked tests were written directly; a2b5d1e moves two byte-identical from `checks/proposed/` and replaces the third from there, with the owner's OK. 1 low, false alarm: said docs-only counts ignored `runs/` files; `git status` does not list ignored files and `/runs/` is ignored | n/a | n/a |
 | 2026-12-17 | Hook round 4 head (eb16a00), 2,613 added lines | Mistral Large 4, medium, via the worker | 0 (NO FINDINGS); missed the newly allowed writes Astra found | 0 | 62,862 | n/a (152.19 s) |
+| 2026-12-17 | Hook three fixes (2c80543) | Mistral Large 4, medium, via the worker | 1 low, pre-existing (`vibe config` exemption, unchanged line) | 0 | n/a | n/a |
 
 Scorecard note (owner, 17 Dec): on hook round 4, Astra caught 20 writes into protected folders that Vibe missed.
 
