@@ -3,7 +3,7 @@
 Each add-on states what it records, how it is measured, who reviews it and how it is reverted (AGENTS rule 15).
 
 ## Work order to the MVP (owner, 18 Dec; DECISIONS row of 18 Dec)
-1. Session-ID work in 3 PRs: PR 1 session file and locked-test check (fix round 2 now); PR 2 vault task pages, refresh and stale fixes; PR 3 `/recover`.
+1. Session-ID work (owner, 18 Dec, after parking PR 1): lane L1 comes next; then a tiny session-ID PR replaces PR 1 (built fresh from `github/master`: after the owner's OK in `/start-session` it saves the session ID to `runs/session/current.json` in one atomic write, never before the OK; one read-only command shows the ID or "unavailable" for Dot; if another builder is registered it shows it and asks before replacing it; no close, no `/end-session` change, no closed-session history, no relay counts; half-page brief for approval before any code); then PR 2 vault task pages, refresh and stale fixes; then PR 3 `/recover`. The parked PR 1 and its 9 Astra findings are in `docs/learning/session-state-pr1-parked.md`.
 2. Day and night lanes L1 to L4 (PLAN 59), with `/away-tests` and the nightly fixes (time budget, test timeouts, new commits only, temp-folder "access denied"); these replace the nightly items on the cleanup list below.
 3. C, read-only protection: design first. Astra (high) writes the design, the builder on Opus 5.5 checks it, the owner approves; no code before that approval. After C the builder runs the gate and the lock prepare.
 4. Dashboard A, B, C. 5. Step 5 PRs 4 to 8. 6. Free scout pilot. 7. Step 7. 8. Step 8. 9. Step 9, the MVP.

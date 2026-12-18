@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 22 | 28.86M (n=14) | €5.32 (n=2) | 0.26M (n=10) | 118.4 (n=19) | 2.2 (n=21) | 0.5 (n=20) | 5.2 (n=20) |
+| normal | 22 | 28.86M (n=14) | €5.32 (n=2) | 0.26M (n=10) | 105.7 | 2.2 (n=21) | 0.5 (n=20) | 5.2 (n=20) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -136,3 +136,4 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 | 2026-12-18 | Session state PR 1: state file, launcher locked-test check, relay count | host scripts with tests, medium | Codex gpt-6.2-sol medium (planned: same), 3 runs (1 stopped on my brief) | built; 20+ proposed cases, 766 container tests passed | 0 (+1 mutation round) | n/a | about 6 + 3 min |
 | 2026-12-18 | Session state PR 1, mutation check | check of tests, hard | Codex gpt-6.2-sol medium (planned: same) | 65/128 to 127/128, 1 equivalent | 1 | n/a | about 13 min |
 | 2026-12-18 | Session state PR 1, reviews | review of the final head | Vibe Mistral Large 4 medium (first run cut off, retry clean, 0 findings); Codex gpt-6.3-astra medium | Astra FAIL: 8 findings (3 high) the review and mutation missed | 0 | n/a; Codex 5h 24 to 41% over the day | Astra about 10 min |
+| 2026-12-18 | Session state PR 1 rounds 3, fix4, fix5 (3 runs) and Astra checks | host scripts with tests, hard | Codex gpt-6.2-sol high then medium (planned: medium); gpt-6.3-astra medium for 2 independent checks | run 1 stopped on a conflict in my brief, run 2 the same; fix5 passed; Astra FAIL 9 on 59bc41a | 4 corrective steps | n/a; Codex 5h 27 to 72% over the afternoon | owner parked PR 1 |
