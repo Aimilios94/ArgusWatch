@@ -11,13 +11,37 @@ reader or the three-result idea; change only how the commands use it.
 
 ## Approved behaviour that must not change
 
-* The 19 earlier proposed tests that fail at 2abfeec must pass unchanged. Run the whole proposed set and the locked
+* The 19 earlier proposed tests that fail at 2abfeec: 14 must pass unchanged. Exactly five are changed, as listed in
+  "The five earlier tests" below, and no other earlier test is edited. Run the whole proposed set and the locked
   vault, launcher, step 5 launcher and worker, and shared_core suites first, and list the failing tests.
 * A missing `current.json` still lets the legacy `close` through (locked vault tests).
 * `close` (both kinds), `check`, `set` and `relay` refuse when `current.json` is unreadable and change nothing, with
   the shared "run `session_state.py start` first" line.
 * `show`, `relays` and the vault session line say "unavailable" and never crash.
 * A corrupt file is kept, never deleted.
+
+## The five earlier tests (owner-approved changes; change nothing else in them, delete or weaken nothing)
+
+1. `test_unreadable_source_cannot_be_replaced_without_copy` and `test_start_never_archives_a_linked_current_file`:
+   expect this exact single line on stdout, stderr still empty:
+   `Could not copy corrupt current.json. Close any program using it and run start again. If it still fails, rename runs/session/current.json and run start again.`
+   Their checks that nothing is changed or archived stay. `start` prints exactly that line in both cases.
+2. `test_dashboard_edits_update_current_state[invalid]`: only the legacy `close` part changes, to expect the refusal
+   (shared "run `session_state.py start` first" line) with the input and the state untouched. Its `wait` and `clear`
+   checks stay as they are.
+3. `test_vault_renders_one_escaped_line_only_for_existing_file` and `test_unreadable_current_leaves_dashboard_usable`:
+   only "unknown" becomes "unavailable" for unreadable state (`Session state: unavailable`). Everything else stays.
+
+If any other earlier test conflicts, do not edit it: collect ALL conflicts first, then stop and report them in one list.
+
+## PLAN point 54
+
+`docs/PLAN.md` point 54 must be byte-identical to its text on `refs/remotes/github/master` (restore it:
+`git show refs/remotes/github/master:docs/PLAN.md`). Move the two session-state bullets (builder session state, and
+the launcher locked-test check if it is still there; it moved to `feat/locked-test-check`, so drop that one) into a
+new numbered point 60 after point 59, titled "Builder session state (18 Dec 2026)", keeping the same facts and the
+learning-hook words (what is recorded, how measured, who reviews, how reverted). Run
+`scripts/lesson_evidence.py --base <github/master sha>` and report the result; lesson L-20261213-06 must stay applied.
 
 ## What to change
 
@@ -37,7 +61,7 @@ reader or the three-result idea; change only how the commands use it.
 
 ## Tests
 
-* The 19 earlier tests pass unchanged. If one of them conflicts with points 1 to 3, STOP and name it; do not edit it.
+* 14 of the 19 earlier tests pass unchanged; the other five change only as listed above. Any further conflict: collect them all and stop with one list.
 * Of the 27 new tests from the previous run, change only those that expect `start`, `wait` or `clear` to refuse where
   points 1 and 2 say otherwise. List each changed test with a one-line reason in the summary. All others stay
   unchanged.
@@ -53,8 +77,7 @@ reader or the three-result idea; change only how the commands use it.
 * Edit command sources in `shared_core/` and regenerate `docs/generated/`.
 * New or changed tests go in `checks/proposed/session_state/` only. Never change a test to make it pass, except the
   named 27-set ones above.
-* Stop only if one of the 19 earlier tests or a locked test expects `start` on an unreadable file to refuse, or
-  `wait`/`clear` to refuse; name it.
+* Stop only if a locked test conflicts, or an earlier test outside the five conflicts; name them all in one list.
 
 ## Mutation
 
