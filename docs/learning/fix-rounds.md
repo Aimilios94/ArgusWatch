@@ -2,6 +2,8 @@
 
 AGENTS rule 29. One row per task that needed a fix round. Cap: 150 lines. Each fix run also notes in its row whether earlier proposed tests broke (target 0; L-20261218-01).
 
+From 18 Dec (ladder, PLAN 61): one row per round, in the table's last column text: task type, model, effort, round, cause (brief or work) and result, plus "variants: yes/no". Older rows keep their format.
+
 | Date | Task | Task kind | Model | Fix rounds | Chosen after round 2 | Worked? |
 |------|------|-----------|-------|------------|----------------------|---------|
 | 2026-12-13 | Guide rename (#56) | rule and fence change with tests | Codex GPT-6.2 Sol medium | 2 (pointer test, guard cases) | before the rule | gate passed |
