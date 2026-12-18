@@ -14,9 +14,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 if __package__:
+    from . import tree_run
     from .github_base import BASE, MAIN
     from .session_tasks import Refused, atomic_write, plain, runs_lock
 else:
+    import tree_run
     from github_base import BASE, MAIN
     from session_tasks import Refused, atomic_write, plain, runs_lock
 
@@ -24,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SESSION = "runs/session"
 STAGES = ("quick_check", "review", "gate", "waiting_owner")
 ROTATE_AT = 2000
+RUFF_TIMEOUT_S = 120
+PYTEST_TIMEOUT_S = 900
 FOOTER = "Quick check only: the full gate per PR still runs."
 SOURCE_SUFFIXES = {".py", ".ps1", ".sh", ".cmd", ".bat", ".vbs", ".sql", ".mako", ".js", ".jsx", ".ts", ".tsx"}
 RECORD_KEYS = {"date", "branch", "head", "stage", "seconds", "result"}
@@ -52,9 +56,9 @@ def unindexed_renames(root, deleted, untracked):
         for side, paths in (("old", deleted), ("new", untracked)):
             (scratch / side).mkdir()
             for path in paths:
-                source = root / path
-                if source.name.casefold() == ".env":
+                if any(part.casefold().startswith(".env") for part in Path(path).parts):
                     continue
+                source = root / path
                 if side == "new" and (source.is_symlink() or not source.is_file()):
                     continue
                 target = scratch / side / path
@@ -325,8 +329,14 @@ def report(root):
 
 
 def run_tool(root, command):
+    timeouts = {"ruff": RUFF_TIMEOUT_S, "pytest": PYTEST_TIMEOUT_S}
+    tool = command[2] if len(command) >= 3 and command[1] == "-m" else None
+    timeout = timeouts.get(tool)
     try:
-        return subprocess.run(command, cwd=root, check=False).returncode
+        return tree_run.run(command, cwd=root, check=False, timeout=timeout).returncode
+    except subprocess.TimeoutExpired:
+        print(f"QUICK FAIL: {tool} timed out after {timeout} seconds")
+        return 1
     except OSError:
         print("Could not start check tool.")
         return 1
