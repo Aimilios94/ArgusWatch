@@ -43,6 +43,19 @@ new numbered point 60 after point 59, titled "Builder session state (18 Dec 2026
 learning-hook words (what is recorded, how measured, who reviews, how reverted). Run
 `scripts/lesson_evidence.py --base <github/master sha>` and report the result; lesson L-20261213-06 must stay applied.
 
+## Clarifications after the second stop (owner's words win; no extra earlier test is edited)
+
+* `relay` on an unreadable `current.json` refuses "as now": it keeps printing `Relay count unavailable.` The shared
+  "run `session_state.py start` first" line applies to `close` (both kinds), `check` and `set` only. The 18 `relay`
+  cases of `test_relay_counts.py` and the `relay` expectation of `test_current_reader.py::test_state_writers_preserve_unreadable_state_and_task_list` stay unchanged.
+* The long instruction line (see "The five earlier tests", item 1) is printed only where the two approved tests need
+  it: `start` refusing because the existing `current.json` cannot be READ (permission or I/O error) or is a link or not
+  a regular file. Where the bytes were read but the COPY or the archive destination fails, keep the existing short
+  line `Could not copy corrupt current.json.` so the four tests
+  `test_recovery_keeps_original_until_copy_and_replace_succeed[copy]`, `[archive]`,
+  `test_recovery_refuses_an_unsafe_archive_destination` and
+  `test_failed_archive_copy_closes_temporary_file_before_removal` pass unchanged.
+
 ## What to change
 
 1. **`start`** on an unreadable `current.json`: if it is a regular file whose bytes can be read, COPY it to
