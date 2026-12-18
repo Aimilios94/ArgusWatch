@@ -12,10 +12,18 @@ minutes, the new one waiting in "Created", and a throwaway gate container stuck 
 
 ## Fix, in this order
 
-1. The owner closes and reopens Docker Desktop (agents never do this). Other services come back on their own;
-   start any that stay down with `docker compose start`.
-2. If the container is still stuck, stop and ask the owner. `wsl --shutdown` needs the owner's own approval.
-3. Then run the recreate again: `docker compose --project-directory C:/Projects/ArgusWatch -p arguswatch -f <compose file> up -d --no-deps --force-recreate <service>`.
+Closing the window is not a restart: Docker keeps running in the tray. The owner does all of this (agents never
+restart Docker):
+
+1. Whale icon in the tray, then "Quit Docker Desktop".
+2. `wsl --shutdown` (only with the owner's own OK each time).
+3. Reopen Docker Desktop and check that the uptimes of the other containers have reset.
+4. Remove the dead container with `docker rm -f <full id>` (get it with `docker ps -a --no-trunc`); remove only that
+   container, never `-v`, and never any container that belongs to another project.
+5. If it is still stuck, stop and ask the owner. Never delete container folders by hand.
+6. Then run the recreate again:
+   `docker compose --project-directory C:/Projects/ArgusWatch -p arguswatch -f <compose file> up -d --no-deps <service>`.
+   The new container must be named `arguswatch-<service>-1`.
 
 ## Never
 
