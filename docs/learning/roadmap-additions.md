@@ -75,3 +75,4 @@ Text-reading allowances failed three independent checks. None of the code below 
 - Tighten the Codex `deny_read` test so an extra wildcard fails (locked; normal lock approval).
 - Hook round 4: add `approved_gate.py prepare` (with its `--move` arguments) to the must-stay-allowed corpus, so the guard stops blocking the lock helper (owner, 16 Dec).
 - Gate: when a pending command install comes from the PR's own command changes, say so clearly and name the branch worktree and head to install into, before the merge (owner, 17 Dec; found on feat/gate-docs-list).
+- Session-state PR 1, Astra finding 4 (18 Dec): swapping `runs/session` for a link between the path check and the write redirects the write; needs another process on the PC. Same helpers as before this PR. Owner: known limit, review 24 Dec; C may cover it.

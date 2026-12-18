@@ -2,7 +2,7 @@
 ## For me
 - Where we are: #72 merged. Session-ID PR 1 is on `feat/session-state` (1b1485a, not pushed): review clean, Astra FAIL (8).
 - What's next: fix round 2 (your yes), review and Astra again, lock the tests, install 2 commands, gate, push, Draft PR.
-- What waits for you: yes or no on fix round 2; on 21 Dec the vault check.
+- What waits for you: round 2 is approved (Sol medium, findings 1, 2, 3, 5, 6, 7, 8; finding 4 a known limit, review 24 Dec); you start it in a fresh session; on 21 Dec the vault check.
 - Costs: Codex 5h 41%, week 46% (18 Dec); Claude 5h 17%, week 13% (at session start); no paid credits.
 - Open risks: the known hook limits (`docs/learning/roadmap-additions.md`, Option C).
 Date: 2026-12-18. Records branch `chore/records-2026-12-18` (local), no open PR.
