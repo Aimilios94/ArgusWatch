@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import types
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -587,6 +588,48 @@ def supplemental_sites(tree):
         yield "docs", f"X{index:02d}", relative, line, mutant, old, new
 
 
+PER_MUTANT_TIMEOUT = 900
+ZOMBIE_LIMIT = 500
+
+
+def zombies():
+    """Count zombie processes in this container (Linux only; 0 elsewhere)."""
+    count = 0
+    for status in Path("/proc").glob("[0-9]*/status"):
+        try:
+            if "State:\tZ" in status.read_text(errors="replace"):
+                count += 1
+        except OSError:
+            continue
+    return count
+
+
+def run_group(command, cwd):
+    """Run one test command in its own process group; always kill the whole group, with a timeout."""
+    count = zombies()
+    if count > ZOMBIE_LIMIT:
+        raise SystemExit(
+            f"Stopping: {count} zombie processes in the container (limit {ZOMBIE_LIMIT}). "
+            "The container's PID 1 does not reap them; restart it (or add init: true) and rerun."
+        )
+    process = subprocess.Popen(
+        command, cwd=cwd, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True
+    )
+    try:
+        output, _ = process.communicate(timeout=PER_MUTANT_TIMEOUT)
+        code = process.returncode
+    except subprocess.TimeoutExpired:
+        code = 124
+        output = b"timeout\n"
+    finally:
+        try:
+            os.killpg(process.pid, 9)
+        except (ProcessLookupError, PermissionError):
+            pass
+        process.wait()
+    return types.SimpleNamespace(stdout=output, returncode=code)
+
+
 def run_tests(tree, targets, log):
     remaining = [target for target in targets if target not in GATE]
     groups = [[PROPOSED, *remaining]]
@@ -595,14 +638,7 @@ def run_tests(tree, targets, log):
     codes = []
     with log.open("wb") as stream:
         for index, paths in enumerate(groups):
-            result = subprocess.run(
-                [*TEST, *paths, "--basetemp", str(tree / f"test-tmp-{index}")],
-                cwd=tree,
-                env=ENV,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                check=False,
-            )
+            result = run_group([*TEST, *paths, "--basetemp", str(tree / f"test-tmp-{index}")], tree)
             stream.write(result.stdout)
             codes.append(result.returncode)
     incomplete = next((code for code in codes if code not in (0, 1)), None)
