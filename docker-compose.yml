@@ -184,6 +184,7 @@ services:
     build: ./docker/codex
     image: arguswatch-codex:local
     restart: unless-stopped
+    init: true
     depends_on:
       cli-auth-init:
         condition: service_healthy
@@ -205,6 +206,7 @@ services:
         limits:
           cpus: "4"
           memory: 4g
+          pids: 2048
     healthcheck:
       test: ["CMD", "test", "-f", "/home/agent/.ready"]
       interval: 10s
