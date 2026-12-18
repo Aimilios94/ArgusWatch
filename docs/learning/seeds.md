@@ -86,3 +86,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - #66; `runs/2026-12-15T2200_obsidian-dashboard/brief.md`; base 34464df.
 - #68; `runs/2026-12-16T1956_launcher-summary/`; base 4aeb58e.
 - #70; `runs/2026-12-16T2040_gate-docs-list/`; base 850554e.
+- Day and night lanes (PLAN 59, 18 Dec): `docs/plans/day_night_lanes_design.md`; data: per-day stage times, night green/flaky/failed counts, Codex idle time, waiting share; collected from L1 onward, nothing yet.

@@ -85,6 +85,7 @@ One row per session: the starting token overhead noted by /start-session (the us
 | 2026-12-15 | 6b16ef3 (#64 and closeout) | 6,300 | est.: auto-loaded files, characters / 4 |
 | 2026-12-16 | 34464df (#66 and closeout) | 6,500 | est.: auto-loaded files, characters / 4 |
 | 2026-12-17 | 022d2146 (#68 to #72) | 6,100 | est.: auto-loaded files, characters / 4 |
+| 2026-12-18 | ee920231 (session state PR 1, not pushed) | 6,200 | est.: auto-loaded files, characters / 4 |
 
 Claude paid credits (6 Dec): the first €20 is spent (last €9.36 = the 5/6 Dec end-session and the 6 Dec start); a second €20 bought, €19.91 left at the start of the budget-mode session. Weekly 100%, session 0% at its start.
 
