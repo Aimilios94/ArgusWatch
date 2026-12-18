@@ -242,3 +242,22 @@ Review size and time rows:
 | 2026-12-13 | 4b.1 (fcf47f4), attempt 2: INTERRUPTED, no verdict | Mistral Large 4, medium, via the worker | n/a | n/a | 124,907 | 104.11 s |
 | 2026-12-13 | 4b.1 (08e8952), attempt 3 | Mistral Large 4, medium, via the worker | NOT CLEAN: 1 medium (mutation score check accepts survivors), 1 low (Python 3.12 dump strings, already listed) | 0 | 78,123 | 245.42 s |
 | 2026-12-13 | 4b.1 fix (6c4b1e8): CLEAN | Mistral Large 4, medium, via the worker | 2 low (Python 3.12 dump strings; an unchanged applied lesson is not re-verified) | 0 | 71,764 | 183.72 s |
+
+## Tasks, moved 17 Dec
+
+| Date | Task | Type, size | Model, effort | Gate passes | Fix rounds | Tokens or % | Start–end (UTC) |
+|------|------|------------|---------------|-------------|------------|-------------|------|
+| 2026-12-13 | Step 4b.2: harvest, alarms, gate lesson enforcement, evidence re-verification | implementation and tests, large | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 503 passed, 3 skipped; 46/46 mutations killed | 0; one builder wording fix | 187,883; 5h 32% -> 52% | 13:33:59–13:54:01 |
+| 2026-12-13 | PR #55 (4b.1): full gate on ad84d34 PASS (win 1371/0/44, linux 1393/0/22, CORE PASS), run by the owner because the guard refused the builder's command | gate, small | Claude Sonnet 5.5 medium (PR), owner (gate) | PASS | 0 | n/a | n/a |
+| 2026-12-13 | 4b.2 follow-up: reworded lessons need evidence; PR number on every usage row | implementation and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 172 passed, 2 skipped, plus 78 locked; 14/14 mutations killed | 0 | 74,982; 5h 52% -> 57% | 14:26:38–14:32:22 |
+| 2026-12-13 | 4b.2: a removed lesson needs a retire record; new cases in their own test file | fix and tests, small | Codex GPT-6.2 Sol, medium (planned: same) | pre-review; container 186 passed, 2 skipped; 11/11 mutations killed | 0 | 198,611; 5h 57% -> 67% | 14:50:07–15:05:10 |
+| 2026-12-13 | Step 5 design (#60) | design, large | Codex gpt-6.2-astra high (planned gpt-6.3-astra, refused by CLI 0.174.0), revision gpt-6.2-sol medium; Claude Sonnet 5.5 medium builder | 1 of 1 | 0 | 101,262 + 67,515; builder 120,489 | 18:54-19:26 |
+
+## Log lines, moved 17 Dec
+
+- 2026-12-13 16:10–16:15 UTC, fence rule fix (small, rule text and two tests), Codex GPT-6.2 Sol medium planned and actual, 72,790 tokens, 5h 0% -> 6%, 8/8 mutations. Start log: 100% left, 300 min to reset, usual cost about 6%.
+- 2026-12-13, review of rename head a5e913d: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 medium (builder: false positive, proposed tests are not collected by the gate) and 3 low (on lines copied from the locked test), 133 s, prompt 121,407 characters.
+- 2026-12-13 16:30–16:34 UTC, guard test mutation check (small), Codex GPT-6.2 Sol medium, 110,648 tokens, 5h 6% -> 10%, 24/28. Start log: 94% left, about 280 min to reset, usual cost about 6%.
+- 2026-12-13 16:36–16:41 UTC, guard test fix round, Codex GPT-6.2 Sol medium, 5h 10% -> 15%, 41/42, tokens n/a. Start log: 90% left, about 270 min to reset, usual cost about 6%.
+- 2026-12-13, review of locked head 7c5285d (PR #56): Vibe mistral-large-4-0 medium, CLEAN, 3 low (1 false positive on lock moves), 131 s, prompt 100,751 characters. Gate PASS by the owner.
+- 2026-12-13 17:15–17:20 UTC, shared core 4b.3 container checks (medium), Codex GPT-6.2 Sol medium planned and actual, 164,767 tokens, 5h 15% -> 23%, 4/11 mutations, design gaps reported. Start log: 85% left, about 235 min to reset, usual cost about 6%.

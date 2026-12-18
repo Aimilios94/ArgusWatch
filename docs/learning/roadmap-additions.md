@@ -43,6 +43,18 @@ Mode recommendation by task type (from Dot); start-up context size as a watched 
 ## Step 5 PR 4
 Includes L-20261215-01 (coder template) and the mutation-score lesson.
 
+Also in PR 4 (owner, 17 Dec): the coder brief template always carries the builder's mutation script and mutant set (same seed, same sample, same test set), so coder and builder score the same 270. The script becomes a tracked file under `scripts/`. Records both scores per task in `docs/learning/process.md`; measured by the gap between them (target 0); reviewed at `/end-session` and in Dot's 5-day review; revert: drop the template line and the script. All coders (rule 21); Vibe reviews it; Dot unchanged. Until it lands, every brief that asks for a mutation check includes the script.
+
+## Option C known limits (inputs for the design)
+Text-reading allowances failed three independent checks. None of the code below is installed.
+- Astra's five bypasses of the `&&` chain change (17 Dec), each hiding a protected write: a quoted `#` comment hiding the next line; a backslash before a CRLF; a PowerShell `( )` expression; a quoted fragment inside an option (`--out"put"=`); write options of pytest and ruff (`--junitxml=`, `--basetemp`, `--add-noqa`, `-o`).
+- Astra on the two-fix version (17 Dec): the hook strips the command before matching, so a leading no-break space or CR before `uv` is accepted while Bash runs a different program name. Any future exact-form allowance must match the raw command.
+- Installed hook: the 20 variable and working-directory writes from Astra's round 4 check; `checks/./locked`, `docs/../.claude`; `vibe config` without `--worktree`; plain `git mv` accepts another locked name.
+- Still blocked for agents until C: the lock helper's `prepare` step (the owner runs it); file tools may still edit `.claude/commands/`.
+
+## Day/night design
+- Night-lane check (owner, 17 Dec; PLAN 58): an Astra independent check is required for every hook, gate, lock or security PR; its result goes into the morning report.
+
 ## Cleanup list additions
 - Launcher checks a brief against the locked tests (owner, 17 Dec; the miss happened twice): before a Codex run, `launch_task.py` searches `checks/locked/` for the paths and commands the brief names and lists the hits for the builder to confirm. Goes into the session-ID PR. Records hits and confirmations per launch in `runs/task-launcher/`; measured by runs stopped on a locked-test conflict (target 0); reviewed at `/end-session` and in Dot's 5-day review; revert: restore the launcher from git. Review 24 Dec.
 - Moved from STATUS on 17 Dec (30-line cap):
