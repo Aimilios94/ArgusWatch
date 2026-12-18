@@ -1,6 +1,6 @@
 # Fix rounds
 
-AGENTS rule 29. One row per task that needed a fix round. Cap: 150 lines.
+AGENTS rule 29. One row per task that needed a fix round. Cap: 150 lines. Each fix run also notes in its row whether earlier proposed tests broke (target 0; L-20261218-01).
 
 | Date | Task | Task kind | Model | Fix rounds | Chosen after round 2 | Worked? |
 |------|------|-----------|-------|------------|----------------------|---------|

@@ -16,3 +16,6 @@
 - After `git checkout <commit> -- <files>` run `git restore --staged <files>`; check `git status --short` before every commit.
 - Edit text holding backslashes with the Edit tool or a Python script, never sed.
 - Before resolving an add/add conflict, diff both versions and check the result against master.
+- Every fix brief has a section "Approved behaviour that must not change" and a stop condition: all existing proposed tests pass unchanged unless the brief names them. The summary says whether earlier tests broke.
+- Brief stop conditions: word them "stop only if a locked test expects X to be allowed (or refused)".
+- Change `shared_core/rules/agents.md`, then `generate_core.py --write` and `--check`; never edit `AGENTS.md`.
