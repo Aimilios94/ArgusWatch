@@ -51,3 +51,5 @@ Cap: 150 lines.
 | 2026-12-18 | skipped-cell | 2026-12-16 2026-12-16T1956_launcher-summary/My minutes | 'n/a' not in the agreed format |
 | 2026-12-18 | skipped-cell | 2026-12-17 2026-12-16T2040_gate-docs-list/My minutes | 'n/a' not in the agreed format |
 | 2026-12-18 | skipped-cell | 2026-12-17 2026-12-18T0025_guard-two-fixes/My minutes | 'n/a' not in the agreed format |
+| 2026-12-18 | skipped-cell | 2026-12-18 2026-12-18T2219_harvest-archive/Claude % | 'T n/a' not in the agreed format |
+| 2026-12-18 | skipped-cell | 2026-12-18 2026-12-18T2230_quick-check/Claude % | 'T n/a' not in the agreed format |

@@ -261,3 +261,8 @@ Review size and time rows:
 - 2026-12-13 16:36–16:41 UTC, guard test fix round, Codex GPT-6.2 Sol medium, 5h 10% -> 15%, 41/42, tokens n/a. Start log: 90% left, about 270 min to reset, usual cost about 6%.
 - 2026-12-13, review of locked head 7c5285d (PR #56): Vibe mistral-large-4-0 medium, CLEAN, 3 low (1 false positive on lock moves), 131 s, prompt 100,751 characters. Gate PASS by the owner.
 - 2026-12-13 17:15–17:20 UTC, shared core 4b.3 container checks (medium), Codex GPT-6.2 Sol medium planned and actual, 164,767 tokens, 5h 15% -> 23%, 4/11 mutations, design gaps reported. Start log: 85% left, about 235 min to reset, usual cost about 6%.
+- 2026-12-13 17:21–17:26 UTC, 4b.3 fix round 1 (small), Codex GPT-6.2 Sol medium, 84,339 tokens, 5h 23% -> 29%, 7/7. Start log: 77% left, about 230 min to reset, usual cost about 6%.
+- 2026-12-13, review of step 4b head 94065ba: Vibe mistral-large-4-0 medium, CLEAN, 1 low (print encoding in the retirement helper), 289 s of a 300 s limit, prompt 182,012 characters.
+- 2026-12-13, review of locked step 4b head 60a355b: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 high (real: lesson evidence cited the proposed test path, emptied by the lock), 2 low, 161 s, prompt 192,409 characters.
+- 2026-12-13, review of step 4b head 12ac454 after fix round 2: Vibe mistral-large-4-0 medium, CLEAN, no findings, 193 s, prompt 192,848 characters.
+- 2026-12-13, review of records head de42d1a (PR #58): Vibe mistral-large-4-0 medium, CLEAN, no findings, 84 s, prompt 107,339 characters. Gate PASS by the builder.

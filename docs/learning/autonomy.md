@@ -46,3 +46,5 @@ AGENTS rule 28. One row per step; `asked` or `alone`. Cap: 150 lines.
 | 2026-12-17 | hook two fixes | Night run: Codex run, commit, reviews, tests, mutation, Astra check, drop on failure | alone (rule set by the owner beforehand) | none |
 | 2026-12-17 | #72 | Records, rule change, review and gate overnight (alone); push and PR (asked) | asked and alone | generated file edited directly, caught by review |
 | 2026-12-18 | Session state PR 1 | Branch, briefs, 4 Codex runs, mutation check, review retry, Astra launch, local commits, STATUS (alone); fix round 2 (asked) | alone and asked | first brief stopped Codex on a locked page snapshot (my wording) |
+| 2026-12-18 | #77 harvest archive | Vibe review, gate, Codex launch, commit in the clone, dropping Codex's record edits from the code commit, rebase after master moved (alone); both push questions (asked) | alone and asked | none |
+| 2026-12-18 | #78 quick check | fix round 1 brief and launch, rebase of the coder branch, Vibe, gate, real run, push and PR after the owner's standing OK (alone); push scope (asked) | alone and asked | first launch refused after master moved; fixed by a rebase |

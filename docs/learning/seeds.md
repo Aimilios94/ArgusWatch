@@ -88,3 +88,4 @@ One line per merged PR: task; spec path; base commit. Spec paths under `runs/` a
 - #70; `runs/2026-12-16T2040_gate-docs-list/`; base 850554e.
 - Day and night lanes (PLAN 59, 18 Dec): `docs/plans/day_night_lanes_design.md`; data: per-day stage times, night green/flaky/failed counts, Codex idle time, waiting share; collected from L1 onward, nothing yet.
 - Brief template and tiny session-ID PR (18 Dec): `docs/plans/brief_template.md`, `docs/learning/session-state-pr1-parked.md`; data: Astra findings and fix rounds per PR, earlier tests broken per fix run; collected from the next PR onward, nothing yet.
+- Fix-round ladder (PLAN 61, 18 Dec): `docs/learning/fix-rounds.md` (round, effort, cause brief or work); data: rounds per PR, rounds that reach step (c), brief-caused rounds; collected from the next PR onward; first rows already: quick check (1 round, brief cause).
