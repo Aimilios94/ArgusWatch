@@ -1,6 +1,6 @@
 # Brief: quick check fix round 1 (two lows from the Vibe review)
 
-Branch `feat/quick-check`, start head 43da31e (full SHA from the launcher). Coder: Codex GPT-6.2 Sol, medium (rule 29: round 1 uses the routed model and effort). Cause of the round: the brief (it did not ask for child timeouts or the `.env*` rule). Check: Vibe on the final head, then the full gate; no Astra.
+Branch `feat/quick-check`, start head 7b68f33 (43da31e rebased onto the new github/master; full SHA from the launcher). Coder: Codex GPT-6.2 Sol, medium (rule 29: round 1 uses the routed model and effort). Cause of the round: the brief (it did not ask for child timeouts or the `.env*` rule). Check: Vibe on the final head, then the full gate; no Astra.
 
 ## Smallest version that gives the owner the benefit
 
@@ -27,8 +27,8 @@ All 36 proposed tests in `checks/proposed/quick_check/` pass unchanged (the summ
 
 ## Tests, mutation, report
 
-New tests added to `checks/proposed/quick_check/` (existing tests unchanged), each failing on 43da31e: a fake child that sleeps past a tiny limit gives FAIL with the reason, the tree is killed (the child's own child is also gone) and no PASS; ruff timeout and pytest timeout each; a logging failure during a timeout does not change FAIL; a fake `.env`, `.env.local` and `sub/.ENV.prod` (made in a temp repo, never a real file) are not copied into the scratch folder (assert on the scratch folder contents or the copy calls) while a normal renamed file still is detected. Mutation script on the lines changed in this round, at least 90%, with count. Four-line summary and `## Usage` block; say whether earlier tests broke.
+New tests added to `checks/proposed/quick_check/` (existing tests unchanged), each failing on 7b68f33: a fake child that sleeps past a tiny limit gives FAIL with the reason, the tree is killed (the child's own child is also gone) and no PASS; ruff timeout and pytest timeout each; a logging failure during a timeout does not change FAIL; a fake `.env`, `.env.local` and `sub/.ENV.prod` (made in a temp repo, never a real file) are not copied into the scratch folder (assert on the scratch folder contents or the copy calls) while a normal renamed file still is detected. Mutation script on the lines changed in this round, at least 90%, with count. Four-line summary and `## Usage` block; say whether earlier tests broke.
 
 ## Learning hook (AGENTS rule 15)
 
-A `fix-rounds.md` row for this round (task type, model, effort, round 1, cause brief, result, variants yes/no) goes in the summary, not in the code commit; records are added by the builder in a records PR. Measured by Vibe lows on the next quick-check-style script. Reviewed in the 5-day workflow review. Revert: restore 43da31e.
+A `fix-rounds.md` row for this round (task type, model, effort, round 1, cause brief, result, variants yes/no) goes in the summary, not in the code commit; records are added by the builder in a records PR. Measured by Vibe lows on the next quick-check-style script. Reviewed in the 5-day workflow review. Revert: restore 7b68f33.
