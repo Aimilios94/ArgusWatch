@@ -307,9 +307,13 @@ def _append_rows(path, rows, out, *, write, header="", budget=3, cap=150):
         )
 
 
+def _logged_alarms(path: Path) -> list[dict[str, str]]:
+    return table(_read(path.with_name("alarms-archive.md")), "Date") + table(_read(path), "Date")
+
+
 def record_lesson_alarms(root, today, alarms):
     path = root / "docs/learning/alarms.md"
-    seen = {(row["Alarm"], row["Subject"]) for row in table(_read(path), "Date")}
+    seen = {(row["Alarm"], row["Subject"]) for row in _logged_alarms(path)}
     rows, out = [], []
     for alarm, subject, message in alarms:
         key = (alarm, _cell(subject))
@@ -340,7 +344,7 @@ def check(
 ) -> list[str]:
     learning = root / "docs" / "learning"
     alarms_file = learning / "alarms.md"
-    logged = table(_read(alarms_file), "Date")
+    logged = _logged_alarms(alarms_file)
     seen = {(row.get("Alarm", ""), row.get("Subject", "")) for row in logged}
     dot = _read(learning / "dot.md")
     false_rows = table(dot[dot.find("## False alarms") :], "Date") if "## False alarms" in dot else []
@@ -356,7 +360,13 @@ def check(
             and not harvest_signals.PR.fullmatch(row.get("PR id", ""))
         ):
             out.append(f"ERROR USAGE.md data row {index}: missing or invalid PR number (expected #123).")
-    findings, finding_notes = harvest_signals.recurring(harvest_signals.finding_rows(_read(learning / "findings.md")))
+    # Older findings come first so moving them preserves the recurrence subject.
+    findings, finding_notes = harvest_signals.recurring(
+        [
+            *harvest_signals.finding_rows(_read(learning / "findings-archive.md")),
+            *harvest_signals.finding_rows(_read(learning / "findings.md")),
+        ]
+    )
     losses, loss_notes = harvest_signals.event_losses(root)
     trends, trend_notes = [], []
     if any(line.startswith("| Date | Run |") and " | PR id |" in line for line in usage_text.splitlines()):
