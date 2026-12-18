@@ -29,8 +29,6 @@ Rounds past a loop's limit (AGENTS rule 10), each with the user's yes. Dot's 5-d
 
 ## Pilot exceptions
 
-- 2026-12-08: The owner ran the patched host launcher from commit `0d183e6` on Windows before Vibe reviewed it. This was a safety-only exception to test the review tool itself with the capped probe. The probe hit its deadline with no recorded model usage. The candidate review and full gate remain pending.
-- 2026-12-08: The owner approved a safety-only Windows run of the patched Codex session launcher before Vibe review. Scope is startup isolation and tool inventory verification. The host copy and live restart are pending.
 
 ## Mutation checks
 
@@ -82,10 +80,7 @@ The user's claude.ai planning chat uses the same credits: log its share separate
 
 One line per change: name: before → after; how it helps; how it's measured.
 
-- 2026-12-12 Shared-core generation: hand-maintained pilot briefs → indexed sources and per-output SHA-256 digests. The builder and Dot review changed or stale outputs during closeout and the five-day review. Measure reproducibility, selective updates and pilot brief lengths. Revert the generation and prompt commit to restore the prior briefs.
-- 2026-12-12 HARNESS CHANGES: step 4 phase report: file list from the coder's memory → from `git diff --stat`, with the builder's `git diff --stat` as the source of truth; stops wrong change summaries; measured by report vs diff mismatches per phase (0 expected).
 
-- 2026-12-12 Shared-core delivery and migration: separate prompt prose and manual copies → generated role bodies and an owner migration bound to the reviewed SHA and operation digest; measure guide and format duplication, selective installs and exact-byte restoration in the Windows rehearsal; builder reviews the copy evidence and Dot reviews drift at the five-day check; revert the phase and restore the prior installed copies by receipt.
 - 2026-12-12 Phase 4a.3 mutation check: 5/5 killed for the pilot bound, roster aliases, review format assembly, expected head and staged copy verification. All five killed on the first mutation run. Codex tokens n/a.
 - 2026-12-12 HARNESS CHANGES: coder phase template: silent on host runs → "Ruff and any Windows-only test: never on the host; report them as not run"; keeps unreviewed Codex work off the host (rule 11); measured by rule-11 deviations per phase (0 expected).
 - 2026-12-12 HARNESS CHANGES: coder phase report: a skipped test could be reported as passed → skipped tests are reported as skipped, with where each test ran; stops false coverage claims; measured by report vs gate skip list mismatches per phase (0 expected).
@@ -136,3 +131,6 @@ The five phase runs report 27/27 kills, including the pilot-limit mutation in bo
 - 2026-12-17 HARNESS CHANGE: security PRs checked by code review and mutation only -> also a required Astra independent check (AGENTS rule 11, PLAN 58); helps: it found what both missed, twice; measured by its findings the others missed.
 - 2026-12-17 Mutation check, hook two fixes (bdc09ec): builder and Codex both 104/114 = 91.2% on the same script, all mutants run. The independent check still found 1 unintended allowance.
 - 2026-12-17 Shared-core counts, 16 to 17 Dec: 27 checks and 14 writes, 3 checks with drift (mid-edit or pending install), 2 failed writes, 0 missed stale files, 0 owner-pending copies at the end.
+- 2026-12-18 HARNESS CHANGES: day and night lanes (day: quick checks, one gate, mutation only for risky code; night: full mutation, Astra, reruns, morning report, risky PRs as Draft until their night checks pass) approved as a design, built in 4 PRs, current rules stay until each part lands; helps: less waiting; measured by the owner's waiting share per PR (target under 25%); PLAN 59, 4 DECISIONS rows.
+- 2026-12-18 Mutation check, session state (638faea): Codex Sol 65/128 before its test round, 127/128 after, 1 equivalent survivor; the independent check still found 8 issues (3 high), third time it beat code review and mutation.
+- 2026-12-18 Shared-core counts, 17 to 18 Dec: 20 checks and 14 writes, 2 checks with drift, 2 failed writes, 4 stale files seen, 0 owner-pending copies.

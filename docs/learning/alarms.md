@@ -45,3 +45,9 @@ Cap: 150 lines.
 | 2026-12-17 | usage-claude | 2026-12-16T1956_launcher-summary | 2026-12-16T1956_launcher-summary: T usage 2.08e+07 vs median 9.8e+06 of earlier runs |
 | 2026-12-17 | usage-claude | 2026-12-18T0025_guard-two-fixes | 2026-12-18T0025_guard-two-fixes: T usage 3.17e+07 vs median 1.02e+07 of earlier runs |
 | 2026-12-17 | fix-rounds | 2026-12-18T0025_guard-two-fixes/run | 2026-12-18T0025_guard-two-fixes: run needed 4 fix rounds |
+| 2026-12-18 | lesson-unapplied | L-20261213-05 | L-20261213-05: A materially revised lesson must advance its rev tag. |
+| 2026-12-18 | lesson-unapplied | L-20261213-09 | L-20261213-09: A materially revised lesson must advance its rev tag. |
+| 2026-12-18 | lesson-unapplied | L-20261216-02 | L-20261216-02: A reworded lesson needs verified evidence. |
+| 2026-12-18 | skipped-cell | 2026-12-16 2026-12-16T1956_launcher-summary/My minutes | 'n/a' not in the agreed format |
+| 2026-12-18 | skipped-cell | 2026-12-17 2026-12-16T2040_gate-docs-list/My minutes | 'n/a' not in the agreed format |
+| 2026-12-18 | skipped-cell | 2026-12-17 2026-12-18T0025_guard-two-fixes/My minutes | 'n/a' not in the agreed format |

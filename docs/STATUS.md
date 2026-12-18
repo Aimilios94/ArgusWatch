@@ -1,23 +1,26 @@
 # STATUS
 ## For me
-- Where we are: the hook PR is dropped (B); old hook still installed; #70 and #71 merged.
-- What's next: the session-ID fix, then C (design first), then dashboard A.
-- What waits for you: merge #72, a DECISIONS row yes or no, your minutes; on 21 Dec the vault check.
-- Costs this week: Codex 5h 12%, week 42% (17 Dec); Claude week 2% at the last reading; no paid credits.
+- Where we are: #72 merged. Session-ID PR 1 is on `feat/session-state` (1b1485a, not pushed): review clean, Astra FAIL (8).
+- What's next: fix round 2 in a fresh session (Sol medium), then review and Astra again, lock, install 2 commands, gate, Draft PR.
+- What waits for you: start round 2 (approved: findings 1, 2, 3, 5, 6, 7, 8; finding 4 a known limit, review 24 Dec); a push OK for the records branch; on 21 Dec the vault check.
+- Costs: Codex 5h 41%, week 46% (18 Dec); Claude 5h 17%, week 13% (at session start); no paid credits.
 - Open risks: the known hook limits (`docs/learning/roadmap-additions.md`, Option C).
-Date: 2026-12-17. Branch `chore/records-2026-12-17`, open PR #72.
+Date: 2026-12-18. Records branch `chore/records-2026-12-18` (7 local commits, needs its review, then your push OK), no open PR.
 ## Dot: relay this
-Night run done: the two-fix hook PR passed tests, Vibe and mutation (91.2%) but failed Astra's check (1 unintended allowance), so it is dropped (B) as you set it. Hook unchanged. Waiting for you: merge PR #72 (records and the Astra rule). Builder session ID 022d2146-b6cf-4f0e-a51d-f45711dec78f (claude-sonnet-5-5).
+Session closed. Round 2 on the session-state work is approved and starts in a fresh builder session. Builder session ID ee920231-b2e1-4caa-b5a6-5234a971cbe6 (claude-sonnet-5-5, medium), idle since 2026-12-18 00:52 UTC.
+
 ## Known limits of the hook (review 24 Dec)
 - Listed under "Option C known limits" in `docs/learning/roadmap-additions.md`.
 ## Done
+- 18 Dec: day and night lane design approved (4 DECISIONS rows, PLAN 59); session-state PR 1 built (state file, launcher locked-test check, relay count): review clean, mutation 127/128, Astra FAIL 8.
 - #70: docs-only gate scope, roadmap format test, Vibe review reuse for lock commits; commands installed. Gate PASS on e717c8a (Windows 1999, Linux 2031).
 - Hook work (`feat/guard-hook-fix`, `feat/guard-three-fixes`, both local only): dropped as unsafe.
 - Rule: an Astra check is required on every hook, gate, lock or security PR (rule 11, PLAN 58).
 ## Next
-1. Session ID in `runs/session/current.json` (start-session, Dot read list, vault Now box, closeout check, relay count), plus the launcher's locked-test check; you install the commands.
-2. C: design for read-only `checks/locked`, `.claude`, `.vibe`; no code before your approval.
-3. Dashboard follow-ups A, B, C; step 5 PR 4 (backup roles, shared mutation script).
+1. Session-ID work in 3 PRs: state file and locked-test check (above); vault task pages and fixes; `/recover`.
+2. Day and night lanes (`docs/plans/day_night_lanes_design.md`, approved), with `/away-tests`.
+3. C (read-only protection, design first); dashboard A, B, C; step 5 PR 4.
+
 ## Cleanup list
 - In `docs/learning/roadmap-additions.md` (moved there 17 Dec).
 ## Open questions
