@@ -58,6 +58,8 @@ TEST = [
     "-q",
     "--tb=short",
     "-k",
+    # Host-hook test: needs .claude/hooks, which the temporary tree does not have; it covers the lock helper,
+    # not session state, so no mutant here depends on it. Review 2026-12-24: run it once on the unmutated tree.
     "not test_lock_commit_runs_full_gate_even_with_passing_parent_receipt",
     "-p",
     "no:cacheprovider",

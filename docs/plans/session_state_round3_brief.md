@@ -5,7 +5,7 @@ The launcher locked-test check is gone from this branch (it lives on `feat/locke
 touch it). Baseline at 0dca233 in the container: 675 passed, 2 skipped (locked vault, launcher, step 5 launcher and
 worker, shared_core, plus the proposed session-state tests). If your baseline differs, stop.
 
-This is the last round (AGENTS rule 29). The independent re-check of 79cca53 found variants of the same problem
+This is round 3 (nothing was coded in the first attempt at it; AGENTS rule 29). The independent re-check of 79cca53 found variants of the same problem
 (session files written in several places, without one lock, with identity missing from the closeout input). So do not
 patch five spots: change the design as below. "Re-check findings" 4 to 8 are the numbers of that report. The older
 "finding 4" (a directory swapped for a link between the path check and the write) stays a known limit; do not work
@@ -29,18 +29,32 @@ on it and do not make it worse.
    object: total and per-result counts for this session, and a lifetime part). Remove `runs/session/relays.json` and
    every use of it. The `relay` and `relays` commands stay (same names and meaning; `relays --session` still reports
    the session's counts).
-2. **Every change is one locked transaction.** Under the writer lock: read the file, build the whole new content in
-   memory, check every limit (file size 64 KiB, field lengths, count ceilings so no integer grows without bound),
-   write a temp file in the same folder, replace it in one step. Any failure leaves the old file untouched and exits
-   non-zero with one clear line. No operation changes two files. (This covers re-check findings 5 and 6.)
+2. **`current.json` is the only authoritative file, and its atomic replace is the commit point.** Under the
+   writer lock: read, build the whole new content in memory, check every limit (file size 64 KiB, field lengths,
+   count ceilings so no integer grows without bound), write a temp file in the same folder, replace in one step. A
+   failure leaves the old file untouched and exits non-zero with one clear line. An operation that must also touch
+   another file (dated closeout, input cleanup, the aside copy) orders its steps so that every step before the
+   commit point is harmless to repeat and every step after it is cleanup. A failure at any step leaves a state the
+   next call recovers from. (Re-check findings 5 and 6.) Close, in order:
+   1. under the lock, check that the session ID is the registered one and the input is valid;
+   2. record the chosen dated closeout name in `current.json` (atomic replace, state stays working), so a retry
+      reuses it even after midnight;
+   3. write that dated closeout file (atomic; writing the same content again is safe);
+   4. atomically replace `current.json` with state closed (the commit point);
+   5. delete this session's input file (a failure here is only a warning).
+   Repeating `close` for the same session reuses the same dated closeout file; never two closeouts for one session.
+   A later `close` deletes leftover input files only for sessions already recorded as closed (keep a bounded list of
+   closed session IDs in `current.json`), never another session's file.
 3. **Per-session closeout input** (section "Closeout input" below).
 4. **Same session ID again keeps its counts.** `start` with the registered ID refreshes state and times only; counts
    rotate only when the ID changes (re-check finding 8).
-5. **A corrupt state file never leaves the owner stuck.** `start` moves an unreadable, oversized, malformed,
-   duplicate-key or unrecognised `current.json` aside as `current.json.corrupt-<UTC timestamp>` (kept, never
-   deleted), prints a warning naming the new file, and registers fresh with the relay counts marked unknown
-   (re-check finding 5 and the older "registration replaces an unknown file" finding: nothing is discarded now).
-   `close`, `check` and `set` with no valid registered file say plainly "run `session_state.py start` first".
+5. **A corrupt state file never leaves the owner stuck.** `start` treats an unreadable, oversized, malformed,
+   duplicate-key or unrecognised `current.json` as corrupt: it COPIES it to `current.json.corrupt-<UTC timestamp>`
+   (kept, never deleted), warns naming the copy, then atomically replaces `current.json` with a fresh registration,
+   relay counts marked unknown. If the copy fails, stop and change nothing. If the replace fails, the corrupt file is
+   still in place and the next `start` repeats the recovery. `close`, `check` and `set` with no valid registered file
+   say plainly "run `session_state.py start` first". The summary must state that a corrupt file is kept, never
+   deleted.
 6. **Duplicate JSON keys are refused** wherever session files are read (state file and per-session closeout input),
    so an ambiguous file counts as corrupt (re-check finding 7).
 
@@ -59,7 +73,9 @@ on it and do not make it worse.
 
 ## Tests
 
-For each re-check finding 4, 5, 6, 7, 8, and for each bullet above, add a test with the exact input from the Astra
+Add a failure-injection test at every step of close (including a failure after the dated file and before the
+commit point, and after the commit point) and of recovery, plus the midnight case (retry after the date changes
+reuses the first dated closeout). For each re-check finding 4, 5, 6, 7, 8, and for each bullet above, add a test with the exact input from the Astra
 report (below) that fails on the 79cca53 source and passes after your change. To prove it fails, run the new test
 against a temporary copy of the 79cca53 scripts (`git show 79cca53:scripts/session_state.py` and
 `scripts/session_tasks.py`, which still exist in the clone's history) and report which tests failed there. Also add one
