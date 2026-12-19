@@ -78,6 +78,7 @@ Text-reading allowances failed three independent checks. None of the code below 
   - PR 6 (budget ladder): ChatGPT has one usage meter shared by chat and Codex; the ladder must count it.
   - Untested spots from #70: linked parent review folder, `--scope` on docs-only, malformed accepted list, rename options on non-docs gates.
   - `approved_gate.py prepare` takes `--accept-finding`; the hook's strict prepare form does not allow it (owner's call).
+- Builder guide line (owner, 19 Dec): give the owner install commands as `.\scripts\migrate_shared_core.ps1 Install -ExpectedHead <sha> -Root <path>` (run from PowerShell in the repo), never `powershell -File`, which fails. Lands with the next builder-guide edit, together with the evidence digest refresh for L-20261213-04, L-20261213-10, L-20261218-01 to -04, because the guide edit changes the digest of its section.
 - Alarms are never dropped: first.
 - Nightly (moved into lane L2, owner 18 Dec): tests time out on all branches; 0 of 356 diff parts reviewed, so zero coverage must raise an alarm; it rescanned 498 commits and should scan only commits since its last report; check the 4 "locked check added" highs against their approvals before calling them noise.
 - Counter for the same mistake made by a second model.
