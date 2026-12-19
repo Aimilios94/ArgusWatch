@@ -5,7 +5,7 @@
 - What waits for you: merge #77 and #78; one lock approval for the 50 proposed tests; the nightly brief; later L1b and the tiny session-ID PR.
 - Costs this week: Codex 5h 22%, week 62%; Claude weekly 23% at 21:30 UTC (not re-read); no paid credits.
 - Open risks: the nightly review has covered 0 parts since 3 Dec; parked session-state work lives only in the Codex clone, local.
-Date: 2026-12-19 (session of 18 Dec, continued). Records branch `chore/records-2026-12-18d` (local, no PR yet, by your decision). Open PRs: #77 (`feat/harvest-archive`, 59ecb5c), #78 (`feat/quick-check`, e3513ab). The Codex clone is on `feat/quick-check`.
+Date: 2026-12-19 (session of 18 Dec, continued). Records PR #79 (`chore/records-2026-12-18d`, 9757ad0) is open; rule 30 branch `chore/owner-commands-rule` is stacked on it. Open PRs: #77 (`feat/harvest-archive`, 59ecb5c), #78 (`feat/quick-check`, e3513ab). The Codex clone is on `feat/quick-check`.
 ## Dot: relay this
 Builder session closed; next builder session starts from `/start-session`. Merges are yours. #77 and #78 are gated (Vibe clean, GATE PASS).
 
