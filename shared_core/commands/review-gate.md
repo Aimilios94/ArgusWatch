@@ -18,12 +18,15 @@ Review and gate `$ARGUMENTS` for its PR (PLAN 54). Commit STATUS and every log r
 4. Gate from trusted main. Without lock moves, run
    `uv run --no-env-file python scripts/session_host.py gate --branch <b> --full`
    with `--accept-finding "<loc>"` for each finding the user named or `--docs-only` for a PLAN 52 closeout.
-   For lock moves, run `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py prepare --branch <b> --move <src>:<dst>`
+   For lock moves only the owner runs `approved_gate.py prepare` and `approve` (AGENTS rule 30). You never run those two,
+   and no agent runs or hides an owner command in a script file, wrapper, alias, scheduled task or another agent. Show the owner
+   the exact `prepare` command, with real paths and the reviewed head and no placeholders, and say for each later step who runs it:
+   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py prepare --branch <b> --move <src>:<dst>`
    with one `--move` per file, `--replace` immediately after each replacement, and `--accept-finding "<loc>"` for each
-   finding the user named. Show the pending ID and the
-   rendered operations and full gate argv verbatim in the one rule 2/14 approval question. After the user's yes
-   or Dot's exact quote, run `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"`.
-   Run the rendered moves, commit only those moves, and run
+   finding the user named. The owner runs it and gives you the pending ID, the rendered operations and the full gate
+   argv; put them verbatim in the one rule 2/14 approval question, naming every file. After the owner's yes the owner runs
+   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"` with the owner's exact words (or Dot's exact quote of them, AGENTS rule 12).
+   You then run only the rendered `mkdir` and `git mv` (`-f` only for a locked test the owner named), commit only those moves, and run
    `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py bind --id <id>`. Repeat clone sync for the lock commit, then run
    `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py execute --id <id>`.
    An exact lock commit reuses the parent's completed clean review or findings accepted by name.

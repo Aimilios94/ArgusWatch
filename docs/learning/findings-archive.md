@@ -1,6 +1,6 @@
 # Findings archive
 
-Older rows of `findings.md`, moved unchanged (rows 1 to 40, 5 to 8 Dec). `scripts/harvest_check.py` reads this file before `findings.md` for the recurrence count. Never deleted.
+Older rows of `findings.md`, moved unchanged (rows 1 to 40, 5 to 7 Dec). `scripts/harvest_check.py` reads this file before `findings.md` for the recurrence count. Never deleted.
 
 | # | Date | Bug | Type | Caught by | Fix | Status |
 |---|------|-----|------|-----------|-----|--------|
