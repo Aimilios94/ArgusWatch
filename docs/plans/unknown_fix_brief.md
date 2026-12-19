@@ -27,7 +27,7 @@ An alarm fires once per (alarm, subject); n/a rules; the existing SKIPPED text f
 
 ## Tests, mutation, report
 
-Proposed tests in `checks/proposed/unknown_cells/` (never the locked folder), each failing on the old head: `unknown` (any case, padded) accepted in each of the five columns with no SKIPPED line and no alarm; `n/a` still refused in My minutes; a bad cell still SKIPPED; the info line counts per column and is absent with zero unknown cells and never lands in `alarms.md`; each new stage name accepted by `stage start` and `stage stop`; the report counts only `waiting_owner` as waiting. Mutation at least 90% of non-equivalent mutants with the count. Four-line summary and `## Usage` block. Do not edit any file under `docs/learning/` or any log; the builder adds the records.
+Proposed tests in `checks/proposed/unknown_cells/` (never the locked folder), each failing on the old head: `unknown` (any case, padded) accepted in each of the four columns (Claude %, Codex %, Fix rounds, Starting overhead) with no SKIPPED line and no alarm; `unknown` in My minutes still SKIPPED exactly as the locked test expects; `n/a` still refused in My minutes; a bad cell still SKIPPED; the info line counts per column and is absent with zero unknown cells and never lands in `alarms.md`; each new stage name accepted by `stage start` and `stage stop`; the report counts only `waiting_owner` as waiting. Mutation at least 90% of non-equivalent mutants with the count. Four-line summary and `## Usage` block. Do not edit any file under `docs/learning/` or any log; the builder adds the records.
 
 ## Learning hook (AGENTS rule 15)
 

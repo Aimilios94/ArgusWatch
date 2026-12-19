@@ -38,7 +38,7 @@ Read-only: the script never edits, commits or pushes. Report file name pattern. 
 
 ## Locked tests this brief changes (owner approved the change in principle, 19 Dec)
 
-Write proposed replacements at the same file names under `checks/proposed/nightly_fix/replacements/` (the builder moves them with `git mv -f` after the owner's lock approval), and keep the old files untouched in the locked folder:
+Write proposed replacements at the same relative path under `checks/proposed/nightly/` (AGENTS rule 2; the builder moves them with `git mv -f` after the owner's lock approval; the first run put them under `checks/proposed/nightly_fix/replacements/` and the builder moved them), and keep the old files untouched in the locked folder:
 - `test_nightly_timeout.py`: `TEST_TIMEOUT_S == 600` becomes `== 1200`; the "10 min" expectations become "20 min".
 - `test_nightly_test_output.py`: command unchanged; timeout `600` becomes `1200`; "timed out after 10 min" becomes "timed out after 20 min"; the review fixture runs on `github/master` only, and a case with other branches asserts the tests run only on master.
 - `test_nightly_coverage.py`: "complete" needs the master tests finished and every part reviewed; tests on other branches are not required; wording of the existing cases follows.
