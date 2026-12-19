@@ -16,3 +16,7 @@
 - After `git checkout <commit> -- <files>` run `git restore --staged <files>`; check `git status --short` before every commit.
 - Edit text holding backslashes with the Edit tool or a Python script, never sed.
 - Before resolving an add/add conflict, diff both versions and check the result against master.
+
+## Owner install commands
+
+- Give the owner install commands as `.\scripts\migrate_shared_core.ps1 Install -ExpectedHead <sha> -Root <path>`, run from PowerShell in the repo; never `powershell -File`, which fails.
