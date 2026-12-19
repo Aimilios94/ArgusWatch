@@ -1,22 +1,26 @@
 # STATUS
 ## For me
-- Where we are: session-ID PR 1 is parked (3 rounds, Astra still found 9 issues). #74 (Codex container fix) and #75 (records) are merged.
-- What's next: lane L1 (with the gate-cleanup and the `harvest_check.py` archive fix), then a tiny session-ID PR, then task 1 PR 2 and PR 3.
-- What waits for you: push OK for `chore/records-2026-12-18c` after its review and gate; the half-page L1 brief; your minutes and usage figures for the USAGE rows; on 21 Dec the vault check.
-- Costs this week: Codex 5h 72%, week 58% (18 Dec, before the last Astra check); Claude not re-read; no paid credits.
-- Open risks: hook known limits (Option C); parked work lives only in the Codex clone, local.
-Date: 2026-12-18. Records branch `chore/records-2026-12-18c` (local, 5 commits, not reviewed yet). No open PR.
+- Where we are: two PRs are open and gated, #77 (archive fix) and #78 (quick check). The new fix-round ladder (rule 29) is merged in #76.
+- What's next: you merge #77, then I move the old alarms and findings into the archive files and log the 49 nightly findings; then the lock batch for both PRs' tests.
+- What waits for you: merge #77 and #78; one lock approval for the 50 proposed tests; the nightly brief; later L1b and the tiny session-ID PR.
+- Costs this week: Codex 5h 22%, week 62%; Claude weekly 23% at 21:30 UTC (not re-read); no paid credits.
+- Open risks: the nightly review has covered 0 parts since 3 Dec; parked session-state work lives only in the Codex clone, local.
+Date: 2026-12-18. Records branch `chore/records-2026-12-18d` (local, no PR yet, by your decision). Open PRs: #77 (`feat/harvest-archive`, 59ecb5c), #78 (`feat/quick-check`, e3513ab). The Codex clone is on `feat/quick-check`.
 ## Dot: relay this
-Session closed. Builder session ID ee920231-b2e1-4caa-b5a6-5234a971cbe6 is stale. Next builder session: run Vibe and the gate on the records branch in the background and write the L1 brief at the same time (half page, smallest version first, owner approves before code).
+Builder session closed; next builder session starts from `/start-session`. Merges are yours. #77 and #78 are gated (Vibe clean, GATE PASS).
 
 ## Done
-- Day and night lanes designed (PLAN 59); PLAN 57 variants rule; compose fix `init: true` and `pids: 2048` (#74); records and tracked mutation script (#75).
-- Session-state PR 1 parked on owner decision: `feat/session-state` at 59bc41a and `feat/locked-test-check` at 79cca53, local only in `C:/Worktrees/ArgusWatch-codex`; do not delete, push or promote. Record: `docs/learning/session-state-pr1-parked.md` (9 Astra findings, mutation survivor R038, review 24 Dec).
+- #76 merged: fix-round ladder (AGENTS rule 29, PLAN 61, DECISIONS row), usage rows.
+- #77: `harvest_check.py` reads `alarms-archive.md` and `findings-archive.md`; 7 proposed tests pass on Windows; 12/12 mutants; Vibe clean; gate pass.
+- #78: `scripts/quick_check.py` (change-based quick check, measured stage times, rotating log, report; one fix round for child timeouts and the secret-file rule); 43 proposed tests pass on Windows; real run shows QUICK PASS and `NO TESTS FOUND`; Vibe clean; gate pass.
+- Briefs on the records branch: archive fix, L1a, fix round 1, nightly fix (draft, for your approval).
+- Nightly check: the 4 highs are old 3 Dec lock moves (a498846 changed only two path strings); `state.json` is stuck at 3 Dec, so 0 of 525 parts were reviewed.
+- L-20261213-03 alarm: cause found (the `@diff` evidence is valid only from a base before the lesson's change and while the anchored functions are unchanged); fix goes in L2; never run the lesson check or harvest in the Codex clone.
 ## Next
-1. L1: quick check and stage-time records, `harvest_check.py` archive fix, gate cleanup (at gate start remove only leftover gate containers whose own gate is no longer running; Vibe and Astra).
-2. Tiny session-ID PR from `github/master` (save the ID after the owner's OK, one read-only show command, ask before replacing another builder; no close, no relay counts); half-page brief first.
-3. Task 1 PR 2 (vault task pages, refresh, stale fixes), PR 3 `/recover`; then C design, dashboard A/B/C, step 5.
+1. After you merge #77: archive old rows (`alarms.md`, `findings.md`) into the archive files, confirm on main that no archived alarm fires again, log the 49 nightly findings as one batch (review date: when L2 is done).
+2. One lock batch for the proposed tests of #77 and #78, with exact commands.
+3. Nightly fix brief (`docs/plans/nightly_fix_brief.md`) for your approval; then L1b (gate cleanup, Draft, Astra) and the tiny session-ID PR.
 ## Open questions
-- Alarms and findings logs are at their cap; archiving waits for the `harvest_check.py` change in L1.
-- The lesson check run inside the Codex clone logged a drift alarm for L-20261213-03 (hook-body digest); verify at the next closeout.
-- 21 Dec vault: roster/core bookmark, five-hour % on `_live/usage.md`, alarms, `autonomy.md`, `fix-rounds.md`, MVP items 8 to 18.
+- Deferred lows of #78 in `docs/learning/deferred-lows.md`, review 24 Dec.
+- `findings.md` and `alarms.md` are at their cap; the new rows wait for the archive move (item 1).
+- My minutes and Claude end-of-day figures for the USAGE rows are `n/a` (you said unknown).

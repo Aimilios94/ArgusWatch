@@ -32,7 +32,7 @@ Filled by `scripts/harvest_check.py` from `docs/USAGE.md` (averages per PR; PLAN
 | Mode | PRs | Claude tokens | Euros | Codex tokens | My minutes | Fix rounds | Gate failures | Vibe findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | budget | 7 | 9.31M | €6.12 | 0.25M (n=6) | 95 (n=6) | 2.3 | 0.5 (n=6) | 6 (n=6) |
-| normal | 22 | 28.86M (n=14) | €5.32 (n=2) | 0.26M (n=10) | 105.7 | 2.2 (n=21) | 0.5 (n=20) | 5.2 (n=20) |
+| normal | 24 | 28.86M (n=14) | €5.32 (n=2) | 0.26M (n=10) | 96.9 | 2 (n=23) | 0.4 (n=22) | 5.1 (n=22) |
 <!-- mode-comparison:end -->
 
 ## Mode switches
@@ -120,11 +120,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 
 
 
-- 2026-12-13 17:21–17:26 UTC, 4b.3 fix round 1 (small), Codex GPT-6.2 Sol medium, 84,339 tokens, 5h 23% -> 29%, 7/7. Start log: 77% left, about 230 min to reset, usual cost about 6%.
-- 2026-12-13, review of step 4b head 94065ba: Vibe mistral-large-4-0 medium, CLEAN, 1 low (print encoding in the retirement helper), 289 s of a 300 s limit, prompt 182,012 characters.
-- 2026-12-13, review of locked step 4b head 60a355b: Vibe mistral-large-4-0 medium, NOT CLEAN, 1 high (real: lesson evidence cited the proposed test path, emptied by the lock), 2 low, 161 s, prompt 192,409 characters.
-- 2026-12-13, review of step 4b head 12ac454 after fix round 2: Vibe mistral-large-4-0 medium, CLEAN, no findings, 193 s, prompt 192,848 characters.
-- 2026-12-13, review of records head de42d1a (PR #58): Vibe mistral-large-4-0 medium, CLEAN, no findings, 84 s, prompt 107,339 characters. Gate PASS by the builder.
 - 2026-12-15, PR 3 (#64) approved lock-gate helper, hard, Codex gpt-6.2-sol medium: code 13 min, fix round 1 3 min, mutation check 25 min (160 mutations, 52 real gaps), fix round 2 8 min; tokens not reported by the launcher (n/a); gate PASS on first full run; 2 fix rounds; planned and actual models matched.
 - 2026-12-15, reviews of PR 3: Vibe mistral-large-4-0 medium on a7bdf65, 6d44d2b and 8ce589e, all CLEAN, no findings, 0 false positives; the one real scope problem (gate edit) was caught by the builder before review.
 - 2026-12-15, capacity: label `tight: Claude`; Claude week 76 to 77% (session 10 to 23%), pause line raised to 92% until the Wed 16 Dec 20:00 reset, then 85%; Codex 5h 0 to 22%, week 41 then 3% after its reset.
@@ -137,3 +132,6 @@ One line per part (cap 250k Codex+Vibe tokens, cached input not counted): part; 
 | 2026-12-18 | Session state PR 1, mutation check | check of tests, hard | Codex gpt-6.2-sol medium (planned: same) | 65/128 to 127/128, 1 equivalent | 1 | n/a | about 13 min |
 | 2026-12-18 | Session state PR 1, reviews | review of the final head | Vibe Mistral Large 4 medium (first run cut off, retry clean, 0 findings); Codex gpt-6.3-astra medium | Astra FAIL: 8 findings (3 high) the review and mutation missed | 0 | n/a; Codex 5h 24 to 41% over the day | Astra about 10 min |
 | 2026-12-18 | Session state PR 1 rounds 3, fix4, fix5 (3 runs) and Astra checks | host scripts with tests, hard | Codex gpt-6.2-sol high then medium (planned: medium); gpt-6.3-astra medium for 2 independent checks | run 1 stopped on a conflict in my brief, run 2 the same; fix5 passed; Astra FAIL 9 on 59bc41a | 4 corrective steps | n/a; Codex 5h 27 to 72% over the afternoon | owner parked PR 1 |
+- 2026-12-18 22:19-22:24 UTC, harvest archive fix (#77), small host-script fix with tests | Codex GPT-6.2 Sol medium (planned: same) | 7 tests, 12/12 mutants, 0 fix rounds; Vibe Mistral Large 4 clean, 0 findings; gate pass | Codex 5h 0 to about 10%
+- 2026-12-18 L1a quick check (#78), new host script with tests | Codex GPT-6.2 Sol medium; 1 tests-only mutation round (89/89), then fix round 1 (brief cause: no timeouts, no secret-file rule; 24/24 mutants) on the same model and effort | Vibe clean x2 (5 and 3 lows, none real after the fix); gate pass x2; the first launch of fix round 1 was refused because a merge moved github/master (rebase, then relaunch) | Codex 5h 0 to 22%, week 58 to 62%
+- 2026-12-18 review of #77 and #78 heads: Vibe Mistral Large 4 medium, 3 reviews, 0 findings above low, 8 lows (1 real: no child timeout, fixed in round 1; 3 deferred to 24 Dec) | no Astra (no hook, gate or lock file)

@@ -1,30 +1,10 @@
 # Harvest alarms
 
 Written by scripts/harvest_check.py at each /end-session; each alarm appears once. Dot reads this file.
-Cap: 150 lines.
+Cap: 150 lines; older rows move to `alarms-archive.md` (never deleted; `harvest_check.py` reads both).
 
 | Date | Alarm | Subject | Message |
 |------|-------|---------|---------|
-| 2026-12-06 | fix-rounds | 2026-12-05T1531_mcp-server/c2 | 2026-12-05T1531_mcp-server: c2 needed 3 fix rounds |
-| 2026-12-06 | start-tokens | 2026-12-05 6ddb2915 (PR (c)) | 2026-12-05 6ddb2915 (PR (c)): started at 52083 tokens (cap 40000) |
-| 2026-12-06 | start-tokens | 2026-12-06 8890d52f (learning PR) | 2026-12-06 8890d52f (learning PR): started at 52285 tokens (cap 40000) |
-| 2026-12-06 | fix-rounds | 2026-12-06T1817_nightly-medium-cap/c2 | 2026-12-06T1817_nightly-medium-cap: c2 needed 3 fix rounds (expected: the third round was the user's request) |
-| 2026-12-08 | usage-codex | 2026-12-07T2250_pilot-session-host | 2026-12-07T2250_pilot-session-host: 5h usage 44 vs median 13 of earlier runs |
-| 2026-12-08 | usage-codex | 2026-12-08T0108_pilot-host-publish | 2026-12-08T0108_pilot-host-publish: 5h usage 65 vs median 13 of earlier runs |
-| 2026-12-08 | fix-rounds | 2026-12-08T0108_pilot-host-publish/run | 2026-12-08T0108_pilot-host-publish: run needed 3 fix rounds |
-| 2026-12-08 | skipped-cell | 2026-12-08 2026-12-08T0108_pilot-host-publish/My minutes | 'n/a' not in the agreed format |
-| 2026-12-09 | fix-rounds | 2026-12-09T2100_gate-timeout/run | 2026-12-09T2100_gate-timeout: run needed 6 fix rounds |
-| 2026-12-09 | mode-comparison | 3-per-mode | 3 PRs in each mode: propose which mode fits which kind of task (docs/learning/routing.md) |
-| 2026-12-09 | skipped-cell | 2026-12-09 2026-12-09T2100_gate-timeout/Claude % | 'n/a' not in the agreed format |
-| 2026-12-09 | skipped-cell | 2026-12-09 2026-12-09T2100_gate-timeout/My minutes | 'n/a' not in the agreed format |
-| 2026-12-10 | usage-codex | 2026-12-10T1905_host-tools | 2026-12-10T1905_host-tools: 5h usage 49 vs median 13 of earlier runs |
-| 2026-12-10 | skipped-cell | 2026-12-10 2026-12-10T1905_host-tools/Claude % | 'see the row above' not in the agreed format |
-| 2026-12-10 | skipped-cell | 2026-12-10 2026-12-10T1950_skill-review-gate/Claude % | 'see the first row' not in the agreed format |
-| 2026-12-10 | usage-claude | 2026-12-10T2028_pr-d | 2026-12-10T2028_pr-d: S usage 46 vs median 20 of earlier runs (real but expected, owner 10 Dec: big Claude-only baseline; not a false alarm) |
-| 2026-12-12 | usage-claude | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: T usage 5.21e+07 vs median 8.1e+06 of earlier runs |
-| 2026-12-12 | usage-codex | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: 5h usage 79 vs median 44 of earlier runs |
-| 2026-12-12 | fix-rounds | 2026-12-12T1715_step-4a/run | 2026-12-12T1715_step-4a: run needed 5 fix rounds |
-| 2026-12-12 | my-minutes | 2026-12-12T1715_step-4a | 2026-12-12T1715_step-4a: your minutes went up twice in a row (10 → 110 → 360) |
 | 2026-12-13 | lesson-unapplied | L-20261213-03 | L-20261213-03: Missing changed anchor for test-proof evidence. |
 | 2026-12-13 | usage-claude | 2026-12-13T1046_codex-container-checks | 2026-12-13T1046_codex-container-checks: T usage 2.64e+07 vs median 1.02e+07 of earlier runs |
 | 2026-12-13 | usage-claude | 2026-12-13T1229_shared-core-4b1 | 2026-12-13T1229_shared-core-4b1: T usage 2.4e+07 vs median 1.05e+07 of earlier runs |
@@ -51,3 +31,5 @@ Cap: 150 lines.
 | 2026-12-18 | skipped-cell | 2026-12-16 2026-12-16T1956_launcher-summary/My minutes | 'n/a' not in the agreed format |
 | 2026-12-18 | skipped-cell | 2026-12-17 2026-12-16T2040_gate-docs-list/My minutes | 'n/a' not in the agreed format |
 | 2026-12-18 | skipped-cell | 2026-12-17 2026-12-18T0025_guard-two-fixes/My minutes | 'n/a' not in the agreed format |
+| 2026-12-18 | skipped-cell | 2026-12-18 2026-12-18T2219_harvest-archive/Claude % | 'T n/a' not in the agreed format |
+| 2026-12-18 | skipped-cell | 2026-12-18 2026-12-18T2230_quick-check/Claude % | 'T n/a' not in the agreed format |
