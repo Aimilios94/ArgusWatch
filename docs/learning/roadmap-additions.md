@@ -61,6 +61,7 @@ Text-reading allowances failed three independent checks. None of the code below 
 - Astra's five bypasses of the `&&` chain change (17 Dec), each hiding a protected write: a quoted `#` comment hiding the next line; a backslash before a CRLF; a PowerShell `( )` expression; a quoted fragment inside an option (`--out"put"=`); write options of pytest and ruff (`--junitxml=`, `--basetemp`, `--add-noqa`, `-o`).
 - Astra on the two-fix version (17 Dec): the hook strips the command before matching, so a leading no-break space or CR before `uv` is accepted while Bash runs a different program name. Any future exact-form allowance must match the raw command.
 - Installed hook: the 20 variable and working-directory writes from Astra's round 4 check; `checks/./locked`, `docs/../.claude`; `vibe config` without `--worktree`; plain `git mv` accepts another locked name.
+- Owner commands hidden in script files bypass the hook (found 19 Dec: `approved_gate.py prepare` ran from a shell script file; the hook saw only `sh <file>`). Owner, 19 Dec: AGENTS rule 30 is the protection until C; review 24 Dec. **C priority raised (owner, 19 Dec):** C comes before task 1 PR 2 and PR 3. Parked, covered by C: `approve` refusing to run unless an owner-only file exists.
 - Still blocked for agents until C: the lock helper's `prepare` step (the owner runs it); file tools may still edit `.claude/commands/`.
 
 ## Day/night design
