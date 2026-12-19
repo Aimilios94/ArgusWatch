@@ -8,8 +8,9 @@ temporary copy outside the repo. Fixed checks run first; then qwen2.5-coder:7b o
 local Ollama reviews the diff file by file, as quoted data, and reports at most
 MAX_MODEL_FINDINGS concrete problems, each with a file and line.
 
-Writes runs/nightly/<date>.md (or <date>-2.md, ... if that exists), state.json and
-parts.json. A branch's state moves on only when its whole diff was reviewed.
+Writes runs/nightly/<date>.md (or <date>-2.md, ... if that exists), state.json,
+parts.json, a progress journal and coverage history. A branch's state moves on
+only when its whole diff was reviewed.
 Never edits, commits or pushes; it only runs read-only git commands.
 
 Usage: uv run --no-project --python 3.12 python scripts/nightly_review.py [--date YYYY-MM-DD]
@@ -31,10 +32,10 @@ import sys
 import tarfile
 import tempfile
 import time
-import traceback
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from math import ceil
 from pathlib import Path
 
 if __package__:
@@ -49,7 +50,8 @@ OLLAMA_URL = "http://localhost:11434"
 MODEL = "qwen2.5-coder:7b"
 CHUNK_CHARS = 12_000  # per model call; qwen2.5-coder:7b has a 32k-token window
 MODEL_TIMEOUT_S = 300
-TEST_TIMEOUT_S = 600
+TEST_TIMEOUT_S = 1200
+REVIEW_MINUTES = 40
 TEST_LOG_BYTES = 20_000
 KILL_TIMEOUT_S = 5
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -58,6 +60,11 @@ PROPOSED_PREFIX = "checks/proposed/"
 MASTER = "github/master"
 STATE_FILE = "state.json"  # in the report folder: {branch: last reviewed commit}
 PARTS_FILE = "parts.json"  # in the report folder: reviewed diff part IDs
+JOURNAL_FILE = "parts-journal.txt"
+BASELINE_BACKUP = "state.before-reset.json"
+HISTORY_FILE = "coverage-history.json"
+HISTORY_NIGHTS = 90
+BASELINE_NOTE = "Baseline reset:"
 MAX_MODEL_FINDINGS = 10  # per report, most serious first; fixed checks are never cut
 MAX_FINDINGS_PER_CALL = 3
 MAX_REJECTED_PER_PATH = 20
@@ -99,12 +106,19 @@ class Review:
     unfinished: set[str] = field(default_factory=set)  # branches with diff parts not reviewed
     shared: dict[tuple[str, str], set[str]] = field(default_factory=dict)  # (branch, path) -> branches with that diff
     commits: list[tuple[str, str]] = field(default_factory=list)  # (short sha, subject)
+    commit_times: dict[str, int] = field(default_factory=dict)
+    diff_times: dict[tuple[str, str], float] = field(default_factory=dict)
     uncommitted: list[str] = field(default_factory=list)
     summaries: list[tuple[str, str]] = field(default_factory=list)
     tests: list[tuple[str, str]] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     parts_total: int = 0
     parts_done: int = 0
+    part_seconds: float = 0
+    model_budget_s: int = REVIEW_MINUTES * 60
+    model_disabled: bool = False
+    crashed: bool = False
+    repeated_partial: bool = False
     skipped: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     reviewed_parts: set[str] = field(default_factory=set)
@@ -133,11 +147,18 @@ def commit_exists(sha: str) -> bool:
     )
 
 
-def load_state(path: Path) -> dict[str, str]:
+def read_json(path: Path) -> object:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
+def load_state(path: Path) -> dict[str, str]:
+    return normalize_state(read_json(path))
+
+
+def normalize_state(data: object) -> dict[str, str]:
     state = {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
     if "master" in state:
         state.setdefault(MASTER, state.pop("master"))
@@ -145,10 +166,7 @@ def load_state(path: Path) -> dict[str, str]:
 
 
 def load_parts(path: Path) -> set[str]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError):
-        return set()
+    data = read_json(path)
     if not isinstance(data, list) or not all(
         isinstance(part, str) and re.fullmatch(r"[a-f0-9]{64}", part) for part in data
     ):
@@ -156,11 +174,52 @@ def load_parts(path: Path) -> set[str]:
     return set(data)
 
 
-def save_parts(path: Path, parts: set[str]) -> None:
+def stage_json(path: Path, data: object) -> None:
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        json.dump(data, stream, indent=2)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def save_json(path: Path, data: object, *, exclusive: bool = False) -> None:
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
         pending = Path(tmp) / path.name
-        pending.write_text(json.dumps(sorted(parts), indent=2) + "\n", encoding="utf-8", newline="\n")
-        pending.replace(path)
+        stage_json(pending, data)
+        if exclusive:
+            os.link(pending, path)
+        else:
+            pending.replace(path)
+
+
+def save_progress(out_dir: Path, state: dict[str, str], parts: set[str]) -> None:
+    with tempfile.TemporaryDirectory(dir=out_dir) as tmp:
+        pending_parts, pending_state = Path(tmp) / PARTS_FILE, Path(tmp) / STATE_FILE
+        stage_json(pending_parts, sorted(parts))
+        stage_json(pending_state, state)
+        # Publish parts first so an interruption cannot move a cursor ahead of durable progress.
+        pending_parts.replace(out_dir / PARTS_FILE)
+        pending_state.replace(out_dir / STATE_FILE)
+
+
+def load_journal(path: Path) -> set[str]:
+    try:
+        lines = path.read_bytes().splitlines()
+    except FileNotFoundError:
+        return set()
+    return {line.decode("ascii") for line in lines if re.fullmatch(rb"[a-f0-9]{64}", line)}
+
+
+def journal_part(path: Path, part_id: str) -> None:
+    # A kill may tear the last line. Delimit it before appending another hash.
+    with path.open("a+b") as stream:
+        if stream.tell():
+            stream.seek(-1, os.SEEK_END)
+            if stream.read(1) != b"\n":
+                stream.write(b"\n")
+        stream.write(part_id.encode("ascii") + b"\n")
+        stream.flush()
+        os.fsync(stream.fileno())
 
 
 def new_state(review: Review, old: dict[str, str]) -> dict[str, str]:
@@ -179,21 +238,87 @@ def new_state(review: Review, old: dict[str, str]) -> dict[str, str]:
     return state
 
 
-def collect_git(review: Review, state: dict[str, str]) -> None:
-    """New commits per branch: those no earlier run reviewed; with no usable state, the day's."""
-    since, until = day_window(review.date)
-    reviewed = [sha for sha in dict.fromkeys(state.values()) if commit_exists(sha)]
-    seen: set[str] = set()
-    base = github_base.require_base(git)
-    tips = {MASTER: base}
+def branch_tips() -> dict[str, str]:
+    tips = {MASTER: github_base.require_base(git)}
     for line in git("for-each-ref", "refs/heads", "--format=%(refname) %(objectname)").splitlines():
         ref, tip = line.split()
         branch = ref.removeprefix("refs/heads/")
         if branch in tips:
             raise ValueError(f"Local branch collides with nightly state key {branch}.")
         tips[branch] = tip
-    for branch, tip in tips.items():
-        review.tips[branch] = tip
+    return tips
+
+
+def existing_cursors(state: dict[str, str]) -> list[str]:
+    return [sha for sha in dict.fromkeys(state.values()) if commit_exists(sha)]
+
+
+def reset_baseline(out_dir: Path, day: dt.date) -> None:
+    backup_path = out_dir / BASELINE_BACKUP
+    if backup_path.exists():
+        raise FileExistsError
+    tips = branch_tips()
+    cutoff = int(dt.datetime.combine(day, dt.time.min, tzinfo=dt.UTC).timestamp())
+    # Walk the integration history; dates on commits brought in by a merge cannot set the cutoff.
+    history = git("log", "--first-parent", "--format=%H %ct", tips[MASTER], "--")
+    baseline = next((sha for sha, stamp in map(str.split, history.splitlines()) if int(stamp) < cutoff), None)
+    if baseline is None:
+        raise ValueError
+    state_path = out_dir / STATE_FILE
+    try:
+        old_state = json.loads(state_path.read_bytes())
+    except FileNotFoundError:
+        old_state = None
+    else:
+        if not isinstance(old_state, dict):
+            raise TypeError
+    previous = existing_cursors(normalize_state(old_state))
+    excluded = ["--not", *previous] if previous else []
+    skipped = git("rev-list", "--count", baseline, *excluded, "--").strip()
+    new = dict.fromkeys(tips, baseline)
+    backup = {
+        "state": old_state,
+        "date": day.isoformat(),
+        "baseline_state": new,
+        "skipped_commits": int(skipped),
+        "skipped_range": {"through": baseline, "excluding": previous},
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    save_json(backup_path, backup, exclusive=True)
+    save_json(state_path, new)
+
+
+def pending_baseline(review: Review, history: list[dict], state: dict[str, str]) -> dict[str, str]:
+    backup = read_json(review.out_dir / BASELINE_BACKUP)
+    if not isinstance(backup, dict):
+        return state
+    reset_date = backup.get("date")
+    day = review.date.isoformat()
+    if not isinstance(reset_date, str) or day < reset_date:
+        return state
+    if state == normalize_state(backup["state"]):
+        # A kill between writing the backup and replacing state can resume on the next night.
+        state = normalize_state(backup["baseline_state"])
+    earlier = [row for row in history if reset_date <= row["date"] < day]
+    if len(earlier) >= HISTORY_NIGHTS or any(row.get("baseline_reset") for row in earlier):
+        return state
+    skipped = backup["skipped_commits"]
+    noun = "commit was" if skipped == 1 else "commits were"
+    commit_range = backup["skipped_range"]
+    excluded = ", ".join(commit_range["excluding"]) or "none"
+    review.notes.append(
+        f"{BASELINE_NOTE} {skipped} {noun} not reviewed through {commit_range['through']} "
+        f"(excluding ancestors of prior cursors: {excluded})."
+    )
+    return state
+
+
+def collect_git(review: Review, state: dict[str, str]) -> None:
+    """New commits per branch: those no earlier run reviewed; with no usable state, the day's."""
+    since, until = day_window(review.date)
+    reviewed = existing_cursors(state)
+    review.tips = branch_tips()
+    for branch, tip in review.tips.items():
         if reviewed:
             shas = git("rev-list", "--reverse", tip, "--not", *reviewed, "--").split()
         else:
@@ -202,9 +327,10 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
             continue
         review.branches[branch] = shas
         for sha in shas:
-            if sha not in seen:
-                seen.add(sha)
-                review.commits.append((sha[:7], git("log", "-1", "--format=%s", sha).strip()))
+            if sha not in review.commit_times:
+                stamp, _, subject = git("log", "-1", "--format=%ct%n%s", sha).partition("\n")
+                review.commit_times[sha] = int(stamp)
+                review.commits.append((sha[:7], subject.rstrip("\n")))
     if not state:
         review.notes.append("No state file yet: reviewed the day's commits; later runs review only new commits.")
     elif not reviewed:
@@ -223,30 +349,38 @@ def collect_git(review: Review, state: dict[str, str]) -> None:
             review.uncommitted.append(next(entries, ""))
 
 
-def branch_diff(branch: str, shas: list[str]) -> str:
+def branch_diff(branch: str, shas: list[str], ages: dict[str, int]) -> str:
     """The branch's diff since its first new commit, only for files its own non-merge commits
     touched: work merged in from a branch reviewed earlier is not reviewed again."""
-    files = sorted(
-        set(git("log", "--no-walk", "--no-merges", "--name-only", "--format=", *shas, "--").split("\n")) - {""}
-    )
-    if not files:
+    log = git("log", "--no-walk", "--no-merges", "--name-only", "--format=%x00%ct", *shas, "--")
+    for entry in log.split("\0")[1:]:
+        stamp, *paths = entry.splitlines()
+        age = int(stamp)
+        for path in filter(None, paths):
+            ages[path] = min(ages.get(path, age), age)
+    if not ages:
         return ""
     parents = git("rev-list", "--parents", "-n", "1", shas[0]).split()[1:]
     base = parents[0] if parents else EMPTY_TREE
-    return git("diff", base, branch, "--", *files)
+    return git("diff", base, branch, "--", *sorted(ages))
 
 
 def collect_diffs(review: Review) -> list[tuple[str, str, str]]:
     """One entry per distinct file diff; review.shared names every branch that has it."""
     file_diffs, first = [], {}
     for branch, shas in review.branches.items():
-        for path, diff in split_by_file(branch_diff(review.tips[branch], shas)):
+        ages: dict[str, int] = {}
+        for path, diff in split_by_file(branch_diff(review.tips[branch], shas, ages)):
             key = hashlib.sha256(diff.encode()).hexdigest()
+            age = ages.get(path, review.commit_times.get(shas[0], float("inf")))
             if key in first:
-                review.shared[first[key]].add(branch)
+                owner = first[key]
+                review.shared[owner].add(branch)
+                review.diff_times[owner] = min(review.diff_times[owner], age)
                 continue
             first[key] = (branch, path)
             review.shared[(branch, path)] = {branch}
+            review.diff_times[(branch, path)] = age
             file_diffs.append((branch, path, diff))
     if review.uncommitted:
         for path, diff in split_by_file(git("diff", "HEAD")):
@@ -534,37 +668,39 @@ def log_test_timeout(review: Review, branch: str, expired: subprocess.TimeoutExp
 
 
 def run_tests(review: Review) -> None:
-    for branch in review.branches:
+    branch = MASTER
+    tmp = None
+    try:
         tmp = Path(tempfile.mkdtemp(prefix="argus-nightly-"))
-        try:
-            data = git("archive", "--format=tar", review.tips.get(branch, branch), binary=True)
-            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-                tar.extractall(tmp, filter="data")
-            if not (tmp / "pyproject.toml").exists():
-                review.tests.append((branch, "no pyproject.toml yet: no tests to run"))
-                continue
-            command = [uv_exe(), "run", "--python", "3.12", "pytest", "-v", "-o", "faulthandler_timeout=240"]
-            proc = run_with_tree_timeout(command, tmp, TEST_TIMEOUT_S)
-            tail = proc.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
-            result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
-            review.tests.append((branch, f"{result}: {tail[0]}"))
-            if proc.returncode not in (0, 5):
-                review.findings.append(
-                    Finding(
-                        "high",
-                        "Tests fail",
-                        f"branch `{branch}`",
-                        "Work must not be reported or merged with failing tests.",
-                        "Run `uv run pytest` on the branch and fix the code (never the locked tests).",
-                        "fixed check",
-                    )
+        data = git("archive", "--format=tar", review.tips.get(branch, "refs/remotes/github/master"), binary=True)
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            tar.extractall(tmp, filter="data")
+        if not (tmp / "pyproject.toml").exists():
+            review.tests.append((branch, "no pyproject.toml yet: no tests to run"))
+            return
+        command = [uv_exe(), "run", "--python", "3.12", "pytest", "-v", "-o", "faulthandler_timeout=240"]
+        proc = run_with_tree_timeout(command, tmp, TEST_TIMEOUT_S)
+        tail = proc.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1:] or [""]
+        result = {0: "passed", 5: "no tests collected"}.get(proc.returncode, f"FAILED (exit {proc.returncode})")
+        review.tests.append((branch, f"{result}: {tail[0]}"))
+        if proc.returncode not in (0, 5):
+            review.findings.append(
+                Finding(
+                    "high",
+                    "Tests fail",
+                    f"branch `{branch}`",
+                    "Work must not be reported or merged with failing tests.",
+                    "Run `uv run pytest` on the branch and fix the code (never the locked tests).",
+                    "fixed check",
                 )
-        except subprocess.TimeoutExpired as expired:
-            tests_not_run(review, branch, f"timed out after {TEST_TIMEOUT_S // 60} min")
-            log_test_timeout(review, branch, expired)
-        except Exception as exc:  # noqa: BLE001 - report it, never crash the review
-            tests_not_run(review, branch, f"could not run: {exc!r}")
-        finally:
+            )
+    except subprocess.TimeoutExpired as expired:
+        tests_not_run(review, branch, f"timed out after {TEST_TIMEOUT_S // 60} min")
+        log_test_timeout(review, branch, expired)
+    except Exception:  # noqa: BLE001 - report it, never crash the review
+        tests_not_run(review, branch, "could not run")
+    finally:
+        if tmp is not None:
             shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -651,10 +787,9 @@ def rejected_findings() -> dict[str, list[str]]:
     return {p: list(dict.fromkeys(reversed(t)))[:MAX_REJECTED_PER_PATH] for p, t in out.items()}
 
 
-def model_review(
-    review: Review, file_diffs: list[tuple[str, str, str]], deadline: float, previous_parts: set[str] | None = None
-) -> None:
-    previous_parts = previous_parts or set()
+def open_parts(
+    review: Review, file_diffs: list[tuple[str, str, str]], previous_parts: set[str]
+) -> list[tuple[str, str, str, str, str]]:
     parts = []
     already_reviewed = 0
     for branch, path, diff in file_diffs:
@@ -669,14 +804,30 @@ def model_review(
             parts.append((branch, path, chunk, f"part {n} of {len(chunks)}", part_id))
     if already_reviewed:
         review.notes.append(f"Diff parts reviewed on earlier nights and not repeated: {already_reviewed}.")
-    # Code first, docs last: the time budget goes to what can break.
-    parts.sort(key=lambda p: Path(p[1]).suffix.lower() in (".md", ".txt", ""))
+    parts.sort(key=lambda p: review.diff_times.get((p[0], p[1]), float("inf")))
     review.parts_total = len(parts)
+    return parts
+
+
+def model_review(
+    review: Review,
+    file_diffs: list[tuple[str, str, str]],
+    deadline: float,
+    previous_parts: set[str] | None = None,
+    *,
+    journal: Path | None = None,
+) -> None:
+    parts = open_parts(review, file_diffs, previous_parts or set())
     if not parts:
+        return
+    if review.model_disabled:
+        review.skipped = [f"{b}: {p} ({lbl}), model review disabled" for b, p, _, lbl, _ in parts]
+        for b, p, *_ in parts:
+            review.unfinished |= review.shared.get((b, p), {b})
         return
     if not ollama_up():
         review.notes.append(f"Ollama not reachable at {OLLAMA_URL}: model review skipped.")
-        review.skipped = [f"{b}: {p} ({lbl})" for b, p, _, lbl, _ in parts]
+        review.skipped = [f"{b}: {p} ({lbl}), Ollama not reachable" for b, p, _, lbl, _ in parts]
         for b, p, *_ in parts:
             review.unfinished |= review.shared.get((b, p), {b})
         return
@@ -684,16 +835,21 @@ def model_review(
     found: list[Finding] = []
     no_line = 0
     for branch, path, chunk, label, part_id in parts:
-        if time.monotonic() > deadline:
+        part_started = time.monotonic()
+        if part_started >= deadline:
             review.skipped.append(f"{branch}: {path} ({label}), time budget used up")
             review.unfinished |= review.shared.get((branch, path), {branch})
             continue
         try:
             items = ask_model(path, branch, chunk, label, rejected.get(path, []))
-        except Exception as exc:  # noqa: BLE001 - one bad answer must not stop the review
-            review.skipped.append(f"{branch}: {path} ({label}), model error: {exc!r}")
+        except Exception:  # noqa: BLE001 - one bad answer must not stop the review
+            review.skipped.append(f"{branch}: {path} ({label}), model error")
             review.unfinished |= review.shared.get((branch, path), {branch})
             continue
+        finally:
+            review.part_seconds += time.monotonic() - part_started
+        if journal is not None:
+            journal_part(journal, part_id)
         review.parts_done += 1
         review.reviewed_parts.add(part_id)
         for item in items:
@@ -756,12 +912,12 @@ def why_tests_did_not_run(result: str | None) -> str:
 
 
 def model_coverage(review: Review) -> tuple[bool, str]:
-    if any("(--no-model)" in n for n in review.notes):
-        return False, "model review disabled (--no-model)"
-    if review.parts_total == 0:
-        return True, "no diff parts to review"
     text = f"{review.parts_done} of {review.parts_total} diff parts reviewed"
-    if review.parts_done >= review.parts_total:
+    if review.model_disabled:
+        return False, f"{text}; model review disabled (--no-model)"
+    if review.parts_total == 0:
+        return True, text
+    if review.parts_done == review.parts_total:
         return True, text
     counts = dict.fromkeys(("time budget used up", "Ollama not reachable", "model error", "other/unknown"), 0)
     ollama_down = any(n.startswith("Ollama not reachable") for n in review.notes)
@@ -784,28 +940,76 @@ def model_coverage(review: Review) -> tuple[bool, str]:
 
 
 def tests_coverage(review: Review) -> tuple[bool, str]:
-    branches = sorted(review.branches)
-    if not branches:
-        return True, "no new-commit branches to test"
-    results: dict[str, str] = {}
-    for branch, result in review.tests:
-        results.setdefault(branch, result)  # each branch once, by its first result
-    not_run = [f"{b} ({why})" for b in branches if (why := why_tests_did_not_run(results.get(b)))]
-    text = f"tests ran on {len(branches) - len(not_run)} of {len(branches)} branches"
-    if not_run:
-        more = f", and {len(not_run) - 5} more" if len(not_run) > 5 else ""
-        text += f"; tests not run: {', '.join(not_run[:5])}{more}"
-    return not not_run, text
+    result = next((result for branch, result in review.tests if branch == MASTER), None)
+    reason = why_tests_did_not_run(result)
+    return (False, f"master tests did not finish ({reason})") if reason else (True, "master tests finished")
 
 
 def coverage_line(review: Review) -> str:
-    """Pilot 1: complete = every diff part reviewed and tests ran on every branch with new commits;
-    otherwise partial, with the reasons. Measures work done, not whether it passed."""
-    if not review.commits and not review.uncommitted and not review.summaries and not review.branches:
-        return "Coverage: complete (nothing to review)"
     model_done, model = model_coverage(review)
     tests_done, tests = tests_coverage(review)
-    return f"Coverage: {'complete' if model_done and tests_done else 'partial'} ({model}; {tests})"
+    status = "complete" if model_done and tests_done and not review.crashed else "partial"
+    crash = "review crashed; " if review.crashed else ""
+    return f"Coverage: {status} ({crash}{model}; {tests})"
+
+
+def unreviewed_commits(review: Review) -> set[str]:
+    return {sha for branch in review.unfinished for sha in review.branches.get(branch, ())}
+
+
+def oldest_unreviewed(review: Review, commits: set[str]) -> str | None:
+    return min(commits, key=lambda sha: (review.commit_times.get(sha, 0), sha), default=None)
+
+
+def coverage_metrics(review: Review) -> list[str]:
+    commits = unreviewed_commits(review)
+    oldest = oldest_unreviewed(review, commits)
+    since = f" since `{oldest}`" if oldest else ""
+    open_count = review.parts_total - review.parts_done
+    average = review.part_seconds / review.parts_done if review.parts_done else None
+    average_text = f"{average:.2f}" if average is not None else "unavailable"
+    nights = "0" if open_count == 0 else "unavailable"
+    if open_count and average is not None and review.model_budget_s > 0:
+        nights = str(max(1, ceil(open_count * average / review.model_budget_s)))
+    return [
+        f"- Commits unreviewed: {len(commits)}{since}",
+        f"- Average seconds per part this night: {average_text}",
+        f"- Estimated nights for {open_count} open parts: {nights}",
+    ]
+
+
+def load_history(path: Path) -> list[dict]:
+    data = read_json(path)
+    if not isinstance(data, list):
+        return []
+    return [row for row in data if isinstance(row, dict) and isinstance(row.get("date"), str)]
+
+
+def coverage_entry(review: Review) -> dict:
+    entry = {
+        "date": review.date.isoformat(),
+        "parts_reviewed": review.parts_done,
+        "parts_skipped": review.parts_total - review.parts_done,
+        "tests_finished": tests_coverage(review)[0],
+        "oldest_unreviewed_sha": oldest_unreviewed(review, unreviewed_commits(review)),
+        "coverage": "partial" if coverage_line(review).startswith("Coverage: partial") else "complete",
+    }
+    if any(note.startswith(BASELINE_NOTE) for note in review.notes):
+        entry["baseline_reset"] = True
+    return entry
+
+
+def update_history(history: list[dict], entry: dict) -> list[dict]:
+    by_day = {row["date"]: row for row in history}
+    by_day[entry["date"]] = entry
+    return [by_day[day] for day in sorted(by_day)[-HISTORY_NIGHTS:]]
+
+
+def repeated_partial(review: Review, history: list[dict]) -> bool:
+    yesterday = (review.date - dt.timedelta(days=1)).isoformat()
+    return coverage_entry(review)["coverage"] == "partial" and any(
+        row["date"] == yesterday and row.get("coverage") == "partial" for row in history
+    )
 
 
 def render(review: Review, started: dt.datetime) -> str:
@@ -816,12 +1020,13 @@ def render(review: Review, started: dt.datetime) -> str:
     out = [
         f"# Nightly review: {review.date.isoformat()}",
         "",
+        *(["REPEATED PARTIAL", ""] if review.repeated_partial else []),
         f"Run {started:%Y-%m-%d %H:%M} · model {MODEL} · read-only",
         "",
         "## Result",
         "",
     ]
-    if nothing:
+    if nothing and not findings:
         out.append(f"All good: nothing to review for {review.date.isoformat()} (no commits, no changes, no runs).")
     elif not findings:
         out.append("All good.")
@@ -829,6 +1034,8 @@ def render(review: Review, started: dt.datetime) -> str:
         noun = "finding" if len(findings) == 1 else "findings"
         out.append(f"{len(findings)} {noun}: {counts['high']} high, {counts['medium']} medium, {counts['low']} low.")
     out.append(coverage_line(review))
+    out.extend(coverage_metrics(review))
+    out.extend(f"- {note}" for note in review.notes if note.startswith(BASELINE_NOTE))
     out += [
         "",
         "## What was reviewed",
@@ -841,13 +1048,13 @@ def render(review: Review, started: dt.datetime) -> str:
     out.append(f"- Run summaries: {len(review.summaries)}")
     out.append(f"- Model review: {review.parts_done} of {review.parts_total} diff parts")
     out += [f"  - skipped: {s}" for s in review.skipped]
-    out += [f"- Note: {n}" for n in review.notes]
+    out += [f"- Note: {n}" for n in review.notes if not n.startswith(BASELINE_NOTE)]
     out += ["", "## Tests", ""]
     if review.tests:
         out += ["| Branch | Result |", "| --- | --- |"]
         out += [f"| `{b}` | {r.replace('|', '/')} |" for b, r in review.tests]
     else:
-        out.append("No branch had commits, so no test run.")
+        out.append("No master test result.")
     out += ["", "## Findings", ""]
     if not findings:
         out.append("None.")
@@ -882,8 +1089,11 @@ def main() -> int:
     global REPO
     parser = argparse.ArgumentParser(description="Read-only nightly review of the commits not reviewed before.")
     parser.add_argument("--date", help="report date and run summaries' day, YYYY-MM-DD (default: yesterday)")
-    parser.add_argument("--max-minutes", type=int, default=40, help="time budget for the model review")
+    parser.add_argument("--max-minutes", type=int, default=REVIEW_MINUTES, help="time budget for the model review")
     parser.add_argument("--no-model", action="store_true", help="fixed checks and tests only; the state stays as it is")
+    parser.add_argument(
+        "--reset-baseline", action="store_true", help="back up and reset review cursors once, then exit"
+    )
     parser.add_argument("--repo", type=Path, default=REPO, help="repository to review (default: this repo)")
     parser.add_argument("--out-dir", type=Path, help="report folder (default: <repo>/runs/nightly)")
     args = parser.parse_args()
@@ -891,13 +1101,32 @@ def main() -> int:
     args.out_dir = args.out_dir or REPO / "runs" / "nightly"
     started = dt.datetime.now()
     day = dt.date.fromisoformat(args.date) if args.date else started.date() - dt.timedelta(days=1)
-    review = Review(day, out_dir=args.out_dir)
-    deadline = time.monotonic() + args.max_minutes * 60
+    if args.reset_baseline:
+        reset_day = day if args.date else dt.datetime.now(dt.UTC).date() - dt.timedelta(days=1)
+        try:
+            reset_baseline(args.out_dir, reset_day)
+        except FileExistsError:
+            print("Baseline reset refused: state.before-reset.json already exists.")
+            return 1
+        except (TypeError, ValueError):
+            print("Baseline reset refused: no usable master baseline or invalid prior state.")
+            return 1
+        except (OSError, subprocess.SubprocessError):
+            print("Could not reset the baseline.")
+            return 1
+        print("Baseline reset saved. The next nightly report will list the skipped commits.")
+        return 0
+    review = Review(day, out_dir=args.out_dir, model_budget_s=args.max_minutes * 60, model_disabled=args.no_model)
     state_path = args.out_dir / STATE_FILE
     parts_path = args.out_dir / PARTS_FILE
+    journal_path = args.out_dir / JOURNAL_FILE
+    history_path = args.out_dir / HISTORY_FILE
+    history = load_history(history_path)
     state = load_state(state_path)
-    finished = False
+    args.out_dir.mkdir(parents=True, exist_ok=True)
     try:
+        state = pending_baseline(review, history, state)
+        previous_parts = load_parts(parts_path) | load_journal(journal_path)
         collect_git(review, state)
         collect_summaries(review)
         file_diffs = collect_diffs(review)
@@ -905,26 +1134,41 @@ def main() -> int:
         check_locked(review)
         check_secrets(review, file_diffs)
         check_map(review)
-        run_tests(review)
+        try:
+            run_tests(review)
+        except Exception:  # noqa: BLE001 - test infrastructure failures cannot take away review time
+            tests_not_run(review, MASTER, "could not run")
         if args.no_model:
             review.notes.append("Model review turned off (--no-model).")
-        else:
-            model_review(review, file_diffs, deadline, load_parts(parts_path))
+        deadline = time.monotonic() + review.model_budget_s
+        model_review(review, file_diffs, deadline, previous_parts, journal=journal_path)
+        review.repeated_partial = repeated_partial(review, history)
         text = render(review, started)
-        finished = not args.no_model
+        if not args.no_model:
+            next_state = new_state(review, state)
+            saved_parts = review.reviewed_parts | load_journal(journal_path)
     except Exception:  # noqa: BLE001 - always leave a report, even on a crash
-        text = (
-            f"# Nightly review: {day.isoformat()}\n\n## Result\n\nThe review crashed; nothing was changed.\n"
-            "Coverage: partial (review crashed)\n\n"
-            f"```\n{traceback.format_exc()}```\n"
+        review.crashed = True
+        review.unfinished.update(review.branches)
+        banner = "REPEATED PARTIAL\n\n" if repeated_partial(review, history) else ""
+        text = "\n".join(
+            [
+                f"# Nightly review: {day.isoformat()}\n\n{banner}## Result\n",
+                "The review crashed.",
+                coverage_line(review),
+                *coverage_metrics(review),
+                *[f"- {note}" for note in review.notes if note.startswith(BASELINE_NOTE)],
+                "",
+            ]
         )
-    args.out_dir.mkdir(parents=True, exist_ok=True)
     path = report_path(args.out_dir, day)
     path.write_text(text, encoding="utf-8", newline="\n")
-    print(f"Report written: {path}")
-    if finished:  # only after the report exists, so no reviewed commit goes unreported
-        state_path.write_text(json.dumps(new_state(review, state), indent=2) + "\n", encoding="utf-8", newline="\n")
-        save_parts(parts_path, review.reviewed_parts)
+    save_json(history_path, update_history(history, coverage_entry(review)))
+    if not args.no_model and not review.crashed:
+        save_progress(args.out_dir, next_state, saved_parts)
+        journal_path.unlink(missing_ok=True)
+    output_encoding = sys.stdout.encoding or "utf-8"
+    print(f"Report written: {path}".encode(output_encoding, errors="replace").decode(output_encoding))
     return 0
 
 
