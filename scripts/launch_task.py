@@ -72,10 +72,10 @@ class Parser(session_checks.ConsoleParser):
         self.exit(2, "Invalid launcher arguments. Use --help.\n")
 
 
-def arguments(argv):
+def arguments(argv, *, root=ROOT):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--task", help="task ID")
-    parser.add_argument("--brief", type=Path, help="approved Markdown file relative to trusted main")
+    parser.add_argument("--brief", type=Path, help="approved Markdown file in trusted main")
     parser.add_argument("--branch", help="approved feat/ or chore/ branch in the clone")
     parser.add_argument("--head", help="approved full clone commit SHA")
     parser.add_argument("--model", help="exact account model ID")
@@ -107,18 +107,32 @@ def arguments(argv):
         or not HEAD.fullmatch(args.head)
         or not MODEL.fullmatch(args.model)
         or not 1 <= args.deadline <= MAX_DEADLINE
-        or args.brief.anchor
-        or args.brief.suffix != ".md"
-        or any(
-            part == ".."
-            or part.lower().startswith(".env")
-            or not re.fullmatch(r"[A-Za-z0-9_ .-]+", part)
-            or part.endswith((" ", "."))
-            for part in args.brief.parts
-        )
+        or not valid_brief_path(root, args.brief)
     ):
         parser.error("")
     return args
+
+
+def valid_brief_path(root, path):
+    if path.anchor and not path.is_absolute():
+        return False
+    if os.path.normcase(path.suffix) != ".md":
+        return False
+    # Preview checks spelling without opening or resolving the brief.
+    normalized = Path(os.path.abspath(root / path))
+    if not normalized.is_relative_to(root):
+        return False
+    supplied = path.relative_to(root).parts if path.is_relative_to(root) else path.parts
+    return all(
+        part == ".."
+        or (
+            not part.lower().startswith(".env")
+            and re.fullmatch(r"[A-Za-z0-9_ .-]+", part)
+            and not part.endswith((" ", "."))
+        )
+        for part in (normalized.relative_to(root).parts + supplied)
+        if part != path.anchor
+    )
 
 
 def container_env():
@@ -928,19 +942,64 @@ def choose_previous(previous, args, base, digest):
     return previous
 
 
+def readable_record_tasks(path):
+    """Read identity fields before the first damaged part of a state object."""
+    try:
+        task_state.directory(path)
+        body = task_state.read_regular(path / "state.json", 65536, prefix=True)
+    except (OSError, ValueError):
+        return set()
+    source = body.decode("utf-8", errors="replace").lstrip()
+    if not source.startswith("{"):
+        return set()
+    decoder = json.JSONDecoder()
+    tasks = set()
+    rest = source[1:].lstrip()
+    while rest:
+        try:
+            key, end = decoder.raw_decode(rest)
+            rest = rest[end:].lstrip()
+            if not isinstance(key, str) or not rest.startswith(":"):
+                break
+            rest = rest[1:].lstrip()
+            value, end = decoder.raw_decode(rest)
+        except (ValueError, RecursionError):
+            break
+        if isinstance(value, str):
+            if key == "task" and task_state.TASK.fullmatch(value):
+                tasks.add(value)
+            elif key == "clone_run":
+                match = re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{4}_([a-z0-9_-]+)-" + path.name, value)
+                if match and task_state.TASK.fullmatch(match[1]):
+                    tasks.add(match[1])
+        rest = rest[end:].lstrip()
+        if not rest.startswith(","):
+            break
+        rest = rest[1:].lstrip()
+    return tasks
+
+
 def completed_run(records, previous, task):
     if previous is not None and previous.data["status"] == "completed" and previous.data["task"] == task:
         return previous.data["run_id"]
+    unreadable = False
     for path in sorted(records.iterdir()):
         if not task_state.TOKEN.fullmatch(path.name):
             continue
         try:
             record = task_state.Record.named(records, path.name)
+            status = record.data["status"]
+            if not isinstance(status, str) or not status:
+                raise ValueError
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
-            # An incomplete or unreadable historical record cannot reserve a name.
+            tasks = readable_record_tasks(path)
+            if not tasks or task in tasks:
+                unreadable = True
             continue
-        if record.data.get("status") == "completed" and record.data["task"] == task:
+        if status == "completed" and record.data["task"] == task:
             return path.name
+    if unreadable:
+        raise Refused(f"Task {task}: a run record is unreadable; cannot confirm the name is free. Use a new task name.")
     return None
 
 
@@ -989,12 +1048,21 @@ def launch(args, root, clone, gate):
         with redirect_stdout(io.StringIO()):
             github_base.refresh(root, clone, gate)
         refresh_ok = "Main, gate and clone: local master: none, base = github/master: yes"
-        check_brief = not args.resume and Path("docs/plans") in args.brief.parents
+        try:
+            brief_path = (root / args.brief).resolve()
+            in_plans = brief_path.is_relative_to((root / "docs/plans").resolve())
+        except RuntimeError:
+            raise Refused("Approved brief path is unsafe.") from None
+        check_brief = not args.resume and in_plans
         if not check_brief:
             PRINT(refresh_ok)
         current = checkout(clone)
         base = approved_checkout(clone, args, current, clean=not args.resume)
-        brief, digest = read_brief(root, args.brief)
+        if not valid_brief_path(root, brief_path) or (
+            not in_plans and brief_path != Path(os.path.abspath(root / args.brief))
+        ):
+            raise Refused("Approved brief path is unsafe.")
+        brief, digest = read_brief(root, brief_path)
         profile = {
             "base": base,
             "head": args.head,
@@ -1048,7 +1116,8 @@ def launch(args, root, clone, gate):
 
 
 def main(argv=None, *, root=ROOT, clone=CLONE, gate=GATE):
-    args = arguments(argv)
+    root = root.resolve()
+    args = arguments(argv, root=root)
     if args.preview:
         PRINT("Launcher arguments valid. Preview performs no checks or dispatch.")
         return 0

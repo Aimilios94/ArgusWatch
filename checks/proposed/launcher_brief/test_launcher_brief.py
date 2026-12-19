@@ -16,6 +16,7 @@ PROSE = "Change `scripts/plan_tool.py`, `MAP.md` and `scripts/other.py`.\n"
 ROWS = ROW_ONE + " stays passing |\n" + ROW_TWO + " replaced by `checks/proposed/example/test_plan.py` |\n"
 COMPLETE = f"{PROSE}\n{HEADING}\n\n{TABLE}{ROWS}"
 REFUSAL = "Brief requires a complete 'Locked tests touching the changed files' section.\n"
+UNREADABLE = "Task trial: a run record is unreadable; cannot confirm the name is free. Use a new task name.\n"
 HEAD = "a" * 40
 SUMMARY = b"""Asked: Run a generated test.
 Done: Ran the test.
@@ -39,6 +40,13 @@ def write(root, relative, body):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8", newline="\n")
     return path
+
+
+def symlink(path, target):
+    try:
+        path.symlink_to(target, target_is_directory=target.is_dir())
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation unavailable")
 
 
 @pytest.fixture
@@ -218,6 +226,48 @@ def test_complete_brief_launches(rig, capsys, body, count):
     assert rig.turns == 1
 
 
+def test_plan_brief_validation_uses_resolved_spellings(rig, capsys):
+    plan = write(rig.root, "docs/plans/brief.md", PROSE)
+    (plan.parent / "drafts").mkdir()
+    spellings = [
+        "docs/plans/brief.md",
+        str(plan),
+        "./docs/./plans/brief.md",
+        "docs/plans/drafts/../brief.md",
+    ]
+    for spelling in spellings:
+        assert rig.run(brief=spelling) == 1
+        assert capsys.readouterr() == ("", REFUSAL)
+    assert rig.turns == 0
+
+    write(rig.root, "fixture/approved.md", "Implement the task.\n")
+    assert rig.run(brief="fixture/approved.md") == 0
+    assert "brief_locked_hit_count" not in rig.active().data
+    assert rig.turns == 1
+
+
+def test_mixed_case_windows_plan_brief_is_checked(rig, capsys):
+    write(rig.root, "docs/plans/brief.md", PROSE)
+    if not (rig.root / "DoCs/PlAnS/BrIeF.MD").is_file():
+        pytest.skip("filesystem is case-sensitive")
+    assert rig.run(brief="DoCs/PlAnS/BrIeF.MD") == 1
+    assert capsys.readouterr() == ("", REFUSAL)
+    assert rig.turns == 0
+
+
+def test_plan_and_brief_symlink_targets_are_resolved(rig, capsys):
+    plan = write(rig.root, "approved/brief.md", PROSE)
+    (rig.root / "docs").mkdir()
+    symlink(rig.root / "docs/plans", plan.parent)
+    symlink(rig.root / "alias.md", plan)
+    for spelling in ("approved/brief.md", "docs/plans/brief.md", "alias.md"):
+        assert rig.run(brief=spelling) == 1
+        assert capsys.readouterr() == ("", REFUSAL)
+    plan.write_text(COMPLETE, encoding="utf-8", newline="\n")
+    assert rig.run(brief="alias.md") == 0
+    assert rig.turns == 1
+
+
 def test_corrected_brief_launches_after_head_changes(rig):
     write(rig.root, "docs/plans/brief.md", PROSE)
     assert rig.run() == 1
@@ -241,8 +291,6 @@ def test_completed_name_refused(rig, capsys, later_task):
     assert rig.run(brief="approved.md") == 0
     record = rig.active()
     if later_task:
-        (rig.records / ("0" * 32)).mkdir()  # A crash before state.json was written.
-        write(rig.records, ("1" * 32) + "/state.json", "{\n")
         assert rig.run(task="later", brief="approved.md") == 0
     capsys.readouterr()
     assert rig.run(brief="approved.md") == 1
@@ -251,6 +299,101 @@ def test_completed_name_refused(rig, capsys, later_task):
         f"Task trial already completed (run {record.data['run_id']}). Use a new task name.\n",
     )
     assert rig.turns == (2 if later_task else 1)
+
+
+@pytest.mark.parametrize("damage", ["truncated", "missing status", "wrong status type", "bad run ID", "missing task"])
+def test_corrupt_completed_record_reserves_name(rig, capsys, damage):
+    write(rig.root, "approved.md", PROSE)
+    assert rig.run(brief="approved.md") == 0
+    record = rig.active()
+    assert rig.run(task="later", brief="approved.md") == 0
+    if damage == "truncated":
+        body = json.dumps(record.data)[:-1]
+    else:
+        data = record.data.copy()
+        if damage == "wrong status type":
+            data["status"] = None
+        elif damage == "bad run ID":
+            data["run_id"] = "broken"
+        else:
+            data.pop("status" if damage == "missing status" else "task")
+        body = json.dumps(data)
+    write(record.path, "state.json", body)
+    capsys.readouterr()
+    assert rig.run(brief="approved.md") == 1
+    assert capsys.readouterr() == ("", UNREADABLE)
+    assert rig.turns == 2
+    assert rig.active().data["task"] == "later"
+
+
+@pytest.mark.parametrize(
+    "body", [None, "{\n", '{"nested":{"task":"other"},"broken":', '["task", "other"]', 'X"task":"other","status":']
+)
+def test_unknown_record_identity_refuses_with_clear_diagnostic(rig, capsys, body):
+    write(rig.root, "approved.md", PROSE)
+    record = rig.records / ("0" * 32)
+    record.mkdir(parents=True)
+    if body is not None:
+        write(record, "state.json", body)
+    assert rig.run(brief="approved.md") == 1
+    assert capsys.readouterr() == ("", UNREADABLE)
+    assert rig.turns == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '{"run_id":"' + "0" * 32 + '","task":"other","status":',
+        '{"task":"other","status":"completed","run_id":"broken"}',
+        '{"clone_run":"2026-12-19T1232_other-' + "0" * 32 + '","status":',
+    ],
+)
+def test_unreadable_history_with_different_task_allows_launch(rig, capsys, body):
+    write(rig.root, "approved.md", PROSE)
+    record = rig.records / ("0" * 32)
+    write(record, "state.json", body)
+    assert rig.run(brief="approved.md") == 0
+    assert capsys.readouterr().err == ""
+    assert rig.turns == 1
+    conflicting = '{"nested":{"task":"other"},"task":"new-task","status":'
+    write(record, "state.json", conflicting)
+    assert rig.run(task="new-task", brief="approved.md") == 1
+    assert capsys.readouterr() == ("", UNREADABLE.replace("Task trial", "Task new-task"))
+    assert rig.turns == 1
+
+
+def test_symlinked_locked_test_requires_its_own_disposition(rig, capsys):
+    link = rig.root / "checks/locked/test_alias.py"
+    symlink(link, rig.root / "checks/locked/test_literal.py")
+    brief = write(rig.root, "docs/plans/brief.md", COMPLETE)
+    row = "| `checks/locked/test_alias.py` | `MAP.md`, `scripts/plan_tool.py` |"
+    assert brief_locked_table.main([str(brief)], root=rig.root) == 0
+    assert capsys.readouterr() == (TABLE + ROW_ONE + " |\n" + row + " |\n" + ROW_TWO + " |\n", "")
+    assert rig.run() == 1
+    assert capsys.readouterr() == ("", REFUSAL)
+    brief.write_text(COMPLETE + row + " stays passing |\n", encoding="utf-8", newline="\n")
+    assert rig.run() == 0
+    assert rig.turns == 1
+
+
+@pytest.mark.parametrize("dangling", [False, True])
+def test_unreadable_locked_test_link_requires_disposition(rig, capsys, dangling):
+    target = rig.root.parent / f"{rig.root.name}-external-test.py"
+    if not dangling:
+        target.write_bytes(b"invalid (python\n")
+    symlink(rig.root / "checks/locked/test_external.py", target)
+    brief = write(rig.root, "docs/plans/brief.md", f"No paths.\n\n{HEADING}\n\n{NO_HITS}")
+    row = "| `unreadable: checks/locked/test_external.py` | "
+    assert brief_locked_table.main([str(brief)], root=rig.root) == 0
+    assert capsys.readouterr() == (TABLE + row + " | |\n", "")
+    assert rig.run() == 1
+    assert capsys.readouterr() == ("", REFUSAL)
+    brief.write_text(f"No paths.\n\n{HEADING}\n\n{TABLE}{row} | |\n", encoding="utf-8", newline="\n")
+    assert rig.run() == 1
+    assert capsys.readouterr() == ("", REFUSAL)
+    brief.write_text(f"No paths.\n\n{HEADING}\n\n{TABLE}{row} | stays passing |\n", encoding="utf-8", newline="\n")
+    assert rig.run() == 0
+    assert rig.turns == 1
 
 
 def test_unfinished_and_abandoned_names_follow_existing_recovery(rig, capsys):

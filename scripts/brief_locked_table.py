@@ -82,20 +82,30 @@ def locked_hits(root, prose):
         if name.endswith(".py")
     }
     hits = {}
-    if not paths:
-        return hits
+    root = root.resolve()
     locked = root / "checks/locked"
     if locked.resolve() != locked:
         raise ValueError("Locked test path is redirected.")
     tests = set(locked.rglob("test_*.py")) | set(locked.rglob("*_test.py"))
     for test in sorted(tests):
-        if test.resolve() != test or not test.is_file():
+        name = test.relative_to(root).as_posix()
+        try:
+            target = test.resolve(strict=True)
+        except (OSError, RuntimeError):
+            hits[f"unreadable: {name}"] = ()
             continue
-        source = test.read_text(encoding="utf-8-sig")
+        if not target.is_relative_to(root) or any(
+            part.lower().startswith(".env") for part in target.relative_to(root).parts
+        ):
+            hits[f"unreadable: {name}"] = ()
+            continue
+        if not paths or not target.is_file():
+            continue
+        source = target.read_text(encoding="utf-8-sig")
         imports = imported_modules(source) if modules else set()
         names = tuple(name for name in paths if mentions[name].search(source) or modules.get(name) in imports)
         if names:
-            hits[test.relative_to(root).as_posix()] = names
+            hits[name] = names
     return hits
 
 
@@ -143,7 +153,7 @@ def validate_section(section, hits):
             break
         test, names, disposition = row
         test = test.strip("`")
-        listed = {name.strip().strip("`") for name in names.split(",")}
+        listed = {name.strip().strip("`") for name in names.split(",")} if names else set()
         if test in hits:
             if test in covered or listed != set(hits[test]) or not valid_disposition(disposition):
                 return False
