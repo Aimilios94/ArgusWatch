@@ -46,7 +46,8 @@ Nothing else in the locked nightly tests changes. In the summary list each chang
 
 ## Limits and stop conditions
 
-- Stop only if a locked test other than the three above expects the state to stay unchanged after a partial run.
+- Do NOT stop for the locked tests that say `state.json` and `parts.json` stay unchanged after a cut-short, crashed or `--no-model` run (`test_state_stays_when_the_model_review_is_cut_short`, `test_no_model_run_leaves_the_state_alone`, `test_no_model_or_crashed_review_keeps_both_files`, and the legacy-key cursor case). They stay true and must keep passing: the new design writes progress only to the new `parts-journal.txt`, so those two files are untouched in those cases. Keep the existing per-branch state handling and `--no-model` behaviour (no model call, no state file created, tests not required). Only the three replacement files change.
+- Stop only if a locked test other than the three above expects a state or parts file to CHANGE in a way the journal design forbids, or expects the tests to run on branches other than master in a file other than the three.
 - Stop only if a locked test other than the three above expects the model clock to start before the tests.
 - Stop only if a locked test expects the nightly output folder to contain exactly `state.json`, `parts.json` and the reports (the journal is a new file).
 - Checked against the locked nightly tests by the builder before launching (19 Dec): only the three files above conflict.
