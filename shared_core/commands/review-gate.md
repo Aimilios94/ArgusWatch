@@ -25,7 +25,7 @@ Review and gate `$ARGUMENTS` for its PR (PLAN 54). Commit STATUS and every log r
    with one `--move` per file, `--replace` immediately after each replacement, and `--accept-finding "<loc>"` for each
    finding the user named. The owner runs it and gives you the pending ID, the rendered operations and the full gate
    argv; put them verbatim in the one rule 2/14 approval question. After the owner's yes the owner runs
-   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"` with their own words.
+   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"` with the owner's exact words (or Dot's exact quote of them, AGENTS rule 12).
    You run the rendered moves and commit only those moves; the owner runs
    `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py bind --id <id>`. You repeat clone sync for the lock commit; the owner then runs
    `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py execute --id <id>`.

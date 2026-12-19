@@ -2,7 +2,7 @@
 description: Review and gate a branch for its PR: fetch into the Codex clone, worker review, host gate, receipt
 argument-hint: <branch> [--docs-only]
 ---
-<!-- generated, do not edit | schema=1 | sha256=18b1cd96bb71b4bd0449a3f5944077db9c06ba72524a1da30dbcf016a21ae4bb -->
+<!-- generated, do not edit | schema=1 | sha256=ddb5454443d81b31e90e9e5f46494317be696aacc82873c603baa10b4676ad8c -->
 Review and gate `$ARGUMENTS` for its PR (PLAN 54). Commit STATUS and every log row before review. The head you gate is the head you push.
 
 1. Run `uv run --no-env-file python scripts/github_base.py` from the main checkout and require all three base checks to pass. Preconditions: on the branch in `C:\Projects\ArgusWatch`, `git status --short` empty, note the head sha.
@@ -26,7 +26,7 @@ Review and gate `$ARGUMENTS` for its PR (PLAN 54). Commit STATUS and every log r
    with one `--move` per file, `--replace` immediately after each replacement, and `--accept-finding "<loc>"` for each
    finding the user named. The owner runs it and gives you the pending ID, the rendered operations and the full gate
    argv; put them verbatim in the one rule 2/14 approval question. After the owner's yes the owner runs
-   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"` with their own words.
+   `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py approve --id <id> --quote "<words>"` with the owner's exact words (or Dot's exact quote of them, AGENTS rule 12).
    You run the rendered moves and commit only those moves; the owner runs
    `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py bind --id <id>`. You repeat clone sync for the lock commit; the owner then runs
    `uv run --offline --no-sync --no-env-file python scripts/approved_gate.py execute --id <id>`.
