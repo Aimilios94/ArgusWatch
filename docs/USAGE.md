@@ -97,6 +97,18 @@ Before a task in the Codex clone, run `.venv/bin/python scripts/task_usage.py` a
 
 Dot's five-day review compares the number of Codex-led task rows with real counts and checks them against Codex's own session totals. Revert the helper and its prompt references to return to manual counts.
 
+## Launcher brief checks
+
+Generate and fill the locked-test table in briefs under `docs/plans/` before invoking the launcher. Claude Code and Codex
+as pilot lead prepare the table. Vibe reviews the checked diff and Dot relays the result. A new task needs a name that
+has no completed run in the launcher records. A resumed task keeps its recorded brief digest and original table check.
+
+The launcher's `runs/task-launcher/<run-id>/state.json` records `brief_locked_hit_count` and
+`brief_locked_section_present`. Count records with status `brief refused` in the five-day workflow review with the owner
+and Dot. The target is zero. Each refusal has its own record. Correct the brief and retry with the approved profile.
+If the requirement catches nothing after two reviews, remove it from the launcher and template. Restore the launcher
+from Git to revert both changes.
+
 ## Claude task counts
 
 At the start of a Claude-led task, run `uv run python scripts/claude_task_usage.py` and save its `at` (or note the UTC time of the user's go-ahead); at the end run it with `--since <at>` (and `--until <time>` to reproduce a count later, `--session <id>` for another session). It reads this project's session transcript in `~/.claude/projects/` and counts each assistant message once: `tokens` leaves out cache reads (comparable with Codex's count), `total` includes them (the USAGE `T` figure), `models` lists every model seen. Subagents that write their own transcript files are not counted (`"subagents": "n/a"`). Log the figures and the times in `docs/learning/routing.md`; if the tool prints "Claude task usage unavailable.", record `n/a`. Dot's five-day review checks that Claude-led task rows have counts. Revert by deleting the script and this section (back to `n/a`).

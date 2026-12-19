@@ -15,6 +15,13 @@ A list of everything this brief does not build, each with the reason. If a later
 Behaviour the owner already approved, and the locked tests that pin it. All existing proposed tests pass unchanged
 unless this brief names them (L-20261218-01).
 
+## Locked tests touching the changed files
+
+From the repository root, run `uv run --no-env-file python scripts/brief_locked_table.py docs/plans/your_brief.md`
+with your brief's path.
+Paste the output here. For each row, fill the last cell with `stays passing` or
+`replaced by checks/proposed/<feature>/<test_file.py>`. Keep the generated no-hit line when there are no rows.
+
 ## Limits and stop conditions
 
 Word each as "stop only if a locked test expects X to be allowed (or refused)". Check each against the locked tests

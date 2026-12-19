@@ -18,8 +18,9 @@ from threading import Thread
 from uuid import UUID, uuid4
 
 if __package__:
-    from . import build_prompt, github_base, session_checks, session_host, task_state, tree_run
+    from . import brief_locked_table, build_prompt, github_base, session_checks, session_host, task_state, tree_run
 else:
+    import brief_locked_table
     import build_prompt
     import github_base
     import session_checks
@@ -927,6 +928,35 @@ def choose_previous(previous, args, base, digest):
     return previous
 
 
+def completed_run(records, previous, task):
+    if previous is not None and previous.data["status"] == "completed" and previous.data["task"] == task:
+        return previous.data["run_id"]
+    for path in sorted(records.iterdir()):
+        if not task_state.TOKEN.fullmatch(path.name):
+            continue
+        try:
+            record = task_state.Record.named(records, path.name)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            # An incomplete or unreadable historical record cannot reserve a name.
+            continue
+        if record.data.get("status") == "completed" and record.data["task"] == task:
+            return path.name
+    return None
+
+
+def check_locked_brief(root, records, args, brief, profile):
+    prose, section = brief_locked_table.brief_parts(brief)
+    try:
+        hits = brief_locked_table.locked_hits(root, prose)
+    except (OSError, ValueError, SyntaxError):
+        raise Refused("Could not read the locked tests for brief validation.") from None
+    evidence = {"brief_locked_hit_count": len(hits), "brief_locked_section_present": section is not None}
+    if not brief_locked_table.validate_section(section, hits):
+        task_state.Record.start(records, args.task, {**profile, **evidence}, status="brief refused")
+        raise Refused("Brief requires a complete 'Locked tests touching the changed files' section.")
+    return evidence
+
+
 def launch(args, root, clone, gate):
     session_host.check_clone(clone)
     env = container_env()
@@ -951,17 +981,33 @@ def launch(args, root, clone, gate):
         if args.leave:
             PRINT("Launcher records left for inspection.")
             return 0
-        if previous is not None and previous.data["status"] == "completed" and previous.data["task"] == args.task:
-            PRINT("Task already completed. The checked summary is in the host run record.")
-            return 0
+        run_id = completed_run(records, previous, args.task)
+        if run_id is not None:
+            raise Refused(f"Task {args.task} already completed (run {run_id}). Use a new task name.")
         # The interactive helper prints checkout paths. Keep this entry point's
         # report independent of those paths.
         with redirect_stdout(io.StringIO()):
             github_base.refresh(root, clone, gate)
-        PRINT("Main, gate and clone: local master: none, base = github/master: yes")
+        refresh_ok = "Main, gate and clone: local master: none, base = github/master: yes"
+        check_brief = not args.resume and Path("docs/plans") in args.brief.parents
+        if not check_brief:
+            PRINT(refresh_ok)
         current = checkout(clone)
         base = approved_checkout(clone, args, current, clean=not args.resume)
         brief, digest = read_brief(root, args.brief)
+        profile = {
+            "base": base,
+            "head": args.head,
+            "branch": args.branch,
+            "brief_digest": digest,
+            "model": args.model,
+            "effort": args.effort,
+            "deadline": args.deadline,
+        }
+        brief_evidence = {}
+        if check_brief:
+            brief_evidence = check_locked_brief(root, records, args, brief, profile)
+            PRINT(refresh_ok)
         if (
             previous is not None
             and previous.data["status"] == "summary refused"
@@ -984,20 +1030,7 @@ def launch(args, root, clone, gate):
         record = (
             previous
             if args.resume
-            else task_state.Record.start(
-                records,
-                args.task,
-                {
-                    "base": base,
-                    "head": args.head,
-                    "branch": args.branch,
-                    "brief_digest": digest,
-                    "model": model,
-                    "effort": args.effort,
-                    "deadline": args.deadline,
-                },
-                previous,
-            )
+            else task_state.Record.start(records, args.task, {**profile, **brief_evidence}, previous)
         )
         prompt = prompt_text(brief, root, record.data, resume=args.resume)
         session_host.check_clone(clone)

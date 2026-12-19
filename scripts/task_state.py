@@ -169,7 +169,7 @@ class Record:
         save(self.path.parent / "active.json", {"run_id": self.data["run_id"]})
 
     @classmethod
-    def start(cls, records, task, fields, previous=None):
+    def start(cls, records, task, fields, previous=None, *, status="prepared"):
         run_id = uuid4().hex
         path = records / run_id
         path.mkdir()
@@ -185,7 +185,7 @@ class Record:
             session=None,
             active_ms=0,
             paused_ms=0,
-            status="prepared",
+            status=status,
             segment=None,
             **fields,
         )
