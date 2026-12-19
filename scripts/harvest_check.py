@@ -19,8 +19,9 @@ that alarm fires the check goes back to Dot.
 Cell formats in docs/USAGE.md: Claude % "S 2→14, W 72→76", or on paid credits its total tokens "T 139.2M" (input,
 cache write, cache read and output from the session transcript; k or M allowed; free text may follow); Codex % "5h 1→56, W 0→25". The weekly part "W a→b" is optional
 (no alarm reads it; a cell with only a W part is skipped); Fix rounds "c1 2, c2 1" or a number; My minutes a number (0 if none); Starting overhead a number ("12,000" ok). "n/a" is allowed only in Codex %
-and Fix rounds (a run without Codex). Any other cell, n/a elsewhere and empty ones included, is skipped, never guessed, and reported once per cell as SKIPPED (also
-logged in alarms.md as "skipped-cell"), so a format slip can't silently hide an alarm.
+and Fix rounds (a run without Codex). "unknown" is allowed in Claude %, Codex %, Fix rounds and Starting overhead.
+Those cells are counted by column in the output and supply no alarm value. Unreadable cells are reported once per cell
+as SKIPPED and logged in alarms.md as "skipped-cell".
 
 Runs marked budget or normal contribute to the comparison table between the mode-comparison markers in routing.md.
 Unreadable or missing measurements on these runs are omitted from averages without a SKIPPED notice.
@@ -123,6 +124,7 @@ def fix_rounds(cell: str) -> list[tuple[str, int]]:
 _FIX_PARTS = re.compile(r"[\w-]+\s+\d+(?:\s*,\s*[\w-]+\s+\d+)*")
 NOT_APPLICABLE = "n/a"
 NOT_APPLICABLE_COLUMNS = ("Codex %", "Fix rounds")  # runs without Codex; elsewhere n/a is SKIPPED (0 minutes = "0")
+_UNKNOWN_COLUMNS = ("Claude %", "Codex %", "Fix rounds", "Starting overhead")
 
 
 def _valid(column: str, cell: str) -> bool:
@@ -137,21 +139,27 @@ def _valid(column: str, cell: str) -> bool:
     return number(cell) is not None  # My minutes
 
 
-def skipped_cells(root: Path) -> list[tuple[str, str]]:
-    """(subject, cell) for every USAGE.md cell the alarms read but can't parse; subject is "<run>/<column>"."""
-    usage_text = _read(root / "docs" / "USAGE.md")
-    tables = [(table(usage_text, "Date"), "Run", ("Claude %", "Codex %", "Fix rounds", "My minutes"))]
-    tables.append((_sessions(usage_text), "Session", ("Starting overhead",)))
-    found = []
+def _usage_cell_status(
+    runs: list[dict[str, str]], sessions: list[dict[str, str]]
+) -> tuple[list[tuple[str, str]], dict[str, int]]:
+    tables = (
+        (runs, "Run", ("Claude %", "Codex %", "Fix rounds", "My minutes")),
+        (sessions, "Session", ("Starting overhead",)),
+    )
+    skipped = []
+    unknown = dict.fromkeys(_UNKNOWN_COLUMNS, 0)
     for rows, name_column, columns in tables:
         for row in rows:
             name = f"{row.get('Date', '?')} {row.get(name_column, '?')}"
             for column in columns:
                 cell = _column(row, column).strip()
-                allowed = column in NOT_APPLICABLE_COLUMNS and cell.lower() == NOT_APPLICABLE
-                if not allowed and not _valid(column, cell):
-                    found.append((f"{name}/{column}", cell))
-    return found
+                normalized = cell.lower()
+                allowed_na = column in NOT_APPLICABLE_COLUMNS and normalized == NOT_APPLICABLE
+                if column in unknown and normalized == "unknown":
+                    unknown[column] += 1
+                elif not allowed_na and not _valid(column, cell):
+                    skipped.append((f"{name}/{column}", cell))
+    return skipped, unknown
 
 
 def find_alarms(root: Path) -> list[tuple[str, str, str]]:
@@ -393,7 +401,12 @@ def check(
         out.append(f"MODE COMPARISON: {_MODE_MESSAGE}")
         new_rows.append(f"| {today} | {_MODE_ALARM} | {_MODE_SUBJECT} | {_MODE_MESSAGE} |")
 
-    skipped = [(subject, cell) for subject, cell in skipped_cells(root) if ("skipped-cell", subject) not in seen]
+    invalid, unknown = _usage_cell_status(runs, _sessions(usage_text))
+    if any(unknown.values()):
+        counts = ", ".join(f"{column} {count}" for column, count in unknown.items())
+        out.append(f"UNKNOWN usage cells per column: {counts} (not alarms)")
+
+    skipped = [(subject, cell) for subject, cell in invalid if ("skipped-cell", subject) not in seen]
     if skipped:
         listed = "; ".join(f"{subject} '{cell}'" for subject, cell in skipped)
         out.append(f"SKIPPED {len(skipped)} USAGE.md cell(s) not in the agreed format (no alarm checked): {listed}")

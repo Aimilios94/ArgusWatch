@@ -24,7 +24,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 SESSION = "runs/session"
-STAGES = ("quick_check", "review", "gate", "waiting_owner")
+STAGES = ("quick_check", "review", "gate", "waiting_owner", "build", "fix", "brief", "lock")
 ROTATE_AT = 2000
 RUFF_TIMEOUT_S = 120
 PYTEST_TIMEOUT_S = 900
