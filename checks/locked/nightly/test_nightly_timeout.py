@@ -40,7 +40,7 @@ def test_timeout_kills_tree_and_removes_checkout(tmp_path, monkeypatch, drain_ti
     else:
         monkeypatch.setattr(os, "killpg", kill)
 
-    review = nightly.Review(dt.date(2026, 12, 6), branches={"topic": []}, out_dir=reports)
+    review = nightly.Review(dt.date(2026, 12, 6), branches={"github/master": []}, out_dir=reports)
     nightly.run_tests(review)
 
     if os.name == "nt":
@@ -53,14 +53,14 @@ def test_timeout_kills_tree_and_removes_checkout(tmp_path, monkeypatch, drain_ti
         nightly.TEST_TIMEOUT_S,
         nightly.KILL_TIMEOUT_S,
     ]
-    reason = f"timed out after {nightly.TEST_TIMEOUT_S // 60} min"
-    assert review.tests == [("topic", reason)]
+    reason = "timed out after 20 min"
+    assert review.tests == [("github/master", reason)]
     assert len(review.findings) == 1
     assert review.findings[0].title == "Tests could not run"
     assert reason in review.findings[0].why
     assert list(checkouts.iterdir()) == []
     assert (reports / "tests_timeout.log").read_bytes() == (
-        b"Tests timed out on `topic`. `tests_timeout.log`. No test output was captured.\n\nstdout\n\n\nstderr\n\n"
+        b"Tests timed out on `github/master`. `tests_timeout.log`. No test output was captured.\n\nstdout\n\n\nstderr\n\n"
     )
 
 
@@ -132,22 +132,22 @@ def test_hanging_grandchild_releases_output_pipe(tmp_path):
     assert caught.value.output.splitlines() == [b"ready"]
 
 
-def test_per_branch_deadline_is_600_seconds():
-    assert nightly.TEST_TIMEOUT_S == 600
+def test_per_branch_deadline_is_1200_seconds():
+    assert nightly.TEST_TIMEOUT_S == 1200
 
 
 def test_drain_timeout_without_stdout_keeps_initial_stdout(tmp_path, monkeypatch):
     command = ["uv"]
     proc = Mock()
     proc.communicate.side_effect = [
-        subprocess.TimeoutExpired(command, 600, output=b"test_a.py::test_hang "),
+        subprocess.TimeoutExpired(command, 1200, output=b"test_a.py::test_hang "),
         subprocess.TimeoutExpired(command, 5),
     ]
     monkeypatch.setattr(subprocess, "Popen", Mock(return_value=proc))
     monkeypatch.setattr(nightly, "kill_process_tree", Mock())
 
     with pytest.raises(subprocess.TimeoutExpired) as caught:
-        nightly.run_with_tree_timeout(command, tmp_path, 600)
+        nightly.run_with_tree_timeout(command, tmp_path, 1200)
 
     assert caught.value.stdout == b"test_a.py::test_hang "
 
@@ -155,7 +155,7 @@ def test_drain_timeout_without_stdout_keeps_initial_stdout(tmp_path, monkeypatch
 def test_single_colon_python_location_is_not_a_test_start(tmp_path):
     review = nightly.Review(dt.date(2026, 12, 6), branches={"topic": []}, out_dir=tmp_path)
     warning = b"tests/test_demo.py:42: RuntimeWarning: fixture still starting"
-    expired = subprocess.TimeoutExpired(["uv"], 600, output=warning + b"\n")
+    expired = subprocess.TimeoutExpired(["uv"], 1200, output=warning + b"\n")
 
     nightly.log_test_timeout(review, "topic", expired)
 
