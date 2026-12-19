@@ -4,8 +4,8 @@ Branch `feat/unknown-cells` from `refs/remotes/github/master`. Task type: small 
 
 ## Smallest version that gives the owner the benefit
 
-1. **`unknown` is a valid cell.** In `scripts/harvest_check.py` a USAGE.md cell equal to `unknown` (case-insensitive, trimmed) is accepted in every column the alarms read (Claude %, Codex %, Fix rounds, My minutes, Starting overhead): no SKIPPED notice, no `skipped-cell` alarm, no alarm value computed from it. `n/a` keeps its current meaning (allowed only in Codex % and Fix rounds). Any other unreadable cell is still SKIPPED.
-2. **Missing data stays visible.** `check()` prints one info line when at least one `unknown` cell exists: `UNKNOWN usage cells per column: Claude % 2, Codex % 0, Fix rounds 0, My minutes 2, Starting overhead 0 (not alarms)`. It is not written to `alarms.md`. The 5-day workflow review reads this line.
+1. **`unknown` is a valid cell.** In `scripts/harvest_check.py` a USAGE.md cell equal to `unknown` (case-insensitive, trimmed) is accepted in four columns (Claude %, Codex %, Fix rounds, Starting overhead). **My minutes keeps refusing `unknown`** (a locked test `test_budget_row_reports_bad_my_minutes` pins the exact SKIPPED line; do not change it, and do not stop for it): no SKIPPED notice, no `skipped-cell` alarm, no alarm value computed from it. `n/a` keeps its current meaning (allowed only in Codex % and Fix rounds). Any other unreadable cell is still SKIPPED.
+2. **Missing data stays visible.** `check()` prints one info line when at least one `unknown` cell exists: `UNKNOWN usage cells per column: Claude % 2, Codex % 0, Fix rounds 0, Starting overhead 0 (not alarms)`. It is not written to `alarms.md`. The 5-day workflow review reads this line.
 3. **New stage names.** In `scripts/quick_check.py` the stage names become `quick_check`, `review`, `gate`, `waiting_owner`, `build`, `fix`, `brief`, `lock`. The report and the waiting share keep working: only `waiting_owner` counts as waiting; the new names count as work.
 
 ## Left out on purpose
@@ -21,7 +21,7 @@ An alarm fires once per (alarm, subject); n/a rules; the existing SKIPPED text f
 
 ## Limits and stop conditions
 
-- Stop only if a locked test expects the cell `unknown` to be reported as SKIPPED.
+- Stop only if a locked test other than the My minutes one expects the cell `unknown` to be reported as SKIPPED in one of the four columns.
 - Stop only if a proposed or locked quick_check test expects `build`, `fix`, `brief` or `lock` to be refused as a stage name.
 - Checked against the locked tests by the builder before launching.
 
