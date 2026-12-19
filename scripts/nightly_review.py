@@ -32,6 +32,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import traceback
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -1085,6 +1086,24 @@ def report_path(out_dir: Path, day: dt.date) -> Path:
     return path
 
 
+def crash_traceback() -> str:
+    secret_names = ("KEY", "TOKEN", "SECRET", "PASSWORD", "CREDENTIAL")
+    replacements = {
+        value: "[redacted]"
+        for name, value in os.environ.items()
+        if len(value) >= 6 and any(marker in name.upper() for marker in secret_names)
+    }
+    home = Path(os.path.expanduser("~"))
+    for path in (str(home), home.as_posix()):
+        replacements.setdefault(path, "~")
+    literals = sorted(replacements, key=len, reverse=True)
+    pattern = "|".join(map(re.escape, literals))
+    sanitized = re.sub(pattern, lambda match: replacements[match[0]], traceback.format_exc())
+    tail = "\n".join(sanitized.splitlines()[-60:])[-8000:]
+    fence = "`" * max(3, 1 + max(map(len, re.findall(r"`+", tail)), default=0))
+    return f"{fence}\n{tail}\n{fence}"
+
+
 def main() -> int:
     global REPO
     parser = argparse.ArgumentParser(description="Read-only nightly review of the commits not reviewed before.")
@@ -1154,10 +1173,14 @@ def main() -> int:
         text = "\n".join(
             [
                 f"# Nightly review: {day.isoformat()}\n\n{banner}## Result\n",
-                "The review crashed.",
-                coverage_line(review),
+                "The review crashed; nothing was changed.",
+                "Coverage: partial (review crashed)",
                 *coverage_metrics(review),
                 *[f"- {note}" for note in review.notes if note.startswith(BASELINE_NOTE)],
+                "",
+                "This result refers to `state.json` and `parts.json`. The journal may contain newly completed parts.",
+                "",
+                crash_traceback(),
                 "",
             ]
         )

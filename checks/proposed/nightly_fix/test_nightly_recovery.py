@@ -3,8 +3,10 @@ import hashlib
 import json
 import os
 import sys
+import traceback
 from types import SimpleNamespace
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 
@@ -176,6 +178,67 @@ def test_render_crash_keeps_snapshots_and_journals_completed_part(monkeypatch, t
     assert (state.read_bytes(), parts.read_bytes()) == before
     assert (tmp_path / "parts-journal.txt").read_bytes() == hashlib.sha256(b"a.py\0new").hexdigest().encode() + b"\n"
     assert read(tmp_path / "coverage-history.json")[0]["coverage"] == "partial"
+    report = (tmp_path / f"{DAY}.md").read_text(encoding="utf-8")
+    assert report.split("## Result\n\n", 1)[1].splitlines()[:2] == [
+        "The review crashed; nothing was changed.",
+        "Coverage: partial (review crashed)",
+    ]
+
+
+def crash_report(monkeypatch, out, message):
+    fake_inputs(monkeypatch, [])
+    monkeypatch.setattr(nightly, "run_tests", lambda _: None)
+
+    def broken_render(*_):
+        raise RuntimeError(message)
+
+    monkeypatch.setattr(nightly, "render", broken_render)
+    assert run(monkeypatch, out, "--no-model") == 0
+    return (out / f"{DAY}.md").read_text(encoding="utf-8")
+
+
+def test_crash_report_ends_with_the_traceback(monkeypatch, tmp_path):
+    report = crash_report(monkeypatch, tmp_path, "forced crash for the report")
+    assert "\n```\nTraceback (most recent call last):\n" in report
+    assert "in broken_render\n" in report
+    assert report.endswith("RuntimeError: forced crash for the report\n```\n")
+
+
+def test_crash_report_redacts_environment_secrets_and_home(monkeypatch, tmp_path):
+    token = uuid4().hex
+    password = uuid4().hex[:6]
+    home = tmp_path / "fake-home"
+    monkeypatch.setenv("FAKE_API_TOKEN", token)
+    monkeypatch.setenv("fake_password_value", password)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+
+    report = crash_report(monkeypatch, tmp_path, f"token={token}, password={password}, home={home}")
+    assert token not in report
+    assert password not in report
+    assert str(home) not in report
+    assert "Traceback (most recent call last):" in report
+    assert report.endswith("RuntimeError: token=[redacted], password=[redacted], home=~\n```\n")
+
+
+@pytest.mark.parametrize("line_count", [60, 61])
+def test_crash_traceback_retains_at_most_sixty_lines(monkeypatch, tmp_path, line_count):
+    lines = [f"trace line {i}" for i in range(line_count)]
+    monkeypatch.setattr(traceback, "format_exc", lambda: "\n".join(lines) + "\n")
+
+    report = crash_report(monkeypatch, tmp_path, "forced crash")
+    assert report.partition("\n```\n")[2].removesuffix("\n```\n").splitlines() == lines[line_count - 60 :]
+    assert report.endswith("\n```\n")
+
+
+@pytest.mark.parametrize("char_count", [8000, 8001])
+def test_crash_traceback_retains_at_most_eight_thousand_characters(monkeypatch, tmp_path, char_count):
+    trace = "A" + "x" * (char_count - 2) + "Z"
+    monkeypatch.setattr(traceback, "format_exc", lambda: trace + "\n")
+
+    report = crash_report(monkeypatch, tmp_path, "forced crash")
+    assert report.partition("\n```\n")[2].removesuffix("\n```\n") == trace[char_count - 8000 :]
+    assert report.endswith("\n```\n")
 
 
 def test_snapshot_staging_failure_keeps_both_old_snapshots(monkeypatch, tmp_path):
