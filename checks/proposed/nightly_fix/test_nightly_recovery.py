@@ -183,6 +183,7 @@ def test_render_crash_keeps_snapshots_and_journals_completed_part(monkeypatch, t
         "The review crashed; nothing was changed.",
         "Coverage: partial (review crashed)",
     ]
+    assert report.count("Coverage:") == 1
 
 
 def crash_report(monkeypatch, out, message):
@@ -202,6 +203,7 @@ def test_crash_report_ends_with_the_traceback(monkeypatch, tmp_path):
     assert "\n```\nTraceback (most recent call last):\n" in report
     assert "in broken_render\n" in report
     assert report.endswith("RuntimeError: forced crash for the report\n```\n")
+    assert report.count("Coverage:") == 1
 
 
 def test_crash_report_redacts_environment_secrets_and_home(monkeypatch, tmp_path):
