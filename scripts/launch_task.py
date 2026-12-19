@@ -18,8 +18,9 @@ from threading import Thread
 from uuid import UUID, uuid4
 
 if __package__:
-    from . import build_prompt, github_base, session_checks, session_host, task_state, tree_run
+    from . import brief_locked_table, build_prompt, github_base, session_checks, session_host, task_state, tree_run
 else:
+    import brief_locked_table
     import build_prompt
     import github_base
     import session_checks
@@ -71,10 +72,10 @@ class Parser(session_checks.ConsoleParser):
         self.exit(2, "Invalid launcher arguments. Use --help.\n")
 
 
-def arguments(argv):
+def arguments(argv, *, root=ROOT):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--task", help="task ID")
-    parser.add_argument("--brief", type=Path, help="approved Markdown file relative to trusted main")
+    parser.add_argument("--brief", type=Path, help="approved Markdown file in trusted main")
     parser.add_argument("--branch", help="approved feat/ or chore/ branch in the clone")
     parser.add_argument("--head", help="approved full clone commit SHA")
     parser.add_argument("--model", help="exact account model ID")
@@ -106,18 +107,32 @@ def arguments(argv):
         or not HEAD.fullmatch(args.head)
         or not MODEL.fullmatch(args.model)
         or not 1 <= args.deadline <= MAX_DEADLINE
-        or args.brief.anchor
-        or args.brief.suffix != ".md"
-        or any(
-            part == ".."
-            or part.lower().startswith(".env")
-            or not re.fullmatch(r"[A-Za-z0-9_ .-]+", part)
-            or part.endswith((" ", "."))
-            for part in args.brief.parts
-        )
+        or not valid_brief_path(root, args.brief)
     ):
         parser.error("")
     return args
+
+
+def valid_brief_path(root, path):
+    if path.anchor and not path.is_absolute():
+        return False
+    if os.path.normcase(path.suffix) != ".md":
+        return False
+    # Preview checks spelling without opening or resolving the brief.
+    normalized = Path(os.path.abspath(root / path))
+    if not normalized.is_relative_to(root):
+        return False
+    supplied = path.relative_to(root).parts if path.is_relative_to(root) else path.parts
+    return all(
+        part == ".."
+        or (
+            not part.lower().startswith(".env")
+            and re.fullmatch(r"[A-Za-z0-9_ .-]+", part)
+            and not part.endswith((" ", "."))
+        )
+        for part in (normalized.relative_to(root).parts + supplied)
+        if part != path.anchor
+    )
 
 
 def container_env():
@@ -927,6 +942,80 @@ def choose_previous(previous, args, base, digest):
     return previous
 
 
+def readable_record_tasks(path):
+    """Read identity fields before the first damaged part of a state object."""
+    try:
+        task_state.directory(path)
+        body = task_state.read_regular(path / "state.json", 65536, prefix=True)
+    except (OSError, ValueError):
+        return set()
+    source = body.decode("utf-8", errors="replace").lstrip()
+    if not source.startswith("{"):
+        return set()
+    decoder = json.JSONDecoder()
+    tasks = set()
+    rest = source[1:].lstrip()
+    while rest:
+        try:
+            key, end = decoder.raw_decode(rest)
+            rest = rest[end:].lstrip()
+            if not isinstance(key, str) or not rest.startswith(":"):
+                break
+            rest = rest[1:].lstrip()
+            value, end = decoder.raw_decode(rest)
+        except (ValueError, RecursionError):
+            break
+        if isinstance(value, str):
+            if key == "task" and task_state.TASK.fullmatch(value):
+                tasks.add(value)
+            elif key == "clone_run":
+                match = re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{4}_([a-z0-9_-]+)-" + path.name, value)
+                if match and task_state.TASK.fullmatch(match[1]):
+                    tasks.add(match[1])
+        rest = rest[end:].lstrip()
+        if not rest.startswith(","):
+            break
+        rest = rest[1:].lstrip()
+    return tasks
+
+
+def completed_run(records, previous, task):
+    if previous is not None and previous.data["status"] == "completed" and previous.data["task"] == task:
+        return previous.data["run_id"]
+    unreadable = False
+    for path in sorted(records.iterdir()):
+        if not task_state.TOKEN.fullmatch(path.name):
+            continue
+        try:
+            record = task_state.Record.named(records, path.name)
+            status = record.data["status"]
+            if not isinstance(status, str) or not status:
+                raise ValueError
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            tasks = readable_record_tasks(path)
+            if not tasks or task in tasks:
+                unreadable = True
+            continue
+        if status == "completed" and record.data["task"] == task:
+            return path.name
+    if unreadable:
+        raise Refused(f"Task {task}: a run record is unreadable; cannot confirm the name is free. Use a new task name.")
+    return None
+
+
+def check_locked_brief(root, records, args, brief, profile):
+    prose, section = brief_locked_table.brief_parts(brief)
+    try:
+        hits = brief_locked_table.locked_hits(root, prose)
+    except (OSError, ValueError, SyntaxError):
+        raise Refused("Could not read the locked tests for brief validation.") from None
+    evidence = {"brief_locked_hit_count": len(hits), "brief_locked_section_present": section is not None}
+    if not brief_locked_table.validate_section(section, hits):
+        task_state.Record.start(records, args.task, {**profile, **evidence}, status="brief refused")
+        raise Refused("Brief requires a complete 'Locked tests touching the changed files' section.")
+    return evidence
+
+
 def launch(args, root, clone, gate):
     session_host.check_clone(clone)
     env = container_env()
@@ -951,17 +1040,42 @@ def launch(args, root, clone, gate):
         if args.leave:
             PRINT("Launcher records left for inspection.")
             return 0
-        if previous is not None and previous.data["status"] == "completed" and previous.data["task"] == args.task:
-            PRINT("Task already completed. The checked summary is in the host run record.")
-            return 0
+        run_id = completed_run(records, previous, args.task)
+        if run_id is not None:
+            raise Refused(f"Task {args.task} already completed (run {run_id}). Use a new task name.")
         # The interactive helper prints checkout paths. Keep this entry point's
         # report independent of those paths.
         with redirect_stdout(io.StringIO()):
             github_base.refresh(root, clone, gate)
-        PRINT("Main, gate and clone: local master: none, base = github/master: yes")
+        refresh_ok = "Main, gate and clone: local master: none, base = github/master: yes"
+        try:
+            brief_path = (root / args.brief).resolve()
+            in_plans = brief_path.is_relative_to((root / "docs/plans").resolve())
+        except RuntimeError:
+            raise Refused("Approved brief path is unsafe.") from None
+        check_brief = not args.resume and in_plans
+        if not check_brief:
+            PRINT(refresh_ok)
         current = checkout(clone)
         base = approved_checkout(clone, args, current, clean=not args.resume)
-        brief, digest = read_brief(root, args.brief)
+        if not valid_brief_path(root, brief_path) or (
+            not in_plans and brief_path != Path(os.path.abspath(root / args.brief))
+        ):
+            raise Refused("Approved brief path is unsafe.")
+        brief, digest = read_brief(root, brief_path)
+        profile = {
+            "base": base,
+            "head": args.head,
+            "branch": args.branch,
+            "brief_digest": digest,
+            "model": args.model,
+            "effort": args.effort,
+            "deadline": args.deadline,
+        }
+        brief_evidence = {}
+        if check_brief:
+            brief_evidence = check_locked_brief(root, records, args, brief, profile)
+            PRINT(refresh_ok)
         if (
             previous is not None
             and previous.data["status"] == "summary refused"
@@ -984,20 +1098,7 @@ def launch(args, root, clone, gate):
         record = (
             previous
             if args.resume
-            else task_state.Record.start(
-                records,
-                args.task,
-                {
-                    "base": base,
-                    "head": args.head,
-                    "branch": args.branch,
-                    "brief_digest": digest,
-                    "model": model,
-                    "effort": args.effort,
-                    "deadline": args.deadline,
-                },
-                previous,
-            )
+            else task_state.Record.start(records, args.task, {**profile, **brief_evidence}, previous)
         )
         prompt = prompt_text(brief, root, record.data, resume=args.resume)
         session_host.check_clone(clone)
@@ -1015,7 +1116,8 @@ def launch(args, root, clone, gate):
 
 
 def main(argv=None, *, root=ROOT, clone=CLONE, gate=GATE):
-    args = arguments(argv)
+    root = root.resolve()
+    args = arguments(argv, root=root)
     if args.preview:
         PRINT("Launcher arguments valid. Preview performs no checks or dispatch.")
         return 0
